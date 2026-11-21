@@ -1,0 +1,55 @@
+name: talentcloud-matching
+
+on:
+  push:
+    paths: ['talentcloud-matching/**', 'talentcloud-ai/src/**', '.github/workflows/talentcloud-matching.yml']
+  pull_request:
+    paths: ['talentcloud-matching/**', 'talentcloud-ai/src/**', '.github/workflows/talentcloud-matching.yml']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: talentcloud-matching
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.11'
+          enable-cache: true
+
+      # Las pruebas ejecutan también el código de ../talentcloud-ai/src (evaluacion/fuente_local.py).
+      - name: Dependencias (según uv.lock)
+        run: uv sync --locked
+
+      - name: Estilo
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Tipos
+        run: uv run mypy
+
+      - name: Tests
+        run: uv run pytest --cov --cov-report=term
+
+  imagen:
+    # La imagen debe poder construirse antes de desplegar.
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construir la imagen (sin publicarla)
+        uses: docker/build-push-action@v6
+        with:
+          context: talentcloud-matching
+          push: false
+          tags: talentcloud-matching:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

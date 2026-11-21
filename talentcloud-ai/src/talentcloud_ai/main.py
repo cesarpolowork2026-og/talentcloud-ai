@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from talentcloud_ai import __version__
+from talentcloud_ai.api import peticion
 from talentcloud_ai.api.rutas import protegido, publico
 from talentcloud_ai.config import Settings, obtener_settings
 from talentcloud_ai.embeddings.fabrica import crear_embedder
@@ -21,7 +22,10 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
     if settings.es_produccion and settings.api_key is None:
         # Sin clave, cualquiera que alcance el servicio podría enviarle CV: en producción no se arranca.
         raise RuntimeError("TALENTCLOUD_AI_API_KEY es obligatoria en producción.")
-    logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    peticion.instalar_en_registros()
+    logging.basicConfig(
+        level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s [peticion=%(peticion)s] %(message)s"
+    )
 
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
@@ -32,7 +36,8 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
         yield
 
     app = FastAPI(
-        title="TalentCloud AI",
+        title="TalentCloud · microservicio de análisis",
+        summary="Lee el CV (secciones, competencias, experiencia, certificaciones) y genera embeddings.",
         version=__version__,
         lifespan=ciclo_de_vida,
         # La documentación interactiva solo fuera de producción.
@@ -44,16 +49,21 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
     @app.middleware("http")
     async def registrar_peticion(request: Request, siguiente: Callable[[Request], Awaitable[Response]]) -> Response:
         # Solo metadatos: nunca se registra el cuerpo (contiene el texto del CV).
+        token = peticion.fijar(peticion.desde_cabecera(request.headers.get(peticion.CABECERA)))
         inicio = time.perf_counter()
-        respuesta = await siguiente(request)
-        duracion = (time.perf_counter() - inicio) * 1000
-        logger.info("%s %s -> %s (%.0f ms)", request.method, request.url.path, respuesta.status_code, duracion)
-        return respuesta
+        try:
+            respuesta = await siguiente(request)
+            duracion = (time.perf_counter() - inicio) * 1000
+            logger.info("%s %s -> %s (%.0f ms)", request.method, request.url.path, respuesta.status_code, duracion)
+            respuesta.headers[peticion.CABECERA] = peticion.actual() or ""
+            return respuesta
+        finally:
+            peticion.restablecer(token)
 
     @app.exception_handler(Exception)
     async def error_inesperado(request: Request, error: Exception) -> JSONResponse:
         logger.exception("Error no controlado en %s %s", request.method, request.url.path)
-        return JSONResponse(status_code=500, content={"detail": "Error interno del servicio de IA."})
+        return JSONResponse(status_code=500, content={"detail": "Error interno del servicio."})
 
     app.include_router(publico)
     app.include_router(protegido)

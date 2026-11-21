@@ -11,19 +11,19 @@ use Illuminate\Console\Command;
 
 /**
  * Pasa el análisis básico (FakeMatchingEngine) por el conjunto de evaluación del
- * servicio de IA y guarda sus predicciones, para compararlo con el servicio en
- * talentcloud-ai/evaluacion/evaluar.py. Herramienta de medición, sin efectos en la base de datos.
+ * matching y guarda sus predicciones, para compararlo con los microservicios en
+ * talentcloud-matching/evaluacion/evaluar.py. Herramienta de medición, sin efectos en la base de datos.
  */
 class EvaluarMotorBasico extends Command
 {
     protected $signature = 'talentcloud:evaluar-motor-basico
-        {--salida= : Archivo de salida (por defecto, talentcloud-ai/evaluacion/predicciones_motor_basico.json)}';
+        {--salida= : Archivo de salida (por defecto, talentcloud-matching/evaluacion/predicciones_motor_basico.json)}';
 
     protected $description = 'Predicciones del análisis básico sobre el conjunto de evaluación del matching';
 
     public function handle(FakeMatchingEngine $motor): int
     {
-        $directorio = dirname(base_path()).'/talentcloud-ai';
+        $directorio = dirname(base_path()).'/talentcloud-matching';
         $conjunto = json_decode((string) file_get_contents($directorio.'/evaluacion/conjunto.json'), true, flags: JSON_THROW_ON_ERROR);
 
         $requisitos = array_map(fn (array $r) => new RequisitoInput(

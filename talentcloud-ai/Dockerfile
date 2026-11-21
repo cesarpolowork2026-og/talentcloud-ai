@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1.7
-# Servicio de IA de TalentCloud (Cloud Run). El modelo va dentro de la imagen: arranca sin descargar
+# Microservicio de análisis de TalentCloud. El modelo va dentro de la imagen: arranca sin descargar
 # nada y funciona sin salida a internet.
 #
-#   docker build -t talentcloud-ai .
-#   docker run -p 8080:8080 -e TALENTCLOUD_AI_API_KEY=… talentcloud-ai
+#   docker build -t talentcloud/analisis:2.0.0 .
+#   docker run -p 8001:8080 -e TALENTCLOUD_AI_API_KEY=… talentcloud/analisis:2.0.0
 
 ARG PYTHON_VERSION=3.11
 

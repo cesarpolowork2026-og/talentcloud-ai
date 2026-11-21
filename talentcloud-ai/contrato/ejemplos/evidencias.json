@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "modelo": "determinista-hashing",
+  "dimensiones": 384,
+  "menciones": [
+    {
+      "requisito_id": 5,
+      "anios": 3.0,
+      "evidencia": "Diseñé APIs REST con Java y Spring Boot sobre PostgreSQL.",
+      "seccion": "experiencia",
+      "dudosa": false
+    },
+    {
+      "requisito_id": 6,
+      "anios": 3.0,
+      "evidencia": "Diseñé APIs REST con Java y Spring Boot sobre PostgreSQL.",
+      "seccion": "experiencia",
+      "dudosa": false
+    },
+    {
+      "requisito_id": 7,
+      "anios": null,
+      "evidencia": "Docker, Kubernetes (interés en aprender)",
+      "seccion": "habilidades",
+      "dudosa": true
+    }
+  ],
+  "fragmentos": []
+}

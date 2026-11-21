@@ -29,3 +29,24 @@ class EmbeddingsResultado(Salida):
     modelo: str
     dimensiones: int
     embeddings: list[Embedding]
+
+
+# — POST /embeddings (versión 1): vectores de textos sueltos, en el mismo orden. Lo usa el microservicio de matching. —
+
+MAX_TEXTOS_POR_LOTE = 1_000
+MAX_CARACTERES_POR_TEXTO = 8_000
+
+
+class LoteDeTextos(Entrada):
+    version: Literal[1]
+    textos: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=MAX_CARACTERES_POR_TEXTO)]],
+        Field(min_length=1, max_length=MAX_TEXTOS_POR_LOTE),
+    ]
+
+
+class LoteDeVectores(Salida):
+    version: Literal[1] = VERSION
+    modelo: str
+    dimensiones: int
+    vectores: list[list[float]]

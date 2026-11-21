@@ -5,7 +5,7 @@ use App\Matching\MatchResult;
 
 /*
  * El contrato con el servicio de IA (versión 1) no puede cambiar sin querer: estos ejemplos
- * los valida también el pytest de talentcloud-ai (tests/test_contrato.py).
+ * los valida también el pytest de talentcloud-matching (tests/test_contrato.py).
  */
 
 it('envía al servicio de IA exactamente el cuerpo del ejemplo del contrato', function () {

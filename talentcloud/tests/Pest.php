@@ -62,14 +62,16 @@ function actuarComo(User $user): User
 }
 
 /**
- * Ejemplo del contrato con el servicio de IA (talentcloud-ai/contrato/ejemplos),
- * el mismo que valida el pytest del servicio.
+ * Ejemplo de un contrato con los microservicios: los de matching en
+ * talentcloud-matching/contrato/ejemplos y los de análisis en talentcloud-ai/contrato/ejemplos,
+ * los mismos que valida el pytest de cada servicio.
  *
  * @return array<string, mixed>
  */
 function ejemploDeContrato(string $nombre): array
 {
-    $ruta = dirname(__DIR__, 2).'/talentcloud-ai/contrato/ejemplos/'.$nombre.'.json';
+    $servicio = str_starts_with($nombre, 'match_') ? 'talentcloud-matching' : 'talentcloud-ai';
+    $ruta = dirname(__DIR__, 2)."/{$servicio}/contrato/ejemplos/{$nombre}.json";
 
     return json_decode((string) file_get_contents($ruta), true, flags: JSON_THROW_ON_ERROR);
 }

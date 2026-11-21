@@ -25,21 +25,6 @@ class Salida(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class TipoRequisito(StrEnum):
-    OBLIGATORIO = "obligatorio"
-    DESEABLE = "deseable"
-
-
-class NivelCoincidencia(StrEnum):
-    COINCIDE = "coincide"
-    REVISAR = "revisar"
-    NO_ENCONTRADO = "no_encontrado"
-
-
-class Motor(StrEnum):
-    HTTP = "http"
-
-
 class SeccionCv(StrEnum):
     """Secciones reconocidas de un CV. Caben en cv_fragmentos.seccion (40 caracteres)."""
 

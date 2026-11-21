@@ -44,10 +44,12 @@ El trabajo se organizó con una adaptación de Scrum; el reparto de tareas y el 
 | Carpeta | Contenido |
 | --- | --- |
 | `talentcloud/` | Aplicación Laravel 12 (PHP 8.2, Livewire 3, Tailwind 3) |
+| `talentcloud-ai/` | Microservicio de análisis (Python 3.11, FastAPI): lee el CV y genera embeddings con el modelo de IA |
+| `talentcloud-matching/` | Microservicio de matching (Python 3.11, FastAPI): califica cada requisito con evidencia y motivo |
 | `deploy/` | Despliegue en un servidor con Docker Compose y copias de seguridad |
 | `.github/workflows/` | Pruebas automáticas y construcción de imágenes |
 
-`talentcloud/` y `deploy/` tienen su propio `README.md` con más detalle.
+Cada carpeta tiene su propio `README.md` con más detalle.
 
 ## Cómo ejecutarlo
 

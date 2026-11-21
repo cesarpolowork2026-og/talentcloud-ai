@@ -36,7 +36,7 @@ jobs:
         run: uv run pytest --cov --cov-report=term
 
   imagen:
-    # La imagen de Cloud Run debe poder construirse (con el modelo incluido) antes de desplegar.
+    # La imagen del microservicio de análisis (con el modelo incluido) debe poder construirse antes de desplegar.
     needs: check
     runs-on: ubuntu-latest
     steps:

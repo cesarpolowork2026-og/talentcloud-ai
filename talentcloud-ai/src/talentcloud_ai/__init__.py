@@ -1,3 +1,3 @@
-"""Servicio de IA de TalentCloud: extracción de información de CVs y matching explicable."""
+"""Microservicio de análisis de TalentCloud: lee el CV (secciones, competencias, experiencia) y genera embeddings."""
 
-__version__ = "0.1.0"
+__version__ = "2.0.0"

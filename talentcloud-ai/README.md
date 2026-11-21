@@ -1,10 +1,19 @@
-# TalentCloud AI — servicio de IA
+# TalentCloud · microservicio de análisis
 
-Servicio FastAPI que extrae información de los CV y evalúa cada postulación requisito por requisito, con
-evidencia textual y un motivo en lenguaje llano. **Sugiere y explica; la decisión es del reclutador.**
+Microservicio FastAPI que **lee el CV**: secciones, competencias del catálogo (con años, evidencia y si la mención
+es dudosa), puestos, experiencia total y certificaciones, y genera los **embeddings** con el modelo de IA. Es el
+único de los tres microservicios de TalentCloud que carga el modelo.
 
-Es *stateless*: Laravel le envía el texto (ya extraído del PDF/DOCX), el catálogo de competencias y los
-requisitos, y guarda lo que el servicio devuelve. El servicio no tiene base de datos ni credenciales.
+```
+Laravel ─────────────POST /cv/analizar, /requisitos/embeddings─────▶ análisis (modelo de IA)
+matching (talentcloud-matching) ──POST /cv/evidencias, /embeddings──▶
+```
+
+La calificación de cada requisito y su explicación están en el microservicio de matching
+(`../talentcloud-matching`), que pide aquí lo que dice el CV. Este servicio no califica ni decide.
+
+Es *stateless*: recibe el texto (ya extraído del PDF/DOCX), el catálogo de competencias y los requisitos, y
+devuelve el resultado. No tiene base de datos ni credenciales.
 
 ## Uso
 
@@ -32,11 +41,11 @@ La primera ejecución descarga el modelo en la caché de Hugging Face (unos 470 
 > ("Décimo"), así que la instalación editable no se importa. Por eso `--app-dir src` en uvicorn y
 > `pythonpath = ["src"]` en pytest; para scripts sueltos, `PYTHONPATH=src`. En Docker y en el CI no ocurre.
 
-## Imagen Docker (Cloud Run)
+## Imagen Docker
 
 ```bash
-docker build -t talentcloud-ai .                                   # incluye el modelo (sin descargas al arrancar)
-docker run -p 8080:8080 -e TALENTCLOUD_AI_API_KEY=… talentcloud-ai
+docker build -t talentcloud/analisis:2.0.0 .                       # incluye el modelo (sin descargas al arrancar)
+docker run -p 8001:8080 -e TALENTCLOUD_AI_API_KEY=… talentcloud/analisis:2.0.0
 ```
 
 Multietapa con `uv sync --frozen` (dependencias en su propia capa), PyTorch CPU, modelo en `/modelos` con
@@ -47,10 +56,18 @@ Multietapa con `uv sync --frozen` (dependencias en su propia capa), PyTorch CPU,
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| GET | `/health` | Estado y modelo de embeddings cargado (sin clave). |
+| GET | `/health` | Estado, versión (`2.0.0`) y modelo de embeddings cargado (sin clave). |
 | POST | `/cv/analizar` | Secciones, competencias del catálogo (con años, evidencia y si la mención es dudosa), puestos, experiencia total, certificaciones y fragmentos con su embedding. |
 | POST | `/requisitos/embeddings` | Vectores normalizados de los textos de los requisitos. |
-| POST | `/matching/evaluar` | `MatchInput` → `MatchResult`: porcentaje, nivel, evidencia y motivo por requisito; puntaje ponderado y resumen. |
+| POST | `/cv/evidencias` | Para el matching: menciones de cada requisito en el CV (años, evidencia, sección, si es dudosa) y, si alguno no se menciona, los fragmentos que describen lo que la persona hizo, con su vector. |
+| POST | `/embeddings` | Para el matching: vectores de hasta 1 000 textos (de 1 a 8 000 caracteres), en el mismo orden. |
+
+Errores: `401 {"detail": "Clave de API no válida."}`, `422` con el campo que falla y `500
+{"detail": "Error interno del servicio."}` (sin detalles). `/matching/evaluar` ya no existe aquí (404).
+
+**Trazabilidad:** la cabecera `X-Request-Id` se acepta (o se genera), se devuelve en la respuesta y aparece en cada
+línea del registro (`[peticion=…]`). El microservicio de matching reenvía la suya, así que una misma evaluación se
+sigue en los dos registros.
 
 ### Cómo lee la experiencia
 
@@ -61,50 +78,28 @@ alineadas a la derecha y duración), "Cargo — Empresa · ene. 2022 - actualida
 El mes final cuenta entero. Las líneas con viñeta son logros, no puestos ("• Superé la cuota en 2024"), salvo
 que el CV escriba también sus puestos con viñetas.
 
-## Matching
+## Matching y evaluación
 
-Por requisito, `matching/calificacion.py` decide con este orden de confianza:
-
-1. **Coincidencia exacta** (competencia o sinónimo en el CV): años acreditados frente a los pedidos, evidencia
-   laboral frente a una lista de habilidades, y menciones dudosas ("interés en aprender", "nociones") a "Revisar".
-2. **Similitud semántica** si el CV no nombra la competencia: el fragmento más parecido de los que describen lo que
-   la persona hizo (sin puestos ni formación), comparando el requisito completo, su nombre y su descripción. Nunca
-   supera a una coincidencia exacta, y un fragmento dudoso nunca da "Coincide".
-3. **Sin evidencia**: 0 %; si es obligatorio, se dice en el motivo y en el resumen.
-
-Los umbrales de similitud (`matching/umbrales.py`) se calibran con el conjunto de `evaluacion/`, y
-`evaluacion/evaluar.py` compara el servicio con el análisis básico de Laravel (resumen en `evaluacion/RESULTADOS.md`):
-
-```bash
-uv run --extra ml python evaluacion/calibrar.py    # (Windows: PYTHONPATH=src) → evaluacion/calibracion.json
-php artisan talentcloud:evaluar-motor-basico       # desde talentcloud/ → evaluacion/predicciones_motor_basico.json
-uv run --extra ml python evaluacion/evaluar.py     # → evaluacion/resultados.json y RESULTADOS.md
-```
-
-`evaluacion/conjunto.json` tiene 145 casos (29 requisitos × 5 CV de demostración) etiquetados por el equipo,
-pendientes de revisión por un reclutador. El informe guarda umbrales, exactitud (híbrido, solo exacta, validación
-cruzada dejando un CV fuera), matriz de confusión y cada error con su similitud y fragmento. Los umbrales se copian
-a mano a `umbrales.py` (un test exige que coincidan con el informe).
+Se movieron al microservicio de matching (`../talentcloud-matching`): calificación, umbrales calibrados, motivos,
+conjunto de evaluación y scripts de calibración. Sus pruebas ejecutan el código de este servicio en el mismo proceso
+(`talentcloud-matching/evaluacion/fuente_local.py`) y comprueban que el resultado es el mismo que el del servicio
+único de la Unidad I.
 
 ## Contrato con Laravel
 
-Versión 1, congelada. Los modelos de `src/talentcloud_ai/contrato/` replican `App\Matching\*` de Laravel.
-`contrato/ejemplos/*.json` son la referencia compartida: los validan `tests/test_contrato.py`,
-`talentcloud/tests/Unit/Matching/ContratoTest.php` (matching) y `talentcloud/tests/Feature/Ia/ServicioIaTest.php`
-(análisis de CV). Cambiar el contrato exige subir la versión en ambos lados.
+Versión 1, congelada. `contrato/ejemplos/*.json` son la referencia compartida: `analisis_cv*.json` los validan
+`tests/test_contrato.py` y `talentcloud/tests/Feature/Ia/ServicioIaTest.php`; `evidencias*.json`, este servicio y
+`talentcloud-matching/tests/test_contrato.py`. Cambiar un contrato exige subir la versión en ambos lados.
 
 ## Estructura
 
 ```
 src/talentcloud_ai/
-  api/             rutas FastAPI y dependencias (clave de API, fecha de referencia, embedder)
-  contrato/        modelos Pydantic de entrada y salida (versionados)
+  api/             rutas FastAPI, dependencias (clave de API, fecha de referencia, embedder) e identificador de petición
+  contrato/        modelos Pydantic de entrada y salida (versionados): cv, embeddings, evidencias
   extraccion/      texto, secciones, competencias, experiencia, certificaciones, fragmentos, analizador
   embeddings/      interfaz Embedder: sentence-transformers (extra ml) y "determinista" (sin modelo, tests)
-  casos_de_uso.py  análisis de CV con embeddings y embeddings de textos (lo que llaman las rutas)
-  matching/        evaluador, calificación (exacta + semántica), búsqueda semántica y umbrales calibrados
-  calibracion.py   búsqueda de umbrales, validación cruzada y matriz de confusión (la usa evaluacion/calibrar.py)
-  explicabilidad/  motivos y resumen en lenguaje llano
+  casos_de_uso.py  lo que llaman las rutas: análisis de CV, embeddings y evidencias de requisitos
 tests/datos/       CV de demostración y copia del catálogo de competencias de Laravel
 ```
 

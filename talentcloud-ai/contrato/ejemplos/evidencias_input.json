@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "cv": {
+    "id": 12,
+    "texto": "Marco Díaz\nDesarrollador backend\n\nExperiencia\nDesarrollador Backend — Nube Logística (2021 – 2024)\nDiseñé APIs REST con Java y Spring Boot sobre PostgreSQL.\n\nHabilidades\nDocker, Kubernetes (interés en aprender)"
+  },
+  "requisitos": [
+    {"id": 5, "competencia": "Spring Boot", "sinonimos": ["Spring"]},
+    {"id": 6, "competencia": "PostgreSQL", "sinonimos": ["Postgres"]},
+    {"id": 7, "competencia": "Kubernetes", "sinonimos": ["k8s"]}
+  ]
+}
