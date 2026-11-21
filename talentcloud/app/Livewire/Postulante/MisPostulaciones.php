@@ -4,6 +4,7 @@ namespace App\Livewire\Postulante;
 
 use App\Enums\EstadoDeMiPostulacion;
 use App\Enums\EstadoEntrevista;
+use App\Enums\NivelCoincidencia;
 use App\Livewire\Concerns\SeActualizaSola;
 use App\Models\Candidato;
 use App\Models\Entrevista;
@@ -157,7 +158,7 @@ class MisPostulaciones extends Component
             'quitadas' => $this->consulta()?->whereNotNull('postulaciones.oculta_para_postulante_at')->count() ?? 0,
             // Las que ya terminaron y siguen en la lista: «Quitar las finalizadas».
             'finalizadas' => $this->verQuitadas ? 0 : $postulaciones->reject(fn (Postulacion $p) => EstadoDeMiPostulacion::de($p)->puedeRetirarse())->count(),
-            // Solo la postulación abierta en el detalle se trae completa.
+            // Solo la abierta en el detalle trae el análisis completo (match_detalle); la lista, no.
             'seleccionada' => $this->postulacionSeleccionada !== null && ($this->mostrarDetalle || $this->mostrarRetiro || $this->mostrarQuitar) ? $this->seleccionada() : null,
             'entrevistasPorPostulacion' => $entrevistas->groupBy('postulacion_id'),
             // Próximas: pendientes o confirmadas y aún por celebrarse.
@@ -175,6 +176,24 @@ class MisPostulaciones extends Component
         return $usuario;
     }
 
+    /**
+     * "La IA identificó 2 de 3 competencias requeridas en tu CV." (null sin matching).
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    public static function competenciasIdentificadas(Postulacion $postulacion): ?array
+    {
+        $requisitos = (array) ($postulacion->match_detalle['requisitos'] ?? []);
+
+        if ($requisitos === []) {
+            return null;
+        }
+
+        $coinciden = count(array_filter($requisitos, fn ($r) => is_array($r) && ($r['nivel'] ?? null) === NivelCoincidencia::Coincide->value));
+
+        return [$coinciden, count($requisitos)];
+    }
+
     /** La postulación abierta en el detalle, completa; siempre una del propio postulante. */
     private function seleccionada(): Postulacion
     {
@@ -186,7 +205,7 @@ class MisPostulaciones extends Component
     }
 
     /**
-     * La lista, solo con las columnas que pinta.
+     * La lista, sin el análisis de matching (jsonb de ~2 KB por fila que solo usa el detalle).
      *
      * @return Collection<int, Postulacion>
      */

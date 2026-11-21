@@ -13,6 +13,10 @@
             ]" />
         </x-slot:breadcrumbs>
         <x-slot:actions>
+            {{-- El matching explicable: cada requisito con el fragmento del CV que lo respalda. --}}
+            @if ($postulacion->matchPorcentaje() !== null)
+                <x-ui.button :href="route('matching.show', $postulacion)" wire:navigate>Ver el matching · {{ $postulacion->matchPorcentaje() }}%</x-ui.button>
+            @endif
             <x-ui.button :href="route('seleccion.show', $postulacion->vacante_id)" wire:navigate>Ir a la selección</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>

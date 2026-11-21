@@ -126,6 +126,7 @@ class Panel extends Component
             // El plan es de la empresa: el admin SaaS ve la plataforma entera y no tiene uno propio.
             'uso' => $esAdmin || $esReclutador || $usuario->empresa === null ? null : CacheDeResumenes::recordar('uso-del-plan-'.$usuario->empresa->planVigente()->value, fn () => $limites->uso($usuario->empresa), 30),
             'empresa' => $esAdmin ? null : $usuario->empresa,
+            'diasDelAhorro' => DashboardService::DIAS_DEL_AHORRO,
             'diasSinRevisar' => DashboardService::DIAS_SIN_REVISAR,
             'titulo' => $esAdmin ? 'Panel de la plataforma' : 'Dashboard',
             'subtitulo' => $esAdmin

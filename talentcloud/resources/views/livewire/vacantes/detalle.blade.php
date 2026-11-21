@@ -37,7 +37,7 @@
         {{-- Requisitos --}}
         <section>
             <h2 class="mb-1 text-16">Requisitos</h2>
-            <p class="mb-3 text-13 text-neutral-600">Lo que pide la vacante. La importancia (de 1 a 5) indica cuánto pesa cada requisito al revisar a los candidatos.</p>
+            <p class="mb-3 text-13 text-neutral-600">Lo que pide la vacante. La IA compara cada requisito con los CV y explica la evidencia; la importancia (de 1 a 5) define cuánto cuenta en la coincidencia global.</p>
 
             @if ($vacante->requisitos->isEmpty())
                 <x-ui.empty-state icon="list-checks" message="Todavía no hay requisitos. Agrega al menos uno para publicar la vacante." class="!py-6" />
@@ -168,7 +168,7 @@
 
     {{-- Quitar requisito --}}
     <x-ui.confirm wire:model="mostrarQuitarRequisito" title="Quitar requisito" action-label="Quitar" action="quitarRequisito">
-        Se quitará {{ $requisitoSeleccionado?->competencia?->nombre ?? 'el requisito' }} de la vacante. Las postulaciones ya recibidas no cambian.
+        Se quitará {{ $requisitoSeleccionado?->competencia?->nombre ?? 'el requisito' }} de la vacante. El matching de las postulaciones se recalculará sin él.
     </x-ui.confirm>
 
     {{-- Cerrar vacante --}}

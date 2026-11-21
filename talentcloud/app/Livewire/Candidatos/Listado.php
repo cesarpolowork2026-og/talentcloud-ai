@@ -95,8 +95,8 @@ class Listado extends Component
     }
 
     /**
-     * También por competencia: las anotadas por la empresa en curso (la relación
-     * ya oculta las de otras empresas).
+     * También por competencia: las extraídas por la IA y las manuales de la
+     * empresa en curso (la relación ya oculta las anotadas por otras empresas).
      *
      * @return list<string>
      */
@@ -108,13 +108,22 @@ class Listado extends Component
     /** @return array<string, string> */
     protected function opcionesOrden(): array
     {
-        // Lo primero: quien postuló más recientemente (para no buscarlo al final de la lista).
-        return ['reciente' => 'Postulación más reciente', 'nombre' => 'Nombre'];
+        // Lo primero: quien postuló más recientemente (para no buscarlo al final de la lista). En la vista global
+        // (admin SaaS) un candidato puede tener varios procesos: el match se ordena por el mejor.
+        return [
+            'reciente' => 'Postulación más reciente',
+            'nombre' => 'Nombre',
+            'match' => app(TenantContext::class)->esGlobal() ? 'Mejor match %' : 'Match %',
+        ];
     }
 
     protected function columnaDeOrden(string $clave): string
     {
-        return $clave === 'reciente' ? 'ultima_postulacion_at' : 'candidatos.nombre';
+        return match ($clave) {
+            'reciente' => 'ultima_postulacion_at',
+            'match' => 'match_de_orden',
+            default => 'candidatos.nombre',
+        };
     }
 
     protected function porPagina(): int
@@ -236,9 +245,9 @@ class Listado extends Component
 
     public function render(CandidatoRepository $candidatos): View
     {
-        // La ficha se lee solo con el diálogo abierto y sin la subconsulta de orden.
+        // La ficha se lee solo con el diálogo abierto y sin las subconsultas de orden.
         $seleccionado = $this->candidatoSeleccionado && $this->mostrarDetalle
-            ? $candidatos->consultaListado(conOrdenReciente: false)->whereKey($this->candidatoSeleccionado)->first()
+            ? $candidatos->consultaListado(conOrden: false)->whereKey($this->candidatoSeleccionado)->first()
             : null;
 
         return view('livewire.candidatos.listado', [

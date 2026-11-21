@@ -2,6 +2,7 @@
 
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
+use App\Enums\FuenteCompetencia;
 use App\Livewire\Candidatos\Detalle;
 use App\Livewire\Candidatos\Listado;
 use App\Livewire\Postulante\MiCurriculo;
@@ -34,9 +35,9 @@ beforeEach(function () {
     $this->marco = Candidato::factory()->create(['nombre' => 'Marco Díaz']);
     $this->rosa = Candidato::factory()->registradoPor($this->nimbus)->create(['nombre' => 'Rosa Paredes']);
 
-    Postulacion::factory()->paraVacante($this->backend)->create(['candidato_id' => $this->elena->id, 'created_at' => now()->subDays(3)]);
+    Postulacion::factory()->paraVacante($this->backend)->create(['candidato_id' => $this->elena->id, 'match_score' => 88, 'created_at' => now()->subDays(3)]);
     Postulacion::factory()->paraVacante($this->designer)->create(['candidato_id' => $this->ivan->id]);
-    Postulacion::factory()->paraVacante($this->backend)->create(['candidato_id' => $this->marco->id]);
+    Postulacion::factory()->paraVacante($this->backend)->create(['candidato_id' => $this->marco->id, 'match_score' => 64]);
     Postulacion::factory()->paraVacante($this->designer)->create(['candidato_id' => $this->marco->id]);
 
     actuarComo($this->marta);
@@ -45,13 +46,13 @@ beforeEach(function () {
 it('muestra la pantalla Candidatos del prototipo', function () {
     $this->get('/candidatos')
         ->assertOk()
-        ->assertSee('CVs recibidos y candidatos de tus vacantes.')
+        ->assertSee('CVs recibidos y analizados por la IA.')
         ->assertSee('Nombre, correo o competencia…')
-        ->assertSeeInOrder(['Postulación más reciente', 'Nombre'])
+        ->assertSeeInOrder(['Postulación más reciente', 'Nombre', 'Match %'])
         ->assertSee('Desarrolladora Backend')
         ->assertSee('Desarrollador Backend · Postulado')
         ->assertSeeHtml('wire:click.stop="verDetalle(')
-        ->assertDontSee('% match');
+        ->assertSee('88% match');
 });
 
 it('muestra solo los candidatos que postularon a la empresa o que ella registró', function () {
@@ -102,12 +103,22 @@ it('filtra por vacante y busca también por correo', function () {
         ->assertDontSee('Marco Díaz</button>', false);
 });
 
-it('muestra el estado de error del CV con "Reintentar lectura"', function () {
+it('ordena por match, con los candidatos sin postulación al final', function () {
+    // assertSeeInOrder de Livewire compara el JSON (con "í" escapada); se revisa el HTML.
+    $html = Livewire::test(Listado::class)
+        ->set('orden', 'match')
+        ->html();
+
+    expect(strpos($html, 'Elena Ruiz</button>'))->toBeLessThan(strpos($html, 'Marco Díaz</button>'))
+        ->and(strpos($html, 'Marco Díaz</button>'))->toBeLessThan(strpos($html, 'Rosa Paredes</button>'));
+});
+
+it('muestra el estado de error del CV con "Reintentar análisis"', function () {
     app(SubirCv::class)->ejecutar($this->elena, UploadedFile::fake()->createWithContent('escaneado.pdf', DocumentosDePrueba::pdf(null)), null);
 
     Livewire::test(Listado::class)
-        ->assertSee('No pudimos leer el CV')
-        ->assertSee('Reintentar lectura')
+        ->assertSee('Error al analizar el CV')
+        ->assertSee('Reintentar análisis')
         ->call('reintentar', $this->elena->cvActual->id)
         ->assertHasNoErrors();
 });
@@ -119,7 +130,7 @@ it('abre el diálogo del CV con el extracto', function () {
     Livewire::test(Listado::class)
         ->call('verDetalle', $this->elena->id)
         ->assertSet('mostrarDetalle', true)
-        ->assertDontSee('Coincidencia')
+        ->assertSee('Coincidencia: 85%')
         ->assertSee('Extracto del CV:')
         ->assertSee('5 años de experiencia con Java');
 });
@@ -186,18 +197,20 @@ it('no postula a vacantes de otra empresa', function () {
         ->assertHasErrors(['vacanteId']);
 });
 
-it('gestiona las competencias que anota la empresa: se agregan y se quitan', function () {
+it('gestiona competencias manuales sin tocar las extraídas', function () {
+    $this->elena->competencias()->attach(Competencia::obtenerOCrear('Java')->id, ['fuente' => FuenteCompetencia::Extraccion->value]);
+
     $componente = Livewire::test(Detalle::class, ['candidato' => $this->elena])
         ->set('nuevaCompetencia', 'Scrum')
         ->call('agregarCompetencia')
         ->assertHasNoErrors()
         ->assertSee('Scrum')
-        ->assertDontSee('· IA');
+        ->assertSee('Java · IA');
 
     $scrum = Competencia::where('nombre', 'Scrum')->firstOrFail();
     $componente->call('quitarCompetencia', $scrum->id);
 
-    expect($this->elena->competencias()->pluck('nombre')->all())->toBe([]);
+    expect($this->elena->competencias()->pluck('nombre')->all())->toBe(['Java']);
 });
 
 it('muestra "Mi currículo" al postulante y le deja subir un CV nuevo', function () {
@@ -212,7 +225,7 @@ it('muestra "Mi currículo" al postulante y le deja subir un CV nuevo', function
         ->call('subir')
         ->assertHasNoErrors()
         ->assertSee('CV_Marco.pdf')
-        ->assertSee('CV cargado y listo para tus postulaciones');
+        ->assertSee('Analizado por la IA');
 
     expect($user->candidato->cvActual->texto_extraido)->toContain('MySQL');
 });

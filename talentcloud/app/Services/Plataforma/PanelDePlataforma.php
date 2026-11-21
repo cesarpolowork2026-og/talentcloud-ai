@@ -13,6 +13,7 @@ use App\Models\Empresa;
 use App\Models\Postulacion;
 use App\Models\User;
 use App\Models\Vacante;
+use App\Services\Empresas\CupoDeIa;
 use App\Support\Formato;
 use App\Tenancy\EmpresaScope;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,6 +46,9 @@ class PanelDePlataforma
                     ->withoutGlobalScope(EmpresaScope::class)
                     ->whereNull('aceptada_at')
                     ->where('expira_at', '>', now()),
+                'postulaciones as postulaciones_con_ia_count' => fn (Builder $q) => $q
+                    ->withoutGlobalScope(EmpresaScope::class)
+                    ->where('ia_cupo_at', '>=', CupoDeIa::inicioDelMes()),
             ])
             ->orderBy('nombre')
             ->get();
@@ -64,6 +68,7 @@ class PanelDePlataforma
                     vacantesActivas: (int) $e->getAttribute('vacantes_activas_count'),
                     usuariosActivos: (int) $e->getAttribute('usuarios_activos_count'),
                     invitacionesPendientes: (int) $e->getAttribute('invitaciones_pendientes_count'),
+                    postulacionesConIa: (int) $e->getAttribute('postulaciones_con_ia_count'),
                     pruebaHasta: $e->enPrueba() ? $e->prueba_hasta : null,
                 )])
                 ->filter(fn (array $fila) => $fila['uso']->cercaDelLimite())

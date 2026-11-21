@@ -2,13 +2,14 @@
 
 namespace App\Exports;
 
+use App\Enums\FuenteCompetencia;
 use App\Models\Candidato;
 use App\Models\Competencia;
 use App\Models\Postulacion;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Candidatos visibles para la empresa, una fila por postulación.
+ * Candidatos visibles para la empresa, una fila por postulación (con su match).
  * Un candidato registrado sin postular aparece en una fila sin vacante.
  *
  * @extends ExportacionDeListado<Candidato>
@@ -17,7 +18,7 @@ class CandidatosExport extends ExportacionDeListado
 {
     public function headings(): array
     {
-        return ['Candidato', 'Correo', 'Titular', 'Vacante', 'Etapa', 'Competencias', 'Postulación'];
+        return ['Candidato', 'Correo', 'Titular', 'Vacante', 'Etapa', 'Match %', 'Análisis', 'Competencias extraídas por IA', 'Postulación'];
     }
 
     protected function titulo(): string
@@ -25,10 +26,10 @@ class CandidatosExport extends ExportacionDeListado
         return 'Candidatos';
     }
 
-    /** Competencias anotadas por la empresa. */
+    /** Competencias extraídas por IA. */
     protected function columnasDeTexto(): array
     {
-        return [5];
+        return [8];
     }
 
     /**
@@ -49,6 +50,7 @@ class CandidatosExport extends ExportacionDeListado
     public function map($candidato): array
     {
         $competencias = $candidato->competencias
+            ->where('pivot.fuente', FuenteCompetencia::Extraccion->value)
             ->unique('id')
             ->map(fn (Competencia $c) => $c->nombre)
             ->join(', ');
@@ -56,13 +58,15 @@ class CandidatosExport extends ExportacionDeListado
         $comun = [$candidato->nombre, $candidato->email, $candidato->titular];
 
         if ($candidato->postulaciones->isEmpty()) {
-            return [[...$comun, null, null, $competencias, null]];
+            return [[...$comun, null, null, null, null, $competencias, null]];
         }
 
         return $candidato->postulaciones->map(fn (Postulacion $p) => [
             ...$comun,
             $p->vacante?->titulo,
             $p->etapa->etiqueta(),
+            $p->matchPorcentaje(),
+            $p->match_motor?->etiqueta(),
             $competencias,
             self::fecha($p->created_at),
         ])->values()->all();

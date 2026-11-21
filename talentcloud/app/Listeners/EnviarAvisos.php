@@ -9,6 +9,7 @@ use App\Enums\Rol;
 use App\Events\CandidatoSePostulo;
 use App\Events\ContrasenaCambiada;
 use App\Events\CorreoCambiado;
+use App\Events\CvAnalizado;
 use App\Events\EntrevistaCancelada;
 use App\Events\EntrevistaConfirmada;
 use App\Events\EntrevistaProgramada;
@@ -33,6 +34,7 @@ use App\Models\Vacante;
 use App\Notifications\AvisoCambioDePlan;
 use App\Notifications\AvisoContrasenaCambiada;
 use App\Notifications\AvisoCorreoCambiado;
+use App\Notifications\AvisoCvAnalizado;
 use App\Notifications\AvisoDeEntrevista;
 use App\Notifications\AvisoEntrevistaReprogramada;
 use App\Notifications\AvisoNuevaPostulacion;
@@ -49,9 +51,9 @@ use Illuminate\Support\Facades\Notification as Notificaciones;
 
 /**
  * Notificaciones (campana y correo según preferencia): entrevistas (programadas, reprogramadas, confirmadas,
- * realizadas o canceladas), postulaciones, cambios de plan y cada paso del proceso del candidato (también cuando el
- * equipo lo registra en una vacante). Los avisos de estado al candidato pasan por AvisarEstadoDePostulacion y nadie
- * recibe aviso de lo que hizo él mismo.
+ * realizadas o canceladas), CV analizados, postulaciones, cambios de plan y cada paso del proceso del candidato
+ * (también cuando el equipo lo registra en una vacante). Los avisos de estado al candidato pasan por
+ * AvisarEstadoDePostulacion y nadie recibe aviso de lo que hizo él mismo.
  */
 class EnviarAvisos
 {
@@ -106,6 +108,31 @@ class EnviarAvisos
         }
     }
 
+    /** CV analizado por la IA: aviso a quien lo subió (solo la primera vez). */
+    public function handleCv(CvAnalizado $evento): void
+    {
+        if (! $evento->primeraVez) {
+            return; // reanálisis de mantenimiento: sin avisos repetidos
+        }
+
+        $cv = $evento->cv->loadMissing(['subidoPor', 'candidato']);
+        $quienLoSubio = $cv->subidoPor;
+        $candidato = $cv->candidato;
+
+        if ($quienLoSubio === null || $candidato === null) {
+            return;
+        }
+
+        $competencias = count(array_filter(
+            (array) ($cv->datos_estructurados['competencias'] ?? []),
+            fn ($c) => is_array($c) && ! ($c['dudosa'] ?? false),
+        ));
+
+        $quienLoSubio->notify($quienLoSubio->id === $candidato->user_id
+            ? AvisoCvAnalizado::paraPostulante($competencias, route('postulante.postulaciones'))
+            : AvisoCvAnalizado::paraReclutador($candidato->nombre, $competencias, route('candidatos.show', $candidato), $candidato->id));
+    }
+
     /** Postulación propia del candidato: aviso a quien creó la vacante y a la cuenta de empresa. */
     public function handleCandidatoSePostulo(CandidatoSePostulo $evento): void
     {
@@ -120,7 +147,7 @@ class EnviarAvisos
         $aviso = AvisoNuevaPostulacion::de(
             (string) $postulacion->candidato?->nombre,
             $vacante->titulo,
-            route('postulaciones.show', $postulacion),
+            route('matching.show', $postulacion),
             $postulacion->candidato_id,
         );
 

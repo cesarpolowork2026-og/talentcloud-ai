@@ -80,7 +80,7 @@ La lista completa está en [`talentcloud/README.md`](talentcloud/README.md#datos
 
 ## Base de datos
 
-- 31 tablas y 55 migraciones: `talentcloud/database/migrations/`.
+- 33 tablas y 56 migraciones: `talentcloud/database/migrations/`.
 - Volcados de PostgreSQL en `talentcloud/database/esquema/`:
   - `talentcloud_esquema.sql`: solo la estructura.
   - `talentcloud_completa.sql`: estructura y datos de demostración.
@@ -104,7 +104,7 @@ Pila para un servidor con Docker (aplicación, cola, planificador, base de datos
 cd talentcloud && composer check      # Pint + Larastan (nivel 6) + Pest
 ```
 
-La aplicación tiene 445 pruebas automáticas (Pest) contra PostgreSQL: 439 se ejecutan siempre y 6, que usan el entorno de pruebas de Stripe, se activan a pedido. Además hay scripts de Playwright para recorridos en navegador real en `talentcloud/tests/e2e/`.
+La aplicación tiene 556 pruebas automáticas (Pest) contra PostgreSQL: 550 se ejecutan siempre y 6, que usan el entorno de pruebas de Stripe, se activan a pedido. Además hay scripts de Playwright para recorridos en navegador real en `talentcloud/tests/e2e/`.
 
 ## Pagos
 

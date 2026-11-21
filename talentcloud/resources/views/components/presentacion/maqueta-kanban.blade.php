@@ -6,21 +6,21 @@
 
     <div class="grid grid-cols-4 gap-3">
         @foreach ([
-            'Postulado' => [['Elena Ruiz', 'Desarrolladora Backend', 'hace 1 día'], ['Rosa Paredes', 'Desarrolladora Backend', 'hoy']],
-            'En revisión' => [['Sofía Nieto', 'Desarrolladora Backend', 'hace 2 días']],
-            'Entrevista' => [['Iván Torres', 'Diseñador de Producto', 'jueves 10:00']],
-            'Oferta' => [['Lucía Prat', 'Analista de Datos', 'hace 3 días']],
+            'Postulado' => [['Elena Ruiz', 'Desarrolladora Backend', 78], ['Rosa Paredes', 'Desarrolladora Backend', 85]],
+            'En revisión' => [['Sofía Nieto', 'Desarrolladora Backend', 93]],
+            'Entrevista' => [['Iván Torres', 'Diseñador de Producto', 41]],
+            'Oferta' => [['Lucía Prat', 'Analista de Datos', 96]],
         ] as $etapa => $tarjetas)
             <div>
                 <div class="mb-2 flex justify-between text-10 uppercase tracking-[0.08em] text-neutral-700">
                     <span>{{ $etapa }}</span><span>{{ $etapa === 'Postulado' ? 3 : count($tarjetas) }}</span>
                 </div>
                 <div class="grid gap-2">
-                    @foreach ($tarjetas as [$nombre, $titular, $detalle])
+                    @foreach ($tarjetas as [$nombre, $titular, $match])
                         <div class="rounded bg-surface p-3 shadow-sm">
                             <p class="text-13 font-semibold">{{ $nombre }}</p>
                             <p class="mb-2 text-11 text-neutral-700">{{ $titular }}</p>
-                            <span class="text-10 text-neutral-600">{{ $etapa === 'Entrevista' ? 'Entrevista: ' : 'En esta etapa: ' }}{{ $detalle }}</span>
+                            <x-ui.tag tone="accent" class="!text-10">{{ $match }}% match</x-ui.tag>
                         </div>
                     @endforeach
                     @if ($etapa === 'Postulado')

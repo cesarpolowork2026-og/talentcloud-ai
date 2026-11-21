@@ -41,7 +41,7 @@
             <div class="mt-6 grid items-start gap-6 md:grid-cols-2">
                 <x-ui.card class="!p-6">
                     <h2 class="mb-2 text-16">Mis datos</h2>
-                    <p class="mb-4 text-14 text-neutral-700">Descarga en un archivo JSON tu cuenta, tu ficha, tus CV y el estado de tus postulaciones.</p>
+                    <p class="mb-4 text-14 text-neutral-700">Descarga en un archivo JSON tu cuenta, tu ficha, tus CV, las competencias que la IA identificó y el estado de tus postulaciones.</p>
                     <div>
                         <x-ui.button :href="route('postulante.mis-datos')" download>Descargar mis datos</x-ui.button>
                     </div>

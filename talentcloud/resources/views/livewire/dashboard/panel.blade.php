@@ -93,10 +93,10 @@
                 @if ($plataforma->cercaDelLimite->isEmpty())
                     <p class="m-0 text-14 text-neutral-800">Ninguna empresa activa usa el 80 % o más de su plan.</p>
                 @else
-                    <p class="m-0 text-13 text-neutral-700">Usan el 80 % o más de sus vacantes activas o de sus usuarios (con invitaciones pendientes). Buen momento para ofrecerles otro plan.</p>
+                    <p class="m-0 text-13 text-neutral-700">Usan el 80 % o más de sus vacantes activas, de sus usuarios (con invitaciones pendientes) o del cupo de IA del mes. Buen momento para ofrecerles otro plan.</p>
                     <x-ui.table>
                         <x-slot:head>
-                            <th>Empresa</th><th>Plan</th><th>Vacantes activas</th><th>Usuarios e invitaciones</th>
+                            <th>Empresa</th><th>Plan</th><th>Vacantes activas</th><th>Usuarios e invitaciones</th><th>IA este mes</th>
                         </x-slot:head>
                         @foreach ($plataforma->cercaDelLimite as $fila)
                             @php($usoDeLaFila = $fila['uso'])
@@ -105,6 +105,7 @@
                                 <td>{{ $usoDeLaFila->etiquetaDelPlan() }}</td>
                                 <td>{{ $usoDeLaFila->vacantesActivas }} {{ $usoDeLaFila->limiteVacantes() === null ? '· sin límite' : 'de '.$usoDeLaFila->limiteVacantes() }}</td>
                                 <td>{{ $usoDeLaFila->usuariosActivos + $usoDeLaFila->invitacionesPendientes }} {{ $usoDeLaFila->limiteUsuarios() === null ? '· sin límite' : 'de '.$usoDeLaFila->limiteUsuarios() }}</td>
+                                <td>{{ $usoDeLaFila->postulacionesConIa }} {{ $usoDeLaFila->cupoIa() === null ? '· sin límite' : 'de '.$usoDeLaFila->cupoIa() }}</td>
                             </tr>
                         @endforeach
                     </x-ui.table>
@@ -245,6 +246,16 @@
         </section>
 
         <div class="grid gap-4">
+            {{-- Ahorro de tiempo: un cálculo con el supuesto a la vista, no una promesa. --}}
+            <x-ui.card kicker="Tiempo ahorrado con IA">
+                @if ($resumen->analizadasConIa === 0)
+                    <p class="m-0 text-14 text-neutral-800">Aún no hay postulaciones analizadas con IA en los últimos {{ $diasDelAhorro }} días. Cuando lleguen, aquí verás cuánto tiempo de lectura de CV te ahorran.</p>
+                @else
+                    <p class="m-0 font-heading text-32 font-semibold text-accent-700">≈ {{ str_replace('.', ',', (string) $resumen->horasAhorradas()) }} h</p>
+                    <p class="m-0 text-13 text-neutral-700">{{ $resumen->analizadasConIa }} {{ $resumen->analizadasConIa === 1 ? 'postulación analizada' : 'postulaciones analizadas' }} con IA en {{ $diasDelAhorro }} días, a {{ $resumen->minutosPorCv }} min de lectura por CV (supuesto). La IA ordena y explica; tú decides.</p>
+                @endif
+            </x-ui.card>
+
             {{-- Plan: dónde está la empresa y cuánto le queda (el momento natural de pensar en un plan mayor). --}}
             @if ($uso && $empresa)
                 <x-ui.card :kicker="'Tu plan · '.$empresa->etiquetaDelPlan()">
@@ -340,7 +351,7 @@
             @else
                 <x-ui.table>
                     <x-slot:head>
-                        <th>Vacante</th>@if ($plataforma)<th>Empresa</th>@endif<th>Postulantes</th><th>Por revisar</th><th>Estado</th>
+                        <th>Vacante</th>@if ($plataforma)<th>Empresa</th>@endif<th>Postulantes</th><th>Por revisar</th><th>Mejor match</th><th>Estado</th>
                     </x-slot:head>
                     @foreach ($resumen->vacantesConMovimiento as $vacante)
                         <tr class="tc-row" wire:key="reciente-{{ $vacante->id }}" wire:click="verVistaPrevia({{ $vacante->id }})">
@@ -353,11 +364,12 @@
                             @if ($plataforma)<td>{{ $vacante->empresa?->nombre }}</td>@endif
                             <td>{{ $vacante->postulaciones_count }}</td>
                             <td @class(['font-semibold text-accent-700' => $vacante->por_revisar > 0])>{{ $vacante->por_revisar }}</td>
+                            <td>{{ $vacante->mejor_match === null ? '—' : (int) round((float) $vacante->mejor_match).'%' }}</td>
                             <td class="whitespace-nowrap"><x-ui.estado :valor="$vacante->estado" /></td>
                         </tr>
                     @endforeach
                 </x-ui.table>
-                <p class="mt-2 text-13 text-neutral-700">Ordenadas por las que más postulaciones tienen por revisar.</p>
+                <p class="mt-2 text-13 text-neutral-700">Ordenadas por las que más postulaciones tienen por revisar. El mejor match es una referencia para empezar por ahí; no reemplaza leer el CV.</p>
                 <a href="{{ route('vacantes.index') }}" wire:navigate class="mt-1 inline-block text-13">Ver todas las vacantes</a>
             @endif
         </section>

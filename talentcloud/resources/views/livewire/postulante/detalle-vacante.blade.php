@@ -34,7 +34,7 @@
                 @if ($postulado)
                     <p class="m-0 text-15" role="status">
                         <strong class="font-semibold">¡Listo! Te postulaste a {{ $vacante->titulo }}.</strong>
-                        {{ $vacante->empresa?->nombre }} revisará tu CV con los requisitos de la vacante.
+                        {{ $vacante->empresa?->nombre }} revisará tu CV y la IA ya lo está comparando con los requisitos.
                     </p>
                     <x-ui.button variant="primary" :href="route('postulante.postulaciones')" wire:navigate>Ver mis postulaciones</x-ui.button>
                 @elseif ($laRetiro)
@@ -73,7 +73,7 @@
         </div>
 
         <x-ui.dialog wire:model="mostrarConfirmacion" title="Postular a {{ $vacante->titulo }}" max-width="440px">
-            <p class="m-0">Enviaremos tu CV {{ $cv?->nombre_original }} a {{ $vacante->empresa?->nombre }}. La empresa verá tu CV; tú podrás seguir el estado en «Mis postulaciones».</p>
+            <p class="m-0">Enviaremos tu CV {{ $cv?->nombre_original }} a {{ $vacante->empresa?->nombre }}. La empresa verá tu CV y el análisis de la IA; tú podrás seguir el estado en «Mis postulaciones».</p>
             <x-slot:actions>
                 <x-ui.button x-on:click="open = false">Cancelar</x-ui.button>
                 <x-ui.button variant="primary" wire:click="postular" wire:loading.attr="disabled" wire:target="postular">Postular</x-ui.button>
