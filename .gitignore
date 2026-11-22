@@ -15,6 +15,7 @@ __pycache__/
 coverage.xml
 talentcloud-ai/.env
 talentcloud-matching/.env
+talentcloud-documentos/.env
 .playwright-mcp/
 
 # Manual de usuario: se mantiene solo en local (capturas, HTML y PDF)
