@@ -3,7 +3,8 @@
 #   cp .env.example .env        # y completar los valores
 #   docker compose -f docker-compose.prod.yml up -d
 #
-# Solo Caddy publica puertos (80 y 443). La base y el servicio de IA quedan en la red interna.
+# Solo Caddy publica puertos (80 y 443). La base y los tres microservicios (documentos, análisis y matching)
+# quedan en la red interna, sin puertos publicados, y exigen su clave (X-Api-Key).
 # Los límites de memoria evitan que un servicio deje sin memoria a los demás: si uno se pasa, Docker lo reinicia.
 name: talentcloud-prod
 
@@ -44,22 +45,51 @@ services:
       retries: 10
     mem_limit: 700m
 
-  ia:
-    image: ${IMAGEN_PREFIJO:-talentcloud}/ia:${IMAGEN_ETIQUETA:-local}
+  # MS1: PDF o DOCX → texto. Sin estado ni disco.
+  documentos:
+    image: ${IMAGEN_PREFIJO:-talentcloud}/documentos:${IMAGEN_ETIQUETA:-local}
+    build:
+      context: ../talentcloud-documentos
+    environment:
+      DOCUMENTOS_API_KEY: ${DOCUMENTOS_API_KEY:?Falta DOCUMENTOS_API_KEY en .env}
+    restart: unless-stopped
+    mem_limit: 256m
+
+  # MS2: lee el CV y genera los embeddings. El modelo ocupa ~1,2 GB en reposo y algo más mientras analiza un CV.
+  analisis:
+    image: ${IMAGEN_PREFIJO:-talentcloud}/analisis:${IMAGEN_ETIQUETA:-local}
     build:
       context: ../talentcloud-ai
     environment:
-      TALENTCLOUD_AI_API_KEY: ${IA_API_KEY}
+      TALENTCLOUD_AI_API_KEY: ${IA_API_KEY:?Falta IA_API_KEY en .env}
     restart: unless-stopped
-    # El modelo ocupa ~1,2 GB en reposo y algo más mientras analiza un CV.
     mem_limit: 1900m
+
+  # MS3: califica cada requisito; pide los vectores al de análisis (con la clave de análisis).
+  matching:
+    image: ${IMAGEN_PREFIJO:-talentcloud}/matching:${IMAGEN_ETIQUETA:-local}
+    build:
+      context: ../talentcloud-matching
+    environment:
+      MATCHING_API_KEY: ${IA_MATCHING_API_KEY:?Falta IA_MATCHING_API_KEY en .env}
+      MATCHING_ANALISIS_URL: http://analisis:8080
+      MATCHING_ANALISIS_API_KEY: ${IA_API_KEY:?Falta IA_API_KEY en .env}
+    restart: unless-stopped
+    depends_on:
+      analisis:
+        condition: service_healthy
+    mem_limit: 256m
 
   app:
     <<: *laravel
     depends_on:
       db:
         condition: service_healthy
-      ia:
+      documentos:
+        condition: service_healthy
+      analisis:
+        condition: service_healthy
+      matching:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]

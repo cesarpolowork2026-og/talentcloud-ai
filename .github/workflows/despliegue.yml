@@ -1,6 +1,6 @@
 name: despliegue
 
-# Manual: se lanza desde la pestaña Actions ("Run workflow"). Construye las tres imágenes en GitHub
+# Manual: se lanza desde la pestaña Actions ("Run workflow"). Construye las cinco imágenes en GitHub (app, web y los tres microservicios)
 # (el servidor de 4 GB no puede compilar PyTorch ni el frontend) y las publica en ghcr.io.
 # Con "desplegar" marcado, además actualiza el servidor por SSH.
 on:
@@ -24,7 +24,9 @@ jobs:
         include:
           - { nombre: app, contexto: talentcloud, target: app }
           - { nombre: web, contexto: talentcloud, target: web }
-          - { nombre: ia, contexto: talentcloud-ai, target: '' }
+          - { nombre: documentos, contexto: talentcloud-documentos, target: '' }
+          - { nombre: analisis, contexto: talentcloud-ai, target: '' }
+          - { nombre: matching, contexto: talentcloud-matching, target: '' }
     steps:
       - uses: actions/checkout@v4
 

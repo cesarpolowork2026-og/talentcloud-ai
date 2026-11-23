@@ -27,11 +27,16 @@ Proyecto de la asignatura *Aplicaciones en la Nube*. Este repositorio correspond
 ## Arquitectura
 
 ```
-Navegador ──HTTPS──► Caddy ──► Laravel 12 + Livewire ──► PostgreSQL 17
+Navegador ──HTTPS──► Caddy ──► Laravel 12 + Livewire ──► PostgreSQL 17 + pgvector
                                   │
-                                  ├── cola de trabajos (lectura de CV, correos, avisos)
+                                  ├── cola de trabajos (lectura de CV, análisis, matching, correos, avisos)
+                                  │     ├──► MS1 documentos  (PDF/DOCX → texto)
+                                  │     ├──► MS2 análisis    (CV → competencias y embeddings)
+                                  │     └──► MS3 matching ──► MS2 análisis
                                   └── planificador (tareas diarias, avisos de vencimiento de planes)
 ```
+
+Los microservicios no tienen base de datos ni se publican a internet: Laravel les envía lo que necesitan, con su clave (`X-Api-Key`) y un `X-Request-Id` que aparece en los registros de todos. Si alguno no responde, la aplicación sigue con su respaldo (lector de CV local o análisis básico).
 
 Capas: pantalla (Livewire) → servicio (reglas de negocio) → repositorio → modelo. Cada empresa solo ve sus datos: la aplicación filtra por empresa en cada consulta y la base de datos impide relacionar filas de empresas distintas.
 
@@ -54,6 +59,33 @@ Cada carpeta tiene su propio `README.md` con más detalle.
 
 ## Cómo ejecutarlo
 
+Hay dos caminos: **todo con Docker** (para probarlo) o **desarrollo** (para cambiar el código).
+
+### A. Todo con Docker
+
+Solo hace falta Docker (con Compose v2) y unos 8 GB libres en disco; no se necesita PHP, Composer, Node ni Python.
+
+```bash
+git clone https://github.com/cesarpolowork2026-og/talentcloud-ai.git && cd talentcloud-ai
+docker compose -f deploy/docker-compose.local.yml up --build -d
+docker compose -f deploy/docker-compose.local.yml exec --user www-data app php artisan migrate --seed
+# Abrir http://localhost:8080 (aplicación) y http://localhost:8025 (correos, Mailpit)
+```
+
+La primera construcción tarda varios minutos (la imagen de análisis incluye el modelo de IA). `docker compose -f deploy/docker-compose.local.yml ps` debe mostrar los servicios `healthy`. Las claves de ese archivo son valores de desarrollo conocidos: por eso solo se publica en `127.0.0.1`. Si el 8080 o el 8025 ya están ocupados, se cambian al arrancar: `PUERTO_WEB=8090 PUERTO_CORREO=8026 docker compose -f deploy/docker-compose.local.yml up -d`. Para apagarlo, `down` (y `down -v` para borrar también la base y los CV).
+
+| Servicio | Carpeta | Puerto en la red de Docker | Función |
+| --- | --- | --- | --- |
+| `web` | `talentcloud/` (Caddy) | 80 → `localhost:8080` | Archivos estáticos y paso a PHP-FPM |
+| `app`, `queue`, `scheduler` | `talentcloud/` | 9000 | Laravel, la cola (`ia`, `default`) y las tareas programadas |
+| `documentos` | `talentcloud-documentos/` | 8080 | MS1: PDF o DOCX → texto |
+| `analisis` | `talentcloud-ai/` | 8080 | MS2: análisis del CV y embeddings (modelo de IA) |
+| `matching` | `talentcloud-matching/` | 8080 | MS3: calificación de cada requisito; llama a `analisis` |
+| `db` | — | 5432 | PostgreSQL 17 + pgvector |
+| `mailpit` | — | 8025 → `localhost:8025` | Bandeja de los correos enviados |
+
+### B. Desarrollo
+
 Requisitos: PHP 8.2 (con `pdo_pgsql`, `intl`, `zip`, `gd` y OPcache), Composer 2, Node 22 y Docker.
 
 ```bash
@@ -67,7 +99,15 @@ composer dev                      # http://localhost:8000 y los tres microservic
 ```
 
 Los microservicios necesitan [uv](https://docs.astral.sh/uv/) y Python 3.11; cada uno explica su configuración en su
-`README.md`. Con ellos apagados la aplicación funciona igual, con el lector de CV local y el análisis básico.
+`README.md`. Para arrancarlos a mano, cada uno en su carpeta:
+
+```bash
+cd talentcloud-documentos && uv sync && uv run uvicorn talentcloud_documentos.main:app --app-dir src --port 8003
+cd talentcloud-ai && uv sync --extra ml && uv run uvicorn talentcloud_ai.main:app --app-dir src --port 8001
+cd talentcloud-matching && uv sync && uv run uvicorn talentcloud_matching.main:app --app-dir src --port 8002
+```
+
+En `talentcloud/.env`, `IA_HABILITADA=true`, `MATCHING_ENGINE=http` y `DOCUMENTOS_HABILITADO=true` los activan. Con ellos apagados la aplicación funciona igual, con el lector de CV local y el análisis básico.
 
 Los correos que envía la aplicación se ven en http://localhost:8025 (Mailpit).
 

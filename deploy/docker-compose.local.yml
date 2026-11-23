@@ -1,0 +1,174 @@
+# TalentCloud AI completo en cualquier equipo que tenga Docker (sin PHP, Composer, Node ni Python).
+# Desde la raíz del repositorio:
+#
+#   docker compose -f deploy/docker-compose.local.yml up --build -d
+#   docker compose -f deploy/docker-compose.local.yml exec --user www-data app php artisan migrate --seed
+#   # http://localhost:8080 (aplicación) y http://localhost:8025 (correos enviados, Mailpit)
+#
+# Solo para probar en el propio equipo: las claves de abajo son valores de desarrollo conocidos, por eso
+# los puertos se publican únicamente en 127.0.0.1. Producción usa docker-compose.prod.yml con su .env.
+# Si 8080 u 8025 ya están ocupados: PUERTO_WEB=8090 PUERTO_CORREO=8026 docker compose ... up -d
+name: talentcloud-local
+
+x-claves: &claves
+  # Una clave por microservicio; Laravel envía cada una en X-Api-Key y matching usa la de análisis.
+  CLAVE_DOCUMENTOS: &clave-documentos local-documentos-no-secreta
+  CLAVE_ANALISIS: &clave-analisis local-analisis-no-secreta
+  CLAVE_MATCHING: &clave-matching local-matching-no-secreta
+
+x-laravel: &laravel
+  build:
+    context: ../talentcloud
+    target: app
+  image: talentcloud-local/app
+  restart: unless-stopped
+  environment:
+    APP_NAME: TalentCloud AI
+    APP_ENV: local
+    APP_DEBUG: "false"
+    # Clave fija de desarrollo (solo local): así app, cola y programador comparten la misma.
+    APP_KEY: base64:3mUdz6HnR1YEbYd1h1wq8b4mJ8yQ0c2oT1cJ0w6l2xU=
+    APP_URL: http://localhost:8080
+    APP_TIMEZONE: America/Lima
+    APP_LOCALE: es
+    APP_FALLBACK_LOCALE: es
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_DATABASE: talentcloud
+    DB_USERNAME: talentcloud
+    DB_PASSWORD: talentcloud
+    SESSION_DRIVER: file
+    CACHE_STORE: file
+    PERMISSION_CACHE_STORE: default
+    QUEUE_CONNECTION: database
+    FILESYSTEM_DISK: local
+    # Los tres microservicios, por la red interna de Docker.
+    IA_HABILITADA: "true"
+    MATCHING_ENGINE: http
+    IA_URL: http://analisis:8080
+    IA_API_KEY: *clave-analisis
+    IA_MATCHING_URL: http://matching:8080
+    IA_MATCHING_API_KEY: *clave-matching
+    DOCUMENTOS_HABILITADO: "true"
+    DOCUMENTOS_URL: http://documentos:8080
+    DOCUMENTOS_API_KEY: *clave-documentos
+    # Todo correo termina en Mailpit; ningún dominio se bloquea (no sale nada a internet).
+    MAIL_MAILER: smtp
+    MAIL_HOST: mailpit
+    MAIL_PORT: "1025"
+    MAIL_FROM_ADDRESS: no-responder@talentcloud.localhost
+    MAIL_FROM_NAME: TalentCloud AI
+    CORREO_DOMINIOS_SIN_ENVIO: ninguno.invalid
+    AVISOS_DEMORA_MINUTOS: "0"
+  volumes:
+    - storage:/var/www/html/storage
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: talentcloud
+      POSTGRES_USER: talentcloud
+      POSTGRES_PASSWORD: talentcloud
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U talentcloud -d talentcloud"]
+      interval: 5s
+      retries: 10
+
+  # MS1: PDF o DOCX → texto.
+  documentos:
+    build: ../talentcloud-documentos
+    image: talentcloud-local/documentos
+    restart: unless-stopped
+    environment:
+      DOCUMENTOS_API_KEY: *clave-documentos
+
+  # MS2: lee el CV y genera los embeddings (el único que carga el modelo).
+  analisis:
+    build: ../talentcloud-ai
+    image: talentcloud-local/analisis
+    restart: unless-stopped
+    environment:
+      TALENTCLOUD_AI_API_KEY: *clave-analisis
+
+  # MS3: califica cada requisito; pide los vectores al de análisis.
+  matching:
+    build: ../talentcloud-matching
+    image: talentcloud-local/matching
+    restart: unless-stopped
+    environment:
+      MATCHING_API_KEY: *clave-matching
+      MATCHING_ANALISIS_URL: http://analisis:8080
+      MATCHING_ANALISIS_API_KEY: *clave-analisis
+    depends_on:
+      analisis:
+        condition: service_healthy
+
+  app:
+    <<: *laravel
+    depends_on:
+      db:
+        condition: service_healthy
+      documentos:
+        condition: service_healthy
+      analisis:
+        condition: service_healthy
+      matching:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 10s
+      retries: 10
+      start_period: 20s
+
+  # Procesa los CV, el matching y los avisos (colas "ia" y "default").
+  queue:
+    <<: *laravel
+    command: php artisan queue:work --queue=ia,default --sleep=3 --max-time=3600 --memory=200
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *laravel
+    command: php artisan schedule:work
+    depends_on:
+      app:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ../talentcloud
+      target: web
+    image: talentcloud-local/web
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ":80"
+    ports:
+      - "127.0.0.1:${PUERTO_WEB:-8080}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/up || exit 1"]
+      interval: 10s
+      retries: 5
+    depends_on:
+      app:
+        condition: service_healthy
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PUERTO_CORREO:-8025}:8025"
+
+volumes:
+  pgdata:
+  storage:
