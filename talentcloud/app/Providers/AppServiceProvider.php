@@ -21,6 +21,8 @@ use App\Models\User;
 use App\Models\Vacante;
 use App\Pagos\PasarelaDePago;
 use App\Pagos\PasarelaStripe;
+use App\Services\Cvs\Extraccion\HttpServicioDeDocumentos;
+use App\Services\Cvs\Extraccion\ServicioDeDocumentos;
 use App\Support\CacheDeResumenes;
 use App\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -62,6 +64,16 @@ class AppServiceProvider extends ServiceProvider
             apiKey: config('talentcloud.ia.api_key') ?: null,
             timeout: (int) config('talentcloud.ia.timeout'),
             reintentos: (int) config('talentcloud.ia.reintentos'),
+            urlMatching: (string) config('talentcloud.ia.matching_url'),
+            apiKeyMatching: config('talentcloud.ia.matching_api_key') ?: null,
+        ));
+
+        // Microservicio de documentos (DOCUMENTOS_HABILITADO); LectorDeCv vuelve al lector local si no responde.
+        $this->app->bind(ServicioDeDocumentos::class, fn () => new HttpServicioDeDocumentos(
+            habilitado: (bool) config('talentcloud.documentos.habilitado'),
+            url: (string) config('talentcloud.documentos.url'),
+            apiKey: config('talentcloud.documentos.api_key') ?: null,
+            timeout: (int) config('talentcloud.documentos.timeout'),
         ));
 
         // Pasarela de pago (PAGOS_PASARELA). Solo se resuelve con el cobro en línea habilitado.

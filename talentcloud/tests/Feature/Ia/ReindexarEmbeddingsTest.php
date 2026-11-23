@@ -29,7 +29,7 @@ beforeEach(function () {
 
 it('encola el análisis de los CV procesados y los embeddings de las vacantes con requisitos', function () {
     Queue::fake();
-    Http::fake(['ia.test/health' => Http::response(['estado' => 'ok'])]);
+    Http::fake(['*/health' => Http::response(['estado' => 'ok'])]);
 
     $this->artisan('talentcloud:reindexar-embeddings')
         ->expectsOutputToContain('Encolando 2 CV')
@@ -42,7 +42,7 @@ it('encola el análisis de los CV procesados y los embeddings de las vacantes co
 
 it('puede limitarse a los CV', function () {
     Queue::fake();
-    Http::fake(['ia.test/health' => Http::response(['estado' => 'ok'])]);
+    Http::fake(['*/health' => Http::response(['estado' => 'ok'])]);
 
     $this->artisan('talentcloud:reindexar-embeddings --cvs')->assertSuccessful();
 
@@ -74,7 +74,7 @@ it('avisa si el servicio de IA no responde', function () {
 
 it('en modo síncrono cuenta los fallos y termina con error', function () {
     Http::fake([
-        'ia.test/health' => Http::response(['estado' => 'ok']),
+        '*/health' => Http::response(['estado' => 'ok']),
         'ia.test/*' => Http::response(['detail' => 'Clave de API no válida.'], 401),
     ]);
 

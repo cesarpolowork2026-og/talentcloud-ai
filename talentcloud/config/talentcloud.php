@@ -17,8 +17,12 @@ return [
     */
     'ia' => [
         'habilitada' => (bool) env('IA_HABILITADA', false),
+        // Microservicio de análisis (talentcloud-ai): lee el CV y genera embeddings.
         'url' => env('IA_URL', 'http://127.0.0.1:8001'),
         'api_key' => env('IA_API_KEY'),
+        // Microservicio de matching (talentcloud-matching): califica cada requisito; llama al de análisis.
+        'matching_url' => env('IA_MATCHING_URL', 'http://127.0.0.1:8002'),
+        'matching_api_key' => env('IA_MATCHING_API_KEY'),
         'timeout' => (int) env('IA_TIMEOUT', 30),
         'reintentos' => (int) env('IA_REINTENTOS', 2),
     ],
@@ -29,6 +33,18 @@ return [
     */
     'matching' => [
         'motor' => env('MATCHING_ENGINE', 'fake'),
+    ],
+
+    /*
+    | Microservicio de documentos (talentcloud-documentos): PDF o DOCX → texto.
+    | Si está apagado o no responde, el CV se lee con el lector local
+    | (App\Services\Cvs\Extraccion), que da el mismo texto.
+    */
+    'documentos' => [
+        'habilitado' => (bool) env('DOCUMENTOS_HABILITADO', false),
+        'url' => env('DOCUMENTOS_URL', 'http://127.0.0.1:8003'),
+        'api_key' => env('DOCUMENTOS_API_KEY'),
+        'timeout' => (int) env('DOCUMENTOS_TIMEOUT', 30),
     ],
 
     /*

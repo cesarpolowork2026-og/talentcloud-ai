@@ -19,8 +19,14 @@ cp .env.example .env          # completar DB_PASSWORD
 composer install && npm install
 php artisan key:generate
 php artisan migrate
-composer dev                  # servidor, cola y Vite
+composer dev                  # servidor, cola, Vite y los tres microservicios (8001 a 8003, con uv)
 ```
+
+Con `IA_HABILITADA=true`, `MATCHING_ENGINE=http` y `DOCUMENTOS_HABILITADO=true` (ver `.env.example`), el CV se lee con el
+microservicio de documentos, se analiza con el de análisis y el matching lo calcula el de matching. Si alguno no responde,
+la aplicación sigue funcionando con su respaldo (lector local o análisis básico); «Calidad de la IA» (admin SaaS) muestra
+el estado de los tres. Cada operación lleva un identificador (`X-Request-Id`) que aparece en `storage/logs/laravel.log` y
+en los registros de los microservicios.
 
 - App: http://localhost:8000
 - Correos capturados (Mailpit): http://localhost:8025

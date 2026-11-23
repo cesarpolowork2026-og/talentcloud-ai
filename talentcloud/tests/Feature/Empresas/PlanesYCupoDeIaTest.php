@@ -59,7 +59,7 @@ function respuestaDeIaParaCupo(Request $request): array
 /** El servicio de IA responde según el contrato. */
 function iaRespondeParaCupo(): void
 {
-    Http::fake(['ia.test/matching/evaluar' => fn (Request $request) => Http::response(respuestaDeIaParaCupo($request))]);
+    Http::fake(['matching.test/matching/evaluar' => fn (Request $request) => Http::response(respuestaDeIaParaCupo($request))]);
 }
 
 /** Postulación con CV procesado a la vacante: lista para calcular su matching. */
@@ -86,6 +86,8 @@ beforeEach(function () {
         'talentcloud.ia.habilitada' => true,
         'talentcloud.ia.url' => 'http://ia.test',
         'talentcloud.ia.api_key' => 'clave',
+        'talentcloud.ia.matching_url' => 'http://matching.test',
+        'talentcloud.ia.matching_api_key' => 'clave-matching',
         'talentcloud.matching.motor' => 'http',
     ]);
 
@@ -176,7 +178,7 @@ it('renueva el cupo cada mes: lo usado el mes anterior no cuenta', function () {
 });
 
 it('no consume cupo si el servicio no responde y se usa el análisis básico', function () {
-    Http::fake(['ia.test/matching/evaluar' => Http::response('caído', 503)]);
+    Http::fake(['matching.test/matching/evaluar' => Http::response('caído', 503)]);
     $postulacion = postulacionParaCupo($this->vacante);
 
     CalcularMatch::dispatchSync($this->empresa->id, $postulacion->id);

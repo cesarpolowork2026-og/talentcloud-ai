@@ -24,7 +24,8 @@ from talentcloud_matching.fuente import AnalisisNoDisponible
 logger = logging.getLogger("talentcloud_matching.analisis")
 
 INTENTOS = 2
-TIEMPO_DE_SALUD = 2.0
+# Menos que los 2 s con que Laravel consulta este /health: así puede responder «degradado» a tiempo.
+TIEMPO_DE_SALUD = 1.0
 
 Respuesta = TypeVar("Respuesta", Evidencias, LoteDeVectores)
 

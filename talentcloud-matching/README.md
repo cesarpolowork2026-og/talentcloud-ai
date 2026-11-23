@@ -45,7 +45,7 @@ Configuración por variables de entorno con el prefijo `MATCHING_` (ver `.env.ex
 
 | Método | Ruta | Respuesta |
 | --- | --- | --- |
-| GET | `/health` | `{"estado": "ok" \| "degradado", "version": "2.0.0", "analisis": "ok" \| "sin_respuesta"}`. Sin clave. Consulta al servicio de análisis con 2 s como máximo; el servicio arranca aunque ese no responda. |
+| GET | `/health` | `{"estado": "ok" \| "degradado", "version": "2.0.0", "analisis": "ok" \| "sin_respuesta"}`. Sin clave. Consulta al servicio de análisis con 1 s como máximo (Laravel espera 2 s a este); el servicio arranca aunque ese no responda. |
 | POST | `/matching/evaluar` | `MatchInput` → `MatchResult` (contrato versión 1, el mismo de la Unidad I). |
 
 Errores: `401` sin clave o con una incorrecta; `422` con un cuerpo fuera de contrato; `503

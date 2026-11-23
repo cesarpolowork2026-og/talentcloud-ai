@@ -63,8 +63,11 @@ cp .env.example .env              # completar DB_PASSWORD
 composer install && npm install
 php artisan key:generate
 php artisan migrate:fresh --seed  # estructura y datos de demostración
-composer dev                      # http://localhost:8000
+composer dev                      # http://localhost:8000 y los tres microservicios (8001 a 8003)
 ```
+
+Los microservicios necesitan [uv](https://docs.astral.sh/uv/) y Python 3.11; cada uno explica su configuración en su
+`README.md`. Con ellos apagados la aplicación funciona igual, con el lector de CV local y el análisis básico.
 
 Los correos que envía la aplicación se ven en http://localhost:8025 (Mailpit).
 

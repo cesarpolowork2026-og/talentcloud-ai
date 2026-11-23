@@ -56,6 +56,8 @@
                 $hechas = $conTotal ? $encoladas - $enCola : 0;
                 $terminado = ! $enCurso && $encoladas !== null;
             @endphp
+            <livewire:plataforma.estado-servicios />
+
             <x-ui.card elev="sm" class="!bg-white" kicker="Análisis básico pendiente">
                 @if ($enCurso)
                     {{-- Mientras haya trabajo en cola, la pantalla se actualiza sola (el elemento desaparece al terminar y el sondeo se detiene). --}}

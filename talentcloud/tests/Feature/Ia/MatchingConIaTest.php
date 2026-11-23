@@ -59,6 +59,8 @@ beforeEach(function () {
         'talentcloud.ia.habilitada' => true,
         'talentcloud.ia.url' => 'http://ia.test',
         'talentcloud.ia.api_key' => 'clave',
+        'talentcloud.ia.matching_url' => 'http://matching.test',
+        'talentcloud.ia.matching_api_key' => 'clave-matching',
         'talentcloud.matching.motor' => 'http',
     ]);
 
@@ -80,14 +82,16 @@ beforeEach(function () {
 // — Contrato —
 
 it('envía el cuerpo del contrato y lee la respuesta del ejemplo', function () {
-    Http::fake(['ia.test/matching/evaluar' => Http::response(ejemploDeContrato('match_result'))]);
+    Http::fake(['matching.test/matching/evaluar' => Http::response(ejemploDeContrato('match_result'))]);
     $entrada = entradaDeEjemplo(ejemploDeContrato('match_input'));
 
     $resultado = app(HttpMatchingEngine::class)->evaluar($entrada);
 
     expect($resultado->aArreglo())->toEqual(ejemploDeContrato('match_result'));
-    Http::assertSent(fn (Request $request) => $request->url() === 'http://ia.test/matching/evaluar'
-        && $request->hasHeader('X-Api-Key', 'clave')
+    // Al microservicio de matching, con su propia clave (no la del de análisis).
+    Http::assertSent(fn (Request $request) => $request->url() === 'http://matching.test/matching/evaluar'
+        && $request->hasHeader('X-Api-Key', 'clave-matching')
+        && $request->hasHeader('X-Request-Id')
         && $request->data() === ejemploDeContrato('match_input'));
 });
 
@@ -132,7 +136,7 @@ it('usa el servicio con respaldo solo si está elegido y habilitado', function (
 // — Cálculo con el servicio y respaldo —
 
 it('guarda el matching explicado por el servicio y la pantalla lo presenta como tal', function () {
-    Http::fake(['ia.test/matching/evaluar' => fn (Request $request) => Http::response(respuestaDelServicio($request))]);
+    Http::fake(['matching.test/matching/evaluar' => fn (Request $request) => Http::response(respuestaDelServicio($request))]);
 
     CalcularMatch::dispatchSync($this->nimbus->id, $this->postulacion->id);
 
@@ -161,8 +165,20 @@ it('usa el análisis básico si el servicio no responde, y lo avisa en el log', 
     Livewire::test(Detalle::class, ['postulacion' => $postulacion])->assertSee('Análisis básico');
 });
 
+it('usa el análisis básico si matching responde 503 porque el de análisis está caído', function () {
+    Http::fake(['matching.test/matching/evaluar' => Http::response(['detail' => 'El servicio de análisis no está disponible.'], 503)]);
+
+    CalcularMatch::dispatchSync($this->nimbus->id, $this->postulacion->id);
+
+    $postulacion = $this->postulacion->fresh();
+    expect($postulacion->match_motor)->toBe(MotorMatching::Fake)
+        ->and($postulacion->match_score)->toBeGreaterThan(0);
+    // Un 503 es transitorio: se reintenta (IA_REINTENTOS) antes de usar el respaldo.
+    Http::assertSentCount(config('talentcloud.ia.reintentos') + 1);
+});
+
 it('registra como error una respuesta inválida y usa el análisis básico', function () {
-    Http::fake(['ia.test/*' => Http::response(['detail' => 'Clave de API no válida.'], 401)]);
+    Http::fake(['matching.test/*' => Http::response(['detail' => 'Clave de API no válida.'], 401)]);
     Log::spy();
 
     CalcularMatch::dispatchSync($this->nimbus->id, $this->postulacion->id);
@@ -212,7 +228,7 @@ it('no recalcula resultados básicos si el motor configurado es el básico', fun
 });
 
 it('recalcula ahora con --sync', function () {
-    Http::fake(['ia.test/matching/evaluar' => fn (Request $request) => Http::response(respuestaDelServicio($request))]);
+    Http::fake(['matching.test/matching/evaluar' => fn (Request $request) => Http::response(respuestaDelServicio($request))]);
 
     $this->artisan('talentcloud:recalcular-matching --sync')->assertSuccessful();
 

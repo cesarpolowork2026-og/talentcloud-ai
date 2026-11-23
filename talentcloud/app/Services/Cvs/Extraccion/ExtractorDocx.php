@@ -22,6 +22,12 @@ class ExtractorDocx implements ExtractorDeTexto
 
     public const MAX_ENTRADAS = 1000;
 
+    public const MENSAJE_ILEGIBLE = 'No se pudo leer el documento de Word. Verifica que sea un .docx válido.';
+
+    public const MENSAJE_DEMASIADO_COMPLEJO = 'El documento de Word es demasiado complejo para leerlo. Guárdalo de nuevo como PDF o .docx simple.';
+
+    public const MENSAJE_DEMASIADO_GRANDE = 'El documento de Word es demasiado grande para leerlo. Guárdalo de nuevo como PDF o .docx simple.';
+
     public function soporta(string $mime): bool
     {
         return $mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -52,7 +58,7 @@ class ExtractorDocx implements ExtractorDeTexto
         } catch (ArchivoIlegible $e) {
             throw $e;
         } catch (Throwable $e) {
-            throw new ArchivoIlegible('No se pudo leer el documento de Word. Verifica que sea un .docx válido.', previous: $e);
+            throw new ArchivoIlegible(self::MENSAJE_ILEGIBLE, previous: $e);
         } finally {
             @unlink($temporal);
         }
@@ -64,12 +70,12 @@ class ExtractorDocx implements ExtractorDeTexto
         $zip = new ZipArchive;
 
         if ($zip->open($ruta, ZipArchive::RDONLY) !== true) {
-            throw new ArchivoIlegible('No se pudo leer el documento de Word. Verifica que sea un .docx válido.');
+            throw new ArchivoIlegible(self::MENSAJE_ILEGIBLE);
         }
 
         try {
             if ($zip->numFiles > self::MAX_ENTRADAS) {
-                throw new ArchivoIlegible('El documento de Word es demasiado complejo para leerlo. Guárdalo de nuevo como PDF o .docx simple.');
+                throw new ArchivoIlegible(self::MENSAJE_DEMASIADO_COMPLEJO);
             }
 
             $total = 0;
@@ -77,7 +83,7 @@ class ExtractorDocx implements ExtractorDeTexto
                 $total += (int) ($zip->statIndex($i)['size'] ?? 0);
 
                 if ($total > self::MAX_BYTES_DESCOMPRIMIDOS) {
-                    throw new ArchivoIlegible('El documento de Word es demasiado grande para leerlo. Guárdalo de nuevo como PDF o .docx simple.');
+                    throw new ArchivoIlegible(self::MENSAJE_DEMASIADO_GRANDE);
                 }
             }
         } finally {

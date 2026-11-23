@@ -3,8 +3,10 @@
 use App\Ia\HttpServicioIa;
 use App\Ia\RespuestaIaNoValida;
 use App\Ia\ServicioIaNoDisponible;
+use App\Support\IdDePeticion;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
@@ -15,7 +17,10 @@ use Illuminate\Support\Sleep;
 
 function clienteIa(?string $apiKey = 'clave', int $reintentos = 2): HttpServicioIa
 {
-    return new HttpServicioIa(habilitado: true, url: 'http://ia.test', apiKey: $apiKey, timeout: 5, reintentos: $reintentos);
+    return new HttpServicioIa(
+        habilitado: true, url: 'http://ia.test', apiKey: $apiKey, timeout: 5, reintentos: $reintentos,
+        urlMatching: 'http://matching.test', apiKeyMatching: 'clave-matching',
+    );
 }
 
 beforeEach(function () {
@@ -130,10 +135,61 @@ it('rechaza respuestas fuera de contrato', function (array $respuesta, string $c
     },
 ]);
 
-it('comprueba si el servicio responde', function () {
-    Http::fake(['ia.test/health' => Http::response(['estado' => 'ok'])]);
+it('comprueba que respondan los dos microservicios', function () {
+    Http::fake(['ia.test/health' => Http::response(['estado' => 'ok']), 'matching.test/health' => Http::response(['estado' => 'ok'])]);
     expect(clienteIa()->disponible())->toBeTrue();
 
     Http::fake(fn () => throw new ConnectionException('Connection refused'));
     expect(clienteIa()->disponible())->toBeFalse();
+});
+
+it('no está disponible si uno de los dos no responde', function (string $caido) {
+    Http::fake(function (Request $request) use ($caido) {
+        if (str_contains($request->url(), $caido)) {
+            throw new ConnectionException('Connection refused');
+        }
+
+        return Http::response(['estado' => 'ok']);
+    });
+
+    expect(clienteIa()->disponible())->toBeFalse();
+})->with(['análisis' => 'ia.test', 'matching' => 'matching.test']);
+
+it('envía el análisis al de análisis y el matching al de matching, cada uno con su clave', function () {
+    Http::fake([
+        'ia.test/cv/analizar' => Http::response(ejemploDeContrato('analisis_cv')),
+        'matching.test/matching/evaluar' => Http::response(ejemploDeContrato('match_result')),
+    ]);
+
+    clienteIa()->analizarCv(1, 'texto', []);
+    clienteIa()->evaluarMatching(entradaDeEjemplo(ejemploDeContrato('match_input')));
+
+    Http::assertSent(fn (Request $request) => $request->url() === 'http://ia.test/cv/analizar'
+        && $request->hasHeader('X-Api-Key', 'clave'));
+    Http::assertSent(fn (Request $request) => $request->url() === 'http://matching.test/matching/evaluar'
+        && $request->hasHeader('X-Api-Key', 'clave-matching'));
+    Http::assertSentCount(2);
+});
+
+it('envía el mismo identificador de petición a los dos microservicios', function () {
+    Http::fake([
+        'ia.test/cv/analizar' => Http::response(ejemploDeContrato('analisis_cv')),
+        'matching.test/matching/evaluar' => Http::response(ejemploDeContrato('match_result')),
+    ]);
+    $id = IdDePeticion::actual();
+
+    clienteIa()->analizarCv(1, 'texto', []);
+    clienteIa()->evaluarMatching(entradaDeEjemplo(ejemploDeContrato('match_input')));
+
+    Http::assertSentCount(2);
+    Http::assertNotSent(fn (Request $request) => ! $request->hasHeader('X-Request-Id', $id));
+});
+
+it('cada respuesta web lleva su identificador de petición, distinto en cada una', function () {
+    $primera = $this->get('/up')->assertOk()->headers->get('X-Request-Id');
+    // Entre peticiones reales el Context empieza vacío (es «scoped»); en la prueba comparten proceso.
+    Context::flush();
+    $segunda = $this->get('/up')->headers->get('X-Request-Id');
+
+    expect($primera)->toMatch('/^[0-9a-f-]{36}$/')->and($segunda)->not->toBe($primera);
 });

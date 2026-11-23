@@ -4,15 +4,20 @@ namespace App\Ia;
 
 use App\Matching\MatchInput;
 use App\Matching\MatchResult;
+use App\Support\IdDePeticion;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Cliente HTTP del servicio de IA. Reintenta los fallos transitorios (conexión
- * y 5xx) y traduce los errores a excepciones del dominio.
+ * Cliente HTTP de los dos microservicios de IA: el de análisis (CV y
+ * embeddings) y el de matching (que a su vez llama al de análisis). Reintenta
+ * los fallos transitorios (conexión y 5xx), traduce los errores a excepciones
+ * del dominio y envía en cada petición el identificador de la operación
+ * (X-Request-Id), para seguirla en los registros de los tres.
  */
 class HttpServicioIa implements ServicioIa
 {
@@ -26,6 +31,8 @@ class HttpServicioIa implements ServicioIa
         private readonly ?string $apiKey,
         private readonly int $timeout,
         private readonly int $reintentos,
+        private readonly string $urlMatching,
+        private readonly ?string $apiKeyMatching,
     ) {}
 
     public function habilitado(): bool
@@ -33,10 +40,18 @@ class HttpServicioIa implements ServicioIa
         return $this->habilitado;
     }
 
+    /** Los dos microservicios responden: con uno caído, la IA no está completa. */
     public function disponible(): bool
     {
+        return $this->responde($this->url) && $this->responde($this->urlMatching);
+    }
+
+    private function responde(string $url): bool
+    {
         try {
-            return Http::baseUrl($this->url)->acceptJson()->timeout(5)->connectTimeout(3)->get('health')->successful();
+            return Http::baseUrl($url)->acceptJson()->timeout(5)->connectTimeout(3)
+                ->withHeaders([IdDePeticion::CABECERA => IdDePeticion::actual()])
+                ->get('health')->successful();
         } catch (ConnectionException) {
             return false;
         }
@@ -44,7 +59,7 @@ class HttpServicioIa implements ServicioIa
 
     public function analizarCv(int $cvId, string $texto, array $catalogo): AnalisisCv
     {
-        return AnalisisCv::desdeRespuesta($this->post('cv/analizar', [
+        return AnalisisCv::desdeRespuesta($this->post($this->url, $this->apiKey, 'cv/analizar', [
             'version' => self::VERSION_CONTRATO,
             'cv' => ['id' => $cvId, 'texto' => $texto],
             'catalogo' => $catalogo,
@@ -53,7 +68,7 @@ class HttpServicioIa implements ServicioIa
 
     public function generarEmbeddings(array $textos): EmbeddingsGenerados
     {
-        return EmbeddingsGenerados::desdeRespuesta($this->post('requisitos/embeddings', [
+        return EmbeddingsGenerados::desdeRespuesta($this->post($this->url, $this->apiKey, 'requisitos/embeddings', [
             'version' => self::VERSION_CONTRATO,
             'textos' => array_map(
                 fn (int $id, string $texto) => ['id' => $id, 'texto' => $texto],
@@ -65,20 +80,32 @@ class HttpServicioIa implements ServicioIa
 
     public function evaluarMatching(MatchInput $entrada): MatchResult
     {
-        return RespuestaDeMatching::leer($this->post('matching/evaluar', $entrada->aArreglo()), $entrada);
+        return RespuestaDeMatching::leer(
+            $this->post($this->urlMatching, $this->apiKeyMatching, 'matching/evaluar', $entrada->aArreglo()),
+            $entrada,
+        );
     }
 
     /**
      * @param  array<string, mixed>  $cuerpo
      * @return array<mixed>
      */
-    private function post(string $ruta, array $cuerpo): array
+    private function post(string $url, ?string $apiKey, string $ruta, array $cuerpo): array
     {
+        $inicio = hrtime(true);
+
         try {
-            $respuesta = $this->cliente()->post($ruta, $cuerpo);
+            $respuesta = $this->cliente($url, $apiKey)->post($ruta, $cuerpo);
         } catch (ConnectionException $e) {
             throw ServicioIaNoDisponible::porConexion($e);
         }
+
+        // Solo metadatos (el identificador de petición lo añade el Context): nunca el cuerpo, que lleva el CV.
+        Log::info('Llamada a un microservicio de IA', [
+            'ruta' => $ruta,
+            'estado' => $respuesta->status(),
+            'ms' => (int) ((hrtime(true) - $inicio) / 1_000_000),
+        ]);
 
         if ($respuesta->serverError()) {
             throw ServicioIaNoDisponible::porEstado($respuesta->status());
@@ -93,14 +120,15 @@ class HttpServicioIa implements ServicioIa
         return is_array($json) ? $json : throw RespuestaIaNoValida::campo('cuerpo');
     }
 
-    private function cliente(): PendingRequest
+    private function cliente(string $url, ?string $apiKey): PendingRequest
     {
-        return Http::baseUrl($this->url)
+        return Http::baseUrl($url)
             ->acceptJson()
             ->asJson()
             ->timeout($this->timeout)
             ->connectTimeout(5)
-            ->when($this->apiKey, fn (PendingRequest $http) => $http->withHeaders(['X-Api-Key' => $this->apiKey]))
+            ->withHeaders([IdDePeticion::CABECERA => IdDePeticion::actual()])
+            ->when($apiKey, fn (PendingRequest $http) => $http->withHeaders(['X-Api-Key' => $apiKey]))
             // Solo los fallos transitorios; un 4xx no mejora reintentando. Sin lanzar: post() decide.
             ->retry(
                 $this->reintentos + 1,

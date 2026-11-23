@@ -59,7 +59,7 @@
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@php artisan view:cache",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74,#86efac\" \"php artisan serve\" \"php artisan queue:listen --queue=ia,default --tries=1 --timeout=0\" \"npm run dev\" \"cd ../talentcloud-ai && uv run --extra ml uvicorn talentcloud_ai.main:app --app-dir src --port 8001\" --names=server,queue,vite,ia --kill-others"
+            "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74,#86efac,#f9a8d4,#fde68a\" \"php artisan serve\" \"php artisan queue:listen --queue=ia,default --tries=1 --timeout=0\" \"npm run dev\" \"cd ../talentcloud-ai && uv run --extra ml uvicorn talentcloud_ai.main:app --app-dir src --port 8001\" \"cd ../talentcloud-matching && uv run uvicorn talentcloud_matching.main:app --app-dir src --port 8002\" \"cd ../talentcloud-documentos && uv run uvicorn talentcloud_documentos.main:app --app-dir src --port 8003\" --names=server,queue,vite,analisis,matching,documentos --kill-others"
         ],
         "test": [
             "@php artisan config:clear --ansi",

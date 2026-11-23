@@ -6,15 +6,16 @@ use App\Matching\MatchInput;
 use App\Matching\MatchResult;
 
 /**
- * Puerto hacia el servicio de IA (talentcloud-ai). La implementación real es
- * HttpServicioIa; en los tests se simula la respuesta HTTP con Http::fake().
+ * Puerto hacia la IA: los microservicios de análisis (talentcloud-ai) y de
+ * matching (talentcloud-matching). La implementación real es HttpServicioIa;
+ * en los tests se simula la respuesta HTTP con Http::fake().
  */
 interface ServicioIa
 {
     /** Si está deshabilitado no se llama: los CV quedan con su texto y el matching usa el motor "fake". */
     public function habilitado(): bool;
 
-    /** El servicio responde a /health (sin reintentos: es una comprobación rápida). */
+    /** Los dos microservicios responden a /health (sin reintentos: es una comprobación rápida). */
     public function disponible(): bool;
 
     /**
@@ -36,7 +37,7 @@ interface ServicioIa
     public function generarEmbeddings(array $textos): EmbeddingsGenerados;
 
     /**
-     * Matching explicado de una postulación: un resultado por requisito.
+     * Matching explicado de una postulación (microservicio de matching): un resultado por requisito.
      *
      * @throws ServicioIaNoDisponible
      * @throws RespuestaIaNoValida
