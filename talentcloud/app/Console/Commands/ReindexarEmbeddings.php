@@ -39,7 +39,8 @@ class ReindexarEmbeddings extends Command
         }
 
         if (! $ia->disponible()) {
-            $this->error('El servicio de IA no responde en '.config('talentcloud.ia.url').'. ¿Está en marcha?');
+            $this->error('Los microservicios de IA no responden (análisis en '.config('talentcloud.ia.url')
+                .', matching en '.config('talentcloud.ia.matching_url').'). ¿Están en marcha?');
 
             return self::FAILURE;
         }

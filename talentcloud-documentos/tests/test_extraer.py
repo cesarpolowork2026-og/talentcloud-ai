@@ -6,6 +6,7 @@ import docx
 import pytest
 from fastapi.testclient import TestClient
 
+from talentcloud_documentos.extractor_pdf import MAX_PAGINAS
 from tests.conftest import docx_de_prueba, pdf_cifrado, pdf_de_prueba, subir
 
 TIPO_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -131,3 +132,13 @@ def test_genera_un_identificador_si_el_recibido_no_es_valido(cliente: TestClient
     identificador = respuesta.headers["X-Request-Id"]
     assert identificador != "no valido; con espacios"
     assert len(identificador) == 36
+
+
+def test_lee_solo_las_primeras_paginas_de_un_pdf_muy_largo(cliente: TestClient) -> None:
+    paginas = [f"Pagina {i}" for i in range(1, MAX_PAGINAS + 6)]
+
+    cuerpo = subir(cliente, pdf_de_prueba(*paginas)).json()
+
+    assert cuerpo["paginas"] == MAX_PAGINAS + 5
+    assert f"Pagina {MAX_PAGINAS}\n" in cuerpo["texto"] + "\n"
+    assert f"Pagina {MAX_PAGINAS + 1}" not in cuerpo["texto"]

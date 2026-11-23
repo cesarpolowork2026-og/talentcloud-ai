@@ -66,7 +66,7 @@ it('avisa si el servicio de IA no responde', function () {
     Http::fake(fn () => throw new ConnectionException('Connection refused'));
 
     $this->artisan('talentcloud:reindexar-embeddings')
-        ->expectsOutputToContain('no responde en http://ia.test')
+        ->expectsOutputToContain('no responden (análisis en http://ia.test')
         ->assertFailed();
 
     Queue::assertNothingPushed();

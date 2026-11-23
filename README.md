@@ -110,7 +110,7 @@ Pila para un servidor con Docker (aplicación, cola, planificador, base de datos
 cd talentcloud && composer check      # Pint + Larastan (nivel 6) + Pest
 ```
 
-La aplicación tiene 556 pruebas automáticas (Pest) contra PostgreSQL: 550 se ejecutan siempre y 6, que usan el entorno de pruebas de Stripe, se activan a pedido. Además hay scripts de Playwright para recorridos en navegador real en `talentcloud/tests/e2e/`.
+La aplicación tiene 584 pruebas automáticas (Pest) contra PostgreSQL: 578 se ejecutan siempre y 6, que usan el entorno de pruebas de Stripe, se activan a pedido. Además hay scripts de Playwright para recorridos en navegador real en `talentcloud/tests/e2e/`. Cada microservicio tiene su suite de pytest: documentos (38), análisis (116) y matching (71).
 
 ## Pagos
 
