@@ -60,7 +60,12 @@ _CUERPO_MULTIPART: dict[str, Any] = {
 }
 
 
-@publico.get("/health", summary="Estado del servicio", tags=["salud"])
+@publico.get(
+    "/health",
+    summary="Estado del servicio",
+    description="Sin clave. Devuelve los formatos admitidos y el tamaño máximo en KB.",
+    tags=["salud"],
+)
 def salud(settings: SettingsDep) -> Salud:
     return Salud(estado="ok", version=__version__, formatos=list(FORMATOS), max_kb=settings.max_kb)
 
@@ -68,10 +73,15 @@ def salud(settings: SettingsDep) -> Salud:
 @protegido.post(
     "/documentos/extraer",
     summary="Texto de un CV en PDF o DOCX (sin normalizar)",
+    description=(
+        "Cuerpo `multipart/form-data` con un único campo `archivo`. Devuelve el texto (Laravel lo normaliza), el "
+        "formato detectado, las páginas (solo PDF; se leen como máximo 50) y el SHA-256 del archivo. La clave se "
+        "comprueba antes de leer el cuerpo."
+    ),
     tags=["documentos"],
     openapi_extra=_CUERPO_MULTIPART,
     responses={
-        401: {"model": ErrorDeClave, "description": "Falta la clave o no es válida."},
+        401: {"model": ErrorDeClave, "description": "Falta la cabecera X-Api-Key o no es válida."},
         413: {"model": ErrorDeDocumento, "description": "El archivo supera DOCUMENTOS_MAX_KB."},
         415: {"model": ErrorDeDocumento, "description": "No es PDF ni DOCX (se decide por el contenido)."},
         422: {"model": ErrorDeDocumento, "description": "Sin archivo; dañado, cifrado o vacío; posible bomba ZIP."},

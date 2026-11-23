@@ -5,6 +5,7 @@ use App\Http\Controllers\DescargarCalendarioDeEntrevistaController;
 use App\Http\Controllers\DescargarCalendarioDeMiEntrevistaController;
 use App\Http\Controllers\DescargarCvController;
 use App\Http\Controllers\DescargarMisDatosController;
+use App\Http\Controllers\DocumentacionDeLaApiController;
 use App\Http\Controllers\PostularDesdeEmpleosController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
@@ -42,6 +43,9 @@ use Livewire\Volt\Volt;
 // Presentación con el login en el hero (layouts.presentacion). Con sesión iniciada,
 // el middleware guest lleva a la pantalla de inicio del rol (bootstrap/app.php).
 Volt::route('/', 'pages.auth.login')->middleware('guest')->name('inicio');
+
+// Documentación pública de las API (las cuatro especificaciones OpenAPI, con Swagger UI). Ver docs/API.md.
+Route::get('api/docs', DocumentacionDeLaApiController::class)->name('api.docs');
 
 // Bolsa pública de empleos (ampliación): vacantes abiertas, sin iniciar sesión y sin model
 // binding (no hay contexto de empresa). Solo VacanteRepository::publicadas().

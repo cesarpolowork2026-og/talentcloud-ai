@@ -1,0 +1,633 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TalentCloud · microservicio de matching",
+    "summary": "Califica cada requisito de una vacante frente a un CV, con evidencia y motivo. Sugiere; no decide.",
+    "description": "Microservicio MS3 de TalentCloud AI. Sin estado ni base de datos: Laravel envía el CV y los requisitos y guarda el resultado. Para leer el CV llama al microservicio de análisis (MS2); si no responde, devuelve 503 y Laravel usa el análisis básico. Las rutas protegidas exigen la cabecera `X-Api-Key`. Cada respuesta devuelve `X-Request-Id` (el recibido, o uno nuevo), que también se envía a MS2. Contrato versión 1.",
+    "version": "2.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "salud"
+        ],
+        "summary": "Estado del servicio y del microservicio de análisis",
+        "description": "Sin clave. `degradado` = responde, pero no puede calificar porque el de análisis no contesta.",
+        "operationId": "salud_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Salud"
+                },
+                "example": {
+                  "estado": "ok",
+                  "version": "2.0.0",
+                  "analisis": "ok"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/matching/evaluar": {
+      "post": {
+        "tags": [
+          "matching"
+        ],
+        "summary": "Evalúa una postulación requisito por requisito, con evidencia y motivo",
+        "description": "Devuelve un resultado por requisito enviado: nivel de coincidencia, porcentaje, la evidencia del CV y el motivo, además del puntaje global y un resumen. La coincidencia exacta manda; la semántica solo cubre requisitos que el CV no nombra. El puntaje ordena y explica: la decisión es del reclutador.",
+        "operationId": "evaluar_matching_matching_evaluar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchInput"
+              },
+              "example": {
+                "version": 1,
+                "postulacion_id": 1,
+                "vacante": {
+                  "titulo": "Desarrollador Backend",
+                  "descripcion": "Buscamos una persona para diseñar y mantener servicios backend en Java."
+                },
+                "requisitos": [
+                  {
+                    "id": 1,
+                    "competencia": "Java",
+                    "sinonimos": [],
+                    "tipo": "obligatorio",
+                    "peso": 5,
+                    "anios_minimos": 3,
+                    "descripcion": null
+                  },
+                  {
+                    "id": 2,
+                    "competencia": "Spring Boot",
+                    "sinonimos": [
+                      "Spring",
+                      "Spring Framework"
+                    ],
+                    "tipo": "obligatorio",
+                    "peso": 4,
+                    "anios_minimos": 2,
+                    "descripcion": null
+                  },
+                  {
+                    "id": 3,
+                    "competencia": "PostgreSQL",
+                    "sinonimos": [
+                      "Postgres",
+                      "psql"
+                    ],
+                    "tipo": "obligatorio",
+                    "peso": 4,
+                    "anios_minimos": null,
+                    "descripcion": null
+                  },
+                  {
+                    "id": 4,
+                    "competencia": "Docker",
+                    "sinonimos": [
+                      "contenedores"
+                    ],
+                    "tipo": "deseable",
+                    "peso": 3,
+                    "anios_minimos": null,
+                    "descripcion": null
+                  },
+                  {
+                    "id": 5,
+                    "competencia": "Kubernetes",
+                    "sinonimos": [
+                      "k8s"
+                    ],
+                    "tipo": "deseable",
+                    "peso": 2,
+                    "anios_minimos": null,
+                    "descripcion": null
+                  },
+                  {
+                    "id": 6,
+                    "competencia": "Certificación AWS",
+                    "sinonimos": [
+                      "AWS Certified",
+                      "AWS Solutions Architect",
+                      "certificación de AWS"
+                    ],
+                    "tipo": "deseable",
+                    "peso": 2,
+                    "anios_minimos": null,
+                    "descripcion": null
+                  }
+                ],
+                "cv": {
+                  "id": 1,
+                  "texto": "Elena Ruiz\nDesarrolladora Backend · Lima · elena.ruiz@correo.com\n\nPerfil\nDesarrolladora backend con 5 años de experiencia con Java en proyectos backend de producción. Me enfoco en servicios confiables, pruebas automatizadas y buen diseño de datos.\n\nExperiencia\nSenior Backend Developer — Fintech Andina (2022 – actualidad)\nDesarrollé APIs REST con Spring Boot en mi último puesto, para una plataforma de pagos de alto tráfico.\nDiseñé esquemas y consultas optimizadas en PostgreSQL, reduciendo a la mitad el tiempo de los reportes.\nContenedoricé servicios con Docker y Docker Compose para los entornos de desarrollo y pruebas.\n\nBackend Developer — Retail Digital (2020 – 2022)\nMicroservicios con Java 17 y Spring Boot, pruebas con JUnit y revisión de código en Git.\n\nFormación\nIngeniería de Sistemas — Universidad Nacional Mayor de San Marcos.\n\nHabilidades\nJava, Spring Boot, PostgreSQL, Docker, Git, Scrum.\n\nIntereses\nKubernetes (interés en aprender) y arquitectura en la nube.\n\nIdiomas\nEspañol nativo, inglés intermedio.\n"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchResult"
+                },
+                "example": {
+                  "version": 1,
+                  "score": 78.0,
+                  "motor": "http",
+                  "resumen": "Coincide en 4 de 6 requisitos (Java, Spring Boot, PostgreSQL y Docker). Para revisar: Kubernetes. Sin evidencia: Certificación AWS.",
+                  "requisitos": [
+                    {
+                      "requisito_id": 1,
+                      "competencia": "Java",
+                      "porcentaje": 94,
+                      "nivel": "coincide",
+                      "evidencia": "Desarrolladora backend con 5 años de experiencia con Java en proyectos backend de producción.",
+                      "motivo": "Coincidencia exacta: el CV acredita 5 años con Java (se piden 3)."
+                    },
+                    {
+                      "requisito_id": 2,
+                      "competencia": "Spring Boot",
+                      "porcentaje": 98,
+                      "nivel": "coincide",
+                      "evidencia": "Desarrollé APIs REST con Spring Boot en mi último puesto, para una plataforma de pagos de alto tráfico.",
+                      "motivo": "Coincidencia exacta: el CV acredita 6,7 años con Spring Boot (se piden 2)."
+                    },
+                    {
+                      "requisito_id": 3,
+                      "competencia": "PostgreSQL",
+                      "porcentaje": 94,
+                      "nivel": "coincide",
+                      "evidencia": "Diseñé esquemas y consultas optimizadas en PostgreSQL, reduciendo a la mitad el tiempo de los reportes.",
+                      "motivo": "Coincidencia exacta en la experiencia laboral, con 4,7 años de experiencia."
+                    },
+                    {
+                      "requisito_id": 4,
+                      "competencia": "Docker",
+                      "porcentaje": 94,
+                      "nivel": "coincide",
+                      "evidencia": "Contenedoricé servicios con Docker y Docker Compose para los entornos de desarrollo y pruebas.",
+                      "motivo": "Coincidencia exacta en la experiencia laboral, con 4,7 años de experiencia."
+                    },
+                    {
+                      "requisito_id": 5,
+                      "competencia": "Kubernetes",
+                      "porcentaje": 20,
+                      "nivel": "revisar",
+                      "evidencia": "Kubernetes (interés en aprender) y arquitectura en la nube.",
+                      "motivo": "Se menciona Kubernetes como interés o nivel básico, sin experiencia declarada."
+                    },
+                    {
+                      "requisito_id": 6,
+                      "competencia": "Certificación AWS",
+                      "porcentaje": 0,
+                      "nivel": "no_encontrado",
+                      "evidencia": null,
+                      "motivo": "No se encontró evidencia de Certificación AWS en el CV."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la cabecera X-Api-Key o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Clave de API no válida."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "El microservicio de análisis no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "El servicio de análisis no está disponible."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CvInput": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Id"
+          },
+          "texto": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "texto"
+        ],
+        "title": "CvInput"
+      },
+      "Error": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "Error"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MatchInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version"
+          },
+          "postulacion_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Postulacion Id"
+          },
+          "vacante": {
+            "$ref": "#/components/schemas/VacanteInput"
+          },
+          "requisitos": {
+            "items": {
+              "$ref": "#/components/schemas/RequisitoInput"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Requisitos"
+          },
+          "cv": {
+            "$ref": "#/components/schemas/CvInput"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "postulacion_id",
+          "vacante",
+          "requisitos",
+          "cv"
+        ],
+        "title": "MatchInput"
+      },
+      "MatchResult": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          },
+          "score": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score"
+          },
+          "motor": {
+            "$ref": "#/components/schemas/Motor",
+            "default": "http"
+          },
+          "resumen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resumen"
+          },
+          "requisitos": {
+            "items": {
+              "$ref": "#/components/schemas/RequisitoMatch"
+            },
+            "type": "array",
+            "title": "Requisitos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "score",
+          "resumen",
+          "requisitos"
+        ],
+        "title": "MatchResult"
+      },
+      "Motor": {
+        "type": "string",
+        "enum": [
+          "http"
+        ],
+        "title": "Motor"
+      },
+      "NivelCoincidencia": {
+        "type": "string",
+        "enum": [
+          "coincide",
+          "revisar",
+          "no_encontrado"
+        ],
+        "title": "NivelCoincidencia"
+      },
+      "RequisitoInput": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Id"
+          },
+          "competencia": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Competencia"
+          },
+          "sinonimos": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Sinonimos"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoRequisito"
+          },
+          "peso": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Peso"
+          },
+          "anios_minimos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 60.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anios Minimos"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "competencia",
+          "tipo",
+          "peso"
+        ],
+        "title": "RequisitoInput"
+      },
+      "RequisitoMatch": {
+        "properties": {
+          "requisito_id": {
+            "type": "integer",
+            "title": "Requisito Id"
+          },
+          "competencia": {
+            "type": "string",
+            "title": "Competencia"
+          },
+          "porcentaje": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Porcentaje"
+          },
+          "nivel": {
+            "$ref": "#/components/schemas/NivelCoincidencia"
+          },
+          "evidencia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidencia"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requisito_id",
+          "competencia",
+          "porcentaje",
+          "nivel",
+          "evidencia",
+          "motivo"
+        ],
+        "title": "RequisitoMatch"
+      },
+      "Salud": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degradado"
+            ],
+            "title": "Estado"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "analisis": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "sin_respuesta"
+            ],
+            "title": "Analisis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado",
+          "version",
+          "analisis"
+        ],
+        "title": "Salud"
+      },
+      "TipoRequisito": {
+        "type": "string",
+        "enum": [
+          "obligatorio",
+          "deseable"
+        ],
+        "title": "TipoRequisito"
+      },
+      "VacanteInput": {
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Titulo"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "titulo"
+        ],
+        "title": "VacanteInput"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Api-Key"
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8002",
+      "description": "Desarrollo (uvicorn, composer dev)"
+    },
+    {
+      "url": "http://matching:8080",
+      "description": "Red interna de Docker Compose (sin puerto publicado)"
+    }
+  ]
+}

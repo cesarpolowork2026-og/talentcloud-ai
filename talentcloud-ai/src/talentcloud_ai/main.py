@@ -38,6 +38,12 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="TalentCloud · microservicio de análisis",
         summary="Lee el CV (secciones, competencias, experiencia, certificaciones) y genera embeddings.",
+        description=(
+            "Microservicio MS2 de TalentCloud AI. Sin estado ni base de datos: Laravel envía el texto y guarda la "
+            "respuesta. Las rutas protegidas exigen la cabecera `X-Api-Key`. Cada respuesta devuelve `X-Request-Id` "
+            "(el recibido, o uno nuevo) y ese identificador aparece en los registros. Contrato versión 1: cada cuerpo "
+            "lleva `version: 1`."
+        ),
         version=__version__,
         lifespan=ciclo_de_vida,
         # La documentación interactiva solo fuera de producción.

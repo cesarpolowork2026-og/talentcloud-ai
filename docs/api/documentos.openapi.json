@@ -1,0 +1,300 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TalentCloud · microservicio de documentos",
+    "summary": "Recibe un CV en PDF o DOCX y devuelve su texto. No guarda nada.",
+    "description": "Microservicio MS1 de TalentCloud AI. El formato se decide por el contenido, no por el nombre. El archivo se lee en memoria con un tope de tamaño y nunca se escribe en disco ni en los registros. Las rutas protegidas exigen la cabecera `X-Api-Key`. Cada respuesta devuelve `X-Request-Id` (el recibido, o uno nuevo). Los errores responden `{detail, codigo}` con un código estable que Laravel traduce a sus mensajes.",
+    "version": "2.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "salud"
+        ],
+        "summary": "Estado del servicio",
+        "description": "Sin clave. Devuelve los formatos admitidos y el tamaño máximo en KB.",
+        "operationId": "salud_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Salud"
+                },
+                "example": {
+                  "estado": "ok",
+                  "version": "2.0.0",
+                  "formatos": [
+                    "pdf",
+                    "docx"
+                  ],
+                  "max_kb": 5120
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/documentos/extraer": {
+      "post": {
+        "tags": [
+          "documentos"
+        ],
+        "summary": "Texto de un CV en PDF o DOCX (sin normalizar)",
+        "description": "Cuerpo `multipart/form-data` con un único campo `archivo`. Devuelve el texto (Laravel lo normaliza), el formato detectado, las páginas (solo PDF; se leen como máximo 50) y el SHA-256 del archivo. La clave se comprueba antes de leer el cuerpo.",
+        "operationId": "extraer_documentos_extraer_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "archivo": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "CV en PDF o DOCX."
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "archivo"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextoExtraido"
+                },
+                "example": {
+                  "version": 1,
+                  "formato": "pdf",
+                  "texto": "Rosa Quintana Paredes\nDesarrolladora backend\nPERFIL\nDesarrolladora con 4 años de experiencia en Java, Spring Boot y PostgreSQL.\nEXPERIENCIA\nAnalista desarrolladora en una empresa de logística (2022 - actualidad). Diseñé APIs REST con\nSpring Boot y las desplegué con Docker.\nHABILIDADES\nJava, Spring Boot, PostgreSQL, Docker, Git\nIDIOMAS\nInglés intermedio",
+                  "caracteres": 354,
+                  "paginas": 1,
+                  "sha256": "aea6ef495076dcabf2dfd46715bfc81df1d917579931a80f33ca6699bcef3cfe"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la cabecera X-Api-Key o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeClave"
+                },
+                "example": {
+                  "detail": "Clave de API no válida."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "El archivo supera DOCUMENTOS_MAX_KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDocumento"
+                },
+                "example": {
+                  "detail": "El archivo supera el tamaño permitido.",
+                  "codigo": "demasiado_grande"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "No es PDF ni DOCX (se decide por el contenido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDocumento"
+                },
+                "example": {
+                  "detail": "Formato no admitido. Solo PDF o DOCX.",
+                  "codigo": "formato_no_admitido"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sin archivo; dañado, cifrado o vacío; posible bomba ZIP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDocumento"
+                },
+                "example": {
+                  "detail": "No se pudo leer el PDF. Verifica que no esté dañado ni protegido con contraseña.",
+                  "codigo": "ilegible"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorDeClave": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorDeClave"
+      },
+      "ErrorDeDocumento": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "codigo": {
+            "type": "string",
+            "enum": [
+              "demasiado_grande",
+              "formato_no_admitido",
+              "ilegible",
+              "comprimido_sospechoso",
+              "sin_archivo"
+            ],
+            "title": "Codigo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "codigo"
+        ],
+        "title": "ErrorDeDocumento"
+      },
+      "Salud": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "const": "ok",
+            "title": "Estado"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "formatos": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "pdf",
+                "docx"
+              ]
+            },
+            "type": "array",
+            "title": "Formatos"
+          },
+          "max_kb": {
+            "type": "integer",
+            "title": "Max Kb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado",
+          "version",
+          "formatos",
+          "max_kb"
+        ],
+        "title": "Salud"
+      },
+      "TextoExtraido": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "pdf",
+              "docx"
+            ],
+            "title": "Formato"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "caracteres": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Caracteres"
+          },
+          "paginas": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paginas"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "formato",
+          "texto",
+          "caracteres",
+          "sha256"
+        ],
+        "title": "TextoExtraido"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Api-Key"
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8003",
+      "description": "Desarrollo (uvicorn, composer dev)"
+    },
+    {
+      "url": "http://documentos:8080",
+      "description": "Red interna de Docker Compose (sin puerto publicado)"
+    }
+  ]
+}

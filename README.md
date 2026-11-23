@@ -52,6 +52,7 @@ El trabajo se organizó con una adaptación de Scrum; el reparto de tareas y el 
 | `talentcloud-documentos/` | Microservicio de documentos (Python 3.11, FastAPI): recibe el CV en PDF o DOCX y devuelve su texto |
 | `talentcloud-ai/` | Microservicio de análisis (Python 3.11, FastAPI): lee el CV y genera embeddings con el modelo de IA |
 | `talentcloud-matching/` | Microservicio de matching (Python 3.11, FastAPI): califica cada requisito con evidencia y motivo |
+| `docs/api/` | Especificaciones OpenAPI de las cuatro API y colección de Postman |
 | `deploy/` | Despliegue en un servidor con Docker Compose y copias de seguridad |
 | `.github/workflows/` | Pruebas automáticas y construcción de imágenes |
 
@@ -140,6 +141,8 @@ Rutas públicas de solo lectura bajo `/api/v1`: `GET /salud`, `GET /vacantes` (c
 curl "https://talentcloudia.online/api/v1/vacantes?modalidad=remoto&por_pagina=2"
 ```
 
+La documentación interactiva de las cuatro API (la pública y los tres microservicios) está en `/api/docs`, con Swagger UI. El contrato escrito, con ejemplos y el manejo de errores, está en [`talentcloud/docs/API.md`](talentcloud/docs/API.md). Las especificaciones OpenAPI y la colección de Postman, con pruebas para newman, están en [`docs/api/`](docs/api/).
+
 ## Despliegue
 
 Pila para un servidor con Docker (aplicación, cola, planificador, base de datos y HTTPS automático) en [`deploy/`](deploy/). La guía paso a paso, incluidas las copias de seguridad, está en [`deploy/README.md`](deploy/README.md).
@@ -150,7 +153,7 @@ Pila para un servidor con Docker (aplicación, cola, planificador, base de datos
 cd talentcloud && composer check      # Pint + Larastan (nivel 6) + Pest
 ```
 
-La aplicación tiene 584 pruebas automáticas (Pest) contra PostgreSQL: 578 se ejecutan siempre y 6, que usan el entorno de pruebas de Stripe, se activan a pedido. Además hay scripts de Playwright para recorridos en navegador real en `talentcloud/tests/e2e/`. Cada microservicio tiene su suite de pytest: documentos (38), análisis (116) y matching (71).
+La aplicación tiene 591 pruebas automáticas (Pest) contra PostgreSQL: 585 se ejecutan siempre y 6, que usan el entorno de pruebas de Stripe, se activan a pedido. Además hay scripts de Playwright para recorridos en navegador real en `talentcloud/tests/e2e/`. Cada microservicio tiene su suite de pytest: documentos (40), análisis (118) y matching (73). La colección de Postman de `docs/api/` prueba las cuatro API con newman.
 
 ## Pagos
 

@@ -1,0 +1,318 @@
+openapi: 3.1.0
+info:
+  title: TalentCloud AI · API pública
+  version: v1
+  summary: Vacantes abiertas de la bolsa pública de empleos, de solo lectura.
+  description: |
+    API REST pública y **de solo lectura** con lo mismo que muestra la bolsa de empleos (`/empleos`): vacantes abiertas
+    de empresas activas, con sus datos públicos. Sin autenticación, sin sesión ni cookies.
+
+    - Formato JSON en UTF-8; los errores también responden JSON.
+    - Límite: 60 peticiones por minuto y por dirección IP (`429` con la cabecera `Retry-After` al superarlo).
+    - Nunca devuelve borradores, vacantes cerradas, vacantes de empresas suspendidas, postulaciones, candidatos ni CV.
+    - Cualquier otro método (`POST`, `PUT`, `DELETE`) responde `405`.
+
+    Contrato completo, con ejemplos y manejo de errores: `talentcloud/docs/API.md`.
+  contact:
+    name: Soporte de TalentCloud AI
+    email: talentcloudia@gmail.com
+servers:
+  - url: /api/v1
+    description: Este mismo servidor (el que sirve esta documentación)
+  - url: https://talentcloudia.online/api/v1
+    description: Producción
+  - url: http://localhost:8080/api/v1
+    description: Local con Docker (deploy/docker-compose.local.yml)
+  - url: http://localhost:8000/api/v1
+    description: Local de desarrollo (composer dev)
+security: []
+tags:
+  - name: salud
+  - name: vacantes
+paths:
+  /salud:
+    get:
+      tags: [salud]
+      operationId: salud
+      summary: Estado de la API y de la base de datos
+      description: Comprueba que la API responde y que llega a la base de datos.
+      responses:
+        '200':
+          description: La API y la base de datos responden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Salud'
+              example: { estado: ok, base_de_datos: true, version: v1 }
+        '429':
+          $ref: '#/components/responses/DemasiadasPeticiones'
+        '503':
+          description: La API responde, pero no llega a la base de datos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaludDegradada'
+              example: { estado: degradado, base_de_datos: false }
+  /vacantes:
+    get:
+      tags: [vacantes]
+      operationId: listarVacantes
+      summary: Lista paginada de vacantes abiertas
+      description: |
+        De la más reciente a la más antigua. La búsqueda `q` mira el título, la ubicación y el nombre de la empresa, sin
+        distinguir mayúsculas ni tildes. Los parámetros desconocidos se ignoran.
+      parameters:
+        - name: q
+          in: query
+          description: Texto a buscar (máximo 100 caracteres).
+          schema: { type: string, maxLength: 100 }
+          example: desarrollador
+        - name: modalidad
+          in: query
+          schema:
+            $ref: '#/components/schemas/Modalidad'
+        - name: por_pagina
+          in: query
+          description: Tamaño de página.
+          schema: { type: integer, minimum: 1, maximum: 50, default: 12 }
+        - name: page
+          in: query
+          description: Número de página (desde 1).
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        '200':
+          description: Una página de vacantes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaDeVacantes'
+              example:
+                data:
+                  - id: 12
+                    titulo: Desarrollador Frontend
+                    modalidad: remoto
+                    ubicacion: null
+                    jornada: completa
+                    sueldo: { minimo: 4500, maximo: 6500, moneda: PEN, periodo: mes, texto: 'S/ 4 500 – 6 500 al mes' }
+                    publicada_en: '2026-10-02T08:45:00-05:00'
+                    empresa: { nombre: Brío Retail, sector: Retail, sitio_web: null }
+                    requisitos:
+                      - { competencia: React, tipo: obligatorio, anios_minimos: 2 }
+                      - { competencia: TypeScript, tipo: obligatorio, anios_minimos: null }
+                      - { competencia: Figma, tipo: deseable, anios_minimos: null }
+                    url: https://talentcloudia.online/empleos/12
+                links:
+                  first: https://talentcloudia.online/api/v1/vacantes?modalidad=remoto&por_pagina=1&page=1
+                  last: https://talentcloudia.online/api/v1/vacantes?modalidad=remoto&por_pagina=1&page=3
+                  prev: null
+                  next: https://talentcloudia.online/api/v1/vacantes?modalidad=remoto&por_pagina=1&page=2
+                meta:
+                  current_page: 1
+                  from: 1
+                  last_page: 3
+                  links:
+                    - { url: null, label: '&laquo; Anterior', page: null, active: false }
+                    - { url: 'https://talentcloudia.online/api/v1/vacantes?modalidad=remoto&por_pagina=1&page=1', label: '1', page: 1, active: true }
+                  path: https://talentcloudia.online/api/v1/vacantes
+                  per_page: 1
+                  to: 1
+                  total: 3
+        '422':
+          description: Un parámetro no es válido (por ejemplo `modalidad=volando` o `por_pagina=500`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeValidacion'
+              example:
+                message: El valor seleccionado en modalidad no es válido.
+                errors:
+                  modalidad: [El valor seleccionado en modalidad no es válido.]
+        '429':
+          $ref: '#/components/responses/DemasiadasPeticiones'
+  /vacantes/{id}:
+    get:
+      tags: [vacantes]
+      operationId: verVacante
+      summary: Detalle de una vacante abierta
+      description: |
+        Los mismos campos que el listado, más `descripcion`. Una vacante que no existe y una que no es pública (borrador,
+        cerrada o de una empresa suspendida) responden igual, `404`: la API no revela cuál de los dos casos es.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+          example: 12
+      responses:
+        '200':
+          description: La vacante.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VacanteDetalle'
+              example:
+                data:
+                  id: 12
+                  titulo: Desarrollador Frontend
+                  modalidad: remoto
+                  ubicacion: null
+                  jornada: completa
+                  sueldo: { minimo: 4500, maximo: 6500, moneda: PEN, periodo: mes, texto: 'S/ 4 500 – 6 500 al mes' }
+                  publicada_en: '2026-10-02T08:45:00-05:00'
+                  empresa: { nombre: Brío Retail, sector: Retail, sitio_web: null }
+                  descripcion: Buscamos una persona que construya la nueva tienda en línea con React y TypeScript.
+                  requisitos:
+                    - { competencia: React, tipo: obligatorio, anios_minimos: 2 }
+                  url: https://talentcloudia.online/empleos/12
+        '404':
+          description: La vacante no existe o no es pública.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoEncontrada'
+              example: { mensaje: Vacante no encontrada. }
+        '429':
+          $ref: '#/components/responses/DemasiadasPeticiones'
+components:
+  responses:
+    DemasiadasPeticiones:
+      description: Más de 60 peticiones en un minuto desde la misma IP.
+      headers:
+        Retry-After:
+          description: Segundos que hay que esperar.
+          schema: { type: integer }
+        X-RateLimit-Limit:
+          schema: { type: integer }
+        X-RateLimit-Remaining:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string }
+          example: { message: Too Many Attempts. }
+  schemas:
+    Salud:
+      type: object
+      required: [estado, base_de_datos, version]
+      properties:
+        estado: { type: string, const: ok }
+        base_de_datos: { type: boolean }
+        version: { type: string, example: v1 }
+    SaludDegradada:
+      type: object
+      required: [estado, base_de_datos]
+      properties:
+        estado: { type: string, const: degradado }
+        base_de_datos: { type: boolean, const: false }
+    Modalidad:
+      type: string
+      enum: [remoto, presencial, hibrido]
+    Sueldo:
+      type: object
+      description: Ambos montos `null` = a convenir.
+      required: [minimo, maximo, moneda, periodo, texto]
+      properties:
+        minimo: { type: [integer, 'null'] }
+        maximo: { type: [integer, 'null'] }
+        moneda: { type: string, const: PEN }
+        periodo: { type: string, const: mes }
+        texto: { type: [string, 'null'], description: 'Lectura humana del rango.' }
+    Empresa:
+      type: object
+      required: [nombre, sector, sitio_web]
+      properties:
+        nombre: { type: string }
+        sector: { type: [string, 'null'] }
+        sitio_web: { type: [string, 'null'], format: uri }
+    Requisito:
+      type: object
+      required: [competencia, tipo, anios_minimos]
+      properties:
+        competencia: { type: string }
+        tipo: { type: string, enum: [obligatorio, deseable] }
+        anios_minimos: { type: [integer, 'null'] }
+    Vacante:
+      type: object
+      required: [id, titulo, modalidad, ubicacion, jornada, sueldo, publicada_en, empresa, requisitos, url]
+      properties:
+        id: { type: integer }
+        titulo: { type: string }
+        modalidad:
+          $ref: '#/components/schemas/Modalidad'
+        ubicacion:
+          type: [string, 'null']
+          description: En remoto es una cobertura opcional; en presencial e híbrido siempre viene.
+        jornada: { type: [string, 'null'], enum: [completa, parcial, null] }
+        sueldo:
+          $ref: '#/components/schemas/Sueldo'
+        publicada_en: { type: string, format: date-time }
+        empresa:
+          $ref: '#/components/schemas/Empresa'
+        requisitos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisito'
+        url: { type: string, format: uri, description: 'Página pública de la vacante, desde donde se postula.' }
+    VacanteDetalle:
+      allOf:
+        - $ref: '#/components/schemas/Vacante'
+        - type: object
+          required: [descripcion]
+          properties:
+            descripcion: { type: string }
+    PaginaDeVacantes:
+      type: object
+      required: [data, links, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vacante'
+        links:
+          type: object
+          properties:
+            first: { type: [string, 'null'] }
+            last: { type: [string, 'null'] }
+            prev: { type: [string, 'null'] }
+            next: { type: [string, 'null'] }
+        meta:
+          type: object
+          properties:
+            current_page: { type: integer }
+            from: { type: [integer, 'null'] }
+            last_page: { type: integer }
+            links:
+              type: array
+              description: Enlaces para pintar un paginador (como en la web).
+              items:
+                type: object
+                properties:
+                  url: { type: [string, 'null'] }
+                  label: { type: string }
+                  page: { type: [integer, 'null'] }
+                  active: { type: boolean }
+            path: { type: string }
+            per_page: { type: integer }
+            to: { type: [integer, 'null'] }
+            total: { type: integer }
+    NoEncontrada:
+      type: object
+      required: [mensaje]
+      properties:
+        mensaje: { type: string }
+    ErrorDeValidacion:
+      type: object
+      required: [message, errors]
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }

@@ -1,0 +1,1352 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TalentCloud · microservicio de análisis",
+    "summary": "Lee el CV (secciones, competencias, experiencia, certificaciones) y genera embeddings.",
+    "description": "Microservicio MS2 de TalentCloud AI. Sin estado ni base de datos: Laravel envía el texto y guarda la respuesta. Las rutas protegidas exigen la cabecera `X-Api-Key`. Cada respuesta devuelve `X-Request-Id` (el recibido, o uno nuevo) y ese identificador aparece en los registros. Contrato versión 1: cada cuerpo lleva `version: 1`.",
+    "version": "2.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "salud"
+        ],
+        "summary": "Estado del servicio y modelo cargado",
+        "description": "Sin clave. Responde cuando el modelo ya está en memoria; lo usan Docker, Cloud Run y Laravel.",
+        "operationId": "salud_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Salud"
+                },
+                "example": {
+                  "estado": "ok",
+                  "version": "2.0.0",
+                  "modelo_embeddings": "paraphrase-multilingual-MiniLM-L12-v2",
+                  "dimensiones_embeddings": 384
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/cv/analizar": {
+      "post": {
+        "tags": [
+          "cv"
+        ],
+        "summary": "Extrae secciones, competencias, experiencia y certificaciones de un CV",
+        "description": "Recibe el texto del CV (ya extraído) y el catálogo de competencias. Devuelve lo que encontró, cada dato con el fragmento del CV que lo respalda, y los fragmentos con su embedding (sin encabezado ni datos personales). Laravel guarda la respuesta; el servicio no guarda nada.",
+        "operationId": "analizar_cv_cv_analizar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalisisCvInput"
+              },
+              "example": {
+                "version": 1,
+                "cv": {
+                  "id": 42,
+                  "texto": "Ana Torres\nana.torres@correo.com\n\nPerfil\nIngeniera de datos con 4 años de experiencia con Python.\n\nExperiencia\nData Engineer — Andes Analytics (2023 – actualidad)\nPipelines en Python y PostgreSQL; nociones de Kubernetes.\n\nCertificaciones\nGoogle Cloud Professional Data Engineer (2025).\n"
+                },
+                "catalogo": [
+                  {
+                    "id": 1,
+                    "nombre": "Python",
+                    "sinonimos": []
+                  },
+                  {
+                    "id": 2,
+                    "nombre": "PostgreSQL",
+                    "sinonimos": [
+                      "Postgres",
+                      "psql"
+                    ]
+                  },
+                  {
+                    "id": 3,
+                    "nombre": "Kubernetes",
+                    "sinonimos": [
+                      "k8s"
+                    ]
+                  },
+                  {
+                    "id": 4,
+                    "nombre": "Google Cloud",
+                    "sinonimos": [
+                      "GCP",
+                      "Google Cloud Platform"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalisisCv"
+                },
+                "example": {
+                  "version": 1,
+                  "secciones": [
+                    {
+                      "nombre": "encabezado",
+                      "titulo": null,
+                      "orden": 0,
+                      "texto": "Ana Torres\nana.torres@correo.com"
+                    },
+                    {
+                      "nombre": "perfil",
+                      "titulo": "Perfil",
+                      "orden": 1,
+                      "texto": "Ingeniera de datos con 4 años de experiencia con Python."
+                    },
+                    {
+                      "nombre": "experiencia",
+                      "titulo": "Experiencia",
+                      "orden": 2,
+                      "texto": "Data Engineer — Andes Analytics (2023 – actualidad)\nPipelines en Python y PostgreSQL; nociones de Kubernetes."
+                    },
+                    {
+                      "nombre": "certificaciones",
+                      "titulo": "Certificaciones",
+                      "orden": 3,
+                      "texto": "Google Cloud Professional Data Engineer (2025)."
+                    }
+                  ],
+                  "competencias": [
+                    {
+                      "competencia_id": 1,
+                      "nombre": "Python",
+                      "anios": 4.0,
+                      "evidencia": "Ingeniera de datos con 4 años de experiencia con Python.",
+                      "seccion": "perfil",
+                      "dudosa": false
+                    },
+                    {
+                      "competencia_id": 2,
+                      "nombre": "PostgreSQL",
+                      "anios": 3.7,
+                      "evidencia": "Pipelines en Python y PostgreSQL; nociones de Kubernetes.",
+                      "seccion": "experiencia",
+                      "dudosa": false
+                    },
+                    {
+                      "competencia_id": 3,
+                      "nombre": "Kubernetes",
+                      "anios": null,
+                      "evidencia": "Pipelines en Python y PostgreSQL; nociones de Kubernetes.",
+                      "seccion": "experiencia",
+                      "dudosa": true
+                    },
+                    {
+                      "competencia_id": 4,
+                      "nombre": "Google Cloud",
+                      "anios": null,
+                      "evidencia": "Google Cloud Professional Data Engineer (2025).",
+                      "seccion": "certificaciones",
+                      "dudosa": false
+                    }
+                  ],
+                  "experiencia_total_anios": 3.7,
+                  "cargos": [
+                    {
+                      "cargo": "Data Engineer",
+                      "organizacion": "Andes Analytics",
+                      "desde": 2023,
+                      "hasta": null,
+                      "evidencia": "Data Engineer — Andes Analytics (2023 – actualidad)"
+                    }
+                  ],
+                  "certificaciones": [
+                    {
+                      "nombre": "Google Cloud Professional Data Engineer",
+                      "evidencia": "Google Cloud Professional Data Engineer (2025)."
+                    }
+                  ],
+                  "fragmentos": [
+                    {
+                      "seccion": "perfil",
+                      "orden": 0,
+                      "texto": "Ingeniera de datos con 4 años de experiencia con Python.",
+                      "embedding": [
+                        0.0,
+                        0.0,
+                        0.0
+                      ]
+                    },
+                    {
+                      "seccion": "experiencia",
+                      "orden": 1,
+                      "texto": "Data Engineer — Andes Analytics (2023 – actualidad)",
+                      "embedding": [
+                        0.0,
+                        0.0,
+                        0.0
+                      ]
+                    },
+                    {
+                      "seccion": "experiencia",
+                      "orden": 2,
+                      "texto": "Pipelines en Python y PostgreSQL",
+                      "embedding": [
+                        0.0,
+                        0.0,
+                        0.0
+                      ]
+                    },
+                    {
+                      "seccion": "experiencia",
+                      "orden": 3,
+                      "texto": "nociones de Kubernetes.",
+                      "embedding": [
+                        0.0,
+                        0.0,
+                        0.0
+                      ]
+                    },
+                    {
+                      "seccion": "certificaciones",
+                      "orden": 4,
+                      "texto": "Google Cloud Professional Data Engineer (2025).",
+                      "embedding": [
+                        0.0,
+                        0.0,
+                        0.0
+                      ]
+                    }
+                  ],
+                  "modelo_embeddings": "determinista-hashing"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la cabecera X-Api-Key o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/cv/evidencias": {
+      "post": {
+        "tags": [
+          "cv"
+        ],
+        "summary": "Busca en un CV los requisitos de una vacante (menciones y fragmentos con vector)",
+        "description": "La usa el microservicio de matching: por cada requisito, si el CV lo nombra (y con cuántos años) y los fragmentos descriptivos del CV con su vector, para la similitud semántica.",
+        "operationId": "evidencias_cv_evidencias_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenciasInput"
+              },
+              "example": {
+                "version": 1,
+                "cv": {
+                  "id": 12,
+                  "texto": "Marco Díaz\nDesarrollador backend\n\nExperiencia\nDesarrollador Backend — Nube Logística (2021 – 2024)\nDiseñé APIs REST con Java y Spring Boot sobre PostgreSQL.\n\nHabilidades\nDocker, Kubernetes (interés en aprender)"
+                },
+                "requisitos": [
+                  {
+                    "id": 5,
+                    "competencia": "Spring Boot",
+                    "sinonimos": [
+                      "Spring"
+                    ]
+                  },
+                  {
+                    "id": 6,
+                    "competencia": "PostgreSQL",
+                    "sinonimos": [
+                      "Postgres"
+                    ]
+                  },
+                  {
+                    "id": 7,
+                    "competencia": "Kubernetes",
+                    "sinonimos": [
+                      "k8s"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evidencias"
+                },
+                "example": {
+                  "version": 1,
+                  "modelo": "determinista-hashing",
+                  "dimensiones": 384,
+                  "menciones": [
+                    {
+                      "requisito_id": 5,
+                      "anios": 3.0,
+                      "evidencia": "Diseñé APIs REST con Java y Spring Boot sobre PostgreSQL.",
+                      "seccion": "experiencia",
+                      "dudosa": false
+                    },
+                    {
+                      "requisito_id": 6,
+                      "anios": 3.0,
+                      "evidencia": "Diseñé APIs REST con Java y Spring Boot sobre PostgreSQL.",
+                      "seccion": "experiencia",
+                      "dudosa": false
+                    },
+                    {
+                      "requisito_id": 7,
+                      "anios": null,
+                      "evidencia": "Docker, Kubernetes (interés en aprender)",
+                      "seccion": "habilidades",
+                      "dudosa": true
+                    }
+                  ],
+                  "fragmentos": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la cabecera X-Api-Key o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/requisitos/embeddings": {
+      "post": {
+        "tags": [
+          "embeddings"
+        ],
+        "summary": "Genera los embeddings de los requisitos de una vacante",
+        "description": "Un vector por requisito, con el mismo id. Laravel los guarda en pgvector.",
+        "operationId": "embeddings_de_requisitos_requisitos_embeddings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmbeddingsInput"
+              },
+              "example": {
+                "version": 1,
+                "textos": [
+                  {
+                    "id": 1,
+                    "texto": "Java (obligatorio, 3 años)"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingsResultado"
+                },
+                "example": {
+                  "version": 1,
+                  "modelo": "paraphrase-multilingual-MiniLM-L12-v2",
+                  "dimensiones": 384,
+                  "embeddings": [
+                    {
+                      "id": 1,
+                      "vector": [
+                        0.0132,
+                        -0.0481,
+                        0.0275
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la cabecera X-Api-Key o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/embeddings": {
+      "post": {
+        "tags": [
+          "embeddings"
+        ],
+        "summary": "Vectores de una lista de textos, en el mismo orden",
+        "description": "La usa el microservicio de matching para las vistas de consulta de cada requisito.",
+        "operationId": "embeddings_embeddings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoteDeTextos"
+              },
+              "example": {
+                "version": 1,
+                "textos": [
+                  "5 años de experiencia con Java y Spring Boot",
+                  "Inglés intermedio"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoteDeVectores"
+                },
+                "example": {
+                  "version": 1,
+                  "modelo": "paraphrase-multilingual-MiniLM-L12-v2",
+                  "dimensiones": 384,
+                  "vectores": [
+                    [
+                      0.0132,
+                      -0.0481,
+                      0.0275
+                    ],
+                    [
+                      0.0132,
+                      -0.0481,
+                      0.0275
+                    ]
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la cabecera X-Api-Key o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalisisCv": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          },
+          "secciones": {
+            "items": {
+              "$ref": "#/components/schemas/Seccion"
+            },
+            "type": "array",
+            "title": "Secciones"
+          },
+          "competencias": {
+            "items": {
+              "$ref": "#/components/schemas/CompetenciaDetectada"
+            },
+            "type": "array",
+            "title": "Competencias"
+          },
+          "experiencia_total_anios": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiencia Total Anios"
+          },
+          "cargos": {
+            "items": {
+              "$ref": "#/components/schemas/Cargo"
+            },
+            "type": "array",
+            "title": "Cargos"
+          },
+          "certificaciones": {
+            "items": {
+              "$ref": "#/components/schemas/Certificacion"
+            },
+            "type": "array",
+            "title": "Certificaciones"
+          },
+          "fragmentos": {
+            "items": {
+              "$ref": "#/components/schemas/Fragmento"
+            },
+            "type": "array",
+            "title": "Fragmentos"
+          },
+          "modelo_embeddings": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Embeddings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "secciones",
+          "competencias",
+          "experiencia_total_anios",
+          "cargos",
+          "certificaciones",
+          "fragmentos"
+        ],
+        "title": "AnalisisCv"
+      },
+      "AnalisisCvInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version"
+          },
+          "cv": {
+            "$ref": "#/components/schemas/CvInput"
+          },
+          "catalogo": {
+            "items": {
+              "$ref": "#/components/schemas/CompetenciaCatalogo"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Catalogo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "cv",
+          "catalogo"
+        ],
+        "title": "AnalisisCvInput"
+      },
+      "Cargo": {
+        "properties": {
+          "cargo": {
+            "type": "string",
+            "title": "Cargo"
+          },
+          "organizacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizacion"
+          },
+          "desde": {
+            "type": "integer",
+            "title": "Desde"
+          },
+          "hasta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
+          },
+          "evidencia": {
+            "type": "string",
+            "title": "Evidencia"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cargo",
+          "organizacion",
+          "desde",
+          "hasta",
+          "evidencia"
+        ],
+        "title": "Cargo"
+      },
+      "Certificacion": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "evidencia": {
+            "type": "string",
+            "title": "Evidencia"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nombre",
+          "evidencia"
+        ],
+        "title": "Certificacion"
+      },
+      "CompetenciaCatalogo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Id"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "sinonimos": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Sinonimos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nombre"
+        ],
+        "title": "CompetenciaCatalogo"
+      },
+      "CompetenciaDetectada": {
+        "properties": {
+          "competencia_id": {
+            "type": "integer",
+            "title": "Competencia Id"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "anios": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anios"
+          },
+          "evidencia": {
+            "type": "string",
+            "title": "Evidencia"
+          },
+          "seccion": {
+            "$ref": "#/components/schemas/SeccionCv"
+          },
+          "dudosa": {
+            "type": "boolean",
+            "title": "Dudosa"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "competencia_id",
+          "nombre",
+          "anios",
+          "evidencia",
+          "seccion",
+          "dudosa"
+        ],
+        "title": "CompetenciaDetectada"
+      },
+      "CvInput": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Id"
+          },
+          "texto": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "texto"
+        ],
+        "title": "CvInput"
+      },
+      "Embedding": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "vector": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Vector"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "vector"
+        ],
+        "title": "Embedding"
+      },
+      "EmbeddingsInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version"
+          },
+          "textos": {
+            "items": {
+              "$ref": "#/components/schemas/TextoParaEmbedding"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Textos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "textos"
+        ],
+        "title": "EmbeddingsInput"
+      },
+      "EmbeddingsResultado": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          },
+          "modelo": {
+            "type": "string",
+            "title": "Modelo"
+          },
+          "dimensiones": {
+            "type": "integer",
+            "title": "Dimensiones"
+          },
+          "embeddings": {
+            "items": {
+              "$ref": "#/components/schemas/Embedding"
+            },
+            "type": "array",
+            "title": "Embeddings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "modelo",
+          "dimensiones",
+          "embeddings"
+        ],
+        "title": "EmbeddingsResultado"
+      },
+      "Error": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "Error"
+      },
+      "Evidencias": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          },
+          "modelo": {
+            "type": "string",
+            "title": "Modelo"
+          },
+          "dimensiones": {
+            "type": "integer",
+            "title": "Dimensiones"
+          },
+          "menciones": {
+            "items": {
+              "$ref": "#/components/schemas/Mencion"
+            },
+            "type": "array",
+            "title": "Menciones"
+          },
+          "fragmentos": {
+            "items": {
+              "$ref": "#/components/schemas/FragmentoConVector"
+            },
+            "type": "array",
+            "title": "Fragmentos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "modelo",
+          "dimensiones",
+          "menciones",
+          "fragmentos"
+        ],
+        "title": "Evidencias"
+      },
+      "EvidenciasInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version"
+          },
+          "cv": {
+            "$ref": "#/components/schemas/CvInput"
+          },
+          "requisitos": {
+            "items": {
+              "$ref": "#/components/schemas/RequisitoABuscar"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Requisitos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "cv",
+          "requisitos"
+        ],
+        "title": "EvidenciasInput"
+      },
+      "Fragmento": {
+        "properties": {
+          "seccion": {
+            "$ref": "#/components/schemas/SeccionCv"
+          },
+          "orden": {
+            "type": "integer",
+            "title": "Orden"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "embedding": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seccion",
+          "orden",
+          "texto"
+        ],
+        "title": "Fragmento",
+        "description": "Unidad de texto con su embedding. Nunca incluye el encabezado ni los datos personales."
+      },
+      "FragmentoConVector": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "seccion": {
+            "$ref": "#/components/schemas/SeccionCv"
+          },
+          "dudosa": {
+            "type": "boolean",
+            "title": "Dudosa"
+          },
+          "vector": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Vector"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "texto",
+          "seccion",
+          "dudosa",
+          "vector"
+        ],
+        "title": "FragmentoConVector",
+        "description": "Fragmento que describe lo que la persona hizo (sin puestos, formación ni datos personales)."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LoteDeTextos": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version"
+          },
+          "textos": {
+            "items": {
+              "type": "string",
+              "maxLength": 8000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Textos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "textos"
+        ],
+        "title": "LoteDeTextos"
+      },
+      "LoteDeVectores": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          },
+          "modelo": {
+            "type": "string",
+            "title": "Modelo"
+          },
+          "dimensiones": {
+            "type": "integer",
+            "title": "Dimensiones"
+          },
+          "vectores": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Vectores"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "modelo",
+          "dimensiones",
+          "vectores"
+        ],
+        "title": "LoteDeVectores"
+      },
+      "Mencion": {
+        "properties": {
+          "requisito_id": {
+            "type": "integer",
+            "title": "Requisito Id"
+          },
+          "anios": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anios"
+          },
+          "evidencia": {
+            "type": "string",
+            "title": "Evidencia"
+          },
+          "seccion": {
+            "$ref": "#/components/schemas/SeccionCv"
+          },
+          "dudosa": {
+            "type": "boolean",
+            "title": "Dudosa"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requisito_id",
+          "anios",
+          "evidencia",
+          "seccion",
+          "dudosa"
+        ],
+        "title": "Mencion",
+        "description": "El CV nombra el requisito (o un sinónimo)."
+      },
+      "RequisitoABuscar": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Id"
+          },
+          "competencia": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Competencia"
+          },
+          "sinonimos": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Sinonimos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "competencia"
+        ],
+        "title": "RequisitoABuscar"
+      },
+      "Salud": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "title": "Estado"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "modelo_embeddings": {
+            "type": "string",
+            "title": "Modelo Embeddings"
+          },
+          "dimensiones_embeddings": {
+            "type": "integer",
+            "title": "Dimensiones Embeddings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado",
+          "version",
+          "modelo_embeddings",
+          "dimensiones_embeddings"
+        ],
+        "title": "Salud"
+      },
+      "Seccion": {
+        "properties": {
+          "nombre": {
+            "$ref": "#/components/schemas/SeccionCv"
+          },
+          "titulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titulo"
+          },
+          "orden": {
+            "type": "integer",
+            "title": "Orden"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nombre",
+          "titulo",
+          "orden",
+          "texto"
+        ],
+        "title": "Seccion"
+      },
+      "SeccionCv": {
+        "type": "string",
+        "enum": [
+          "encabezado",
+          "perfil",
+          "experiencia",
+          "educacion",
+          "habilidades",
+          "certificaciones",
+          "idiomas",
+          "proyectos",
+          "intereses",
+          "datos_personales",
+          "referencias",
+          "otros"
+        ],
+        "title": "SeccionCv",
+        "description": "Secciones reconocidas de un CV. Caben en cv_fragmentos.seccion (40 caracteres)."
+      },
+      "TextoParaEmbedding": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Id"
+          },
+          "texto": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "texto"
+        ],
+        "title": "TextoParaEmbedding"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Api-Key"
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8001",
+      "description": "Desarrollo (uvicorn, composer dev)"
+    },
+    {
+      "url": "http://analisis:8080",
+      "description": "Red interna de Docker Compose (sin puerto publicado)"
+    }
+  ]
+}

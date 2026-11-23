@@ -116,3 +116,7 @@ src/talentcloud_matching/
   calibracion.py, metricas.py, conjunto_de_evaluacion.py   medición (las usan evaluacion/ y las pruebas)
 evaluacion/          conjunto, scripts, informes y fuente_local.py (solo pruebas y medición)
 ```
+
+## Especificación OpenAPI
+
+`uv run python scripts/exportar_openapi.py` escribe `docs/api/matching.openapi.json` (raíz del repositorio) y su copia en `talentcloud/public/api/`, que se muestra en `/api/docs`, con ejemplos reales del contrato. `tests/test_openapi.py` falla si alguno de los dos archivos no está al día o si una ruta no documenta su `summary`, su `description`, el 401 o un ejemplo. Contrato escrito y manejo de errores: `talentcloud/docs/API.md`.

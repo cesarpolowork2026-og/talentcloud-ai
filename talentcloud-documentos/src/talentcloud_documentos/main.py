@@ -34,6 +34,12 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="TalentCloud · microservicio de documentos",
         summary="Recibe un CV en PDF o DOCX y devuelve su texto. No guarda nada.",
+        description=(
+            "Microservicio MS1 de TalentCloud AI. El formato se decide por el contenido, no por el nombre. El archivo "
+            "se lee en memoria con un tope de tamaño y nunca se escribe en disco ni en los registros. Las rutas "
+            "protegidas exigen la cabecera `X-Api-Key`. Cada respuesta devuelve `X-Request-Id` (el recibido, o uno "
+            "nuevo). Los errores responden `{detail, codigo}` con un código estable que Laravel traduce a sus mensajes."
+        ),
         version=__version__,
         lifespan=ciclo_de_vida,
         docs_url=None if settings.es_produccion else "/docs",

@@ -1,0 +1,1050 @@
+{
+  "info": {
+    "name": "TalentCloud AI · API",
+    "description": "API pública de la aplicación y los tres microservicios (documentos, análisis y matching). Cada petición comprueba el código de estado y algún campo de la respuesta. Las claves de los microservicios son variables del entorno, sin valor: se pasan al ejecutar. Generada con docs/api/generar_coleccion_postman.py.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Un identificador por petición: aparece en los registros de la aplicación y de los servicios.",
+          "pm.request.headers.upsert({ key: 'X-Request-Id', value: 'postman-' + pm.variables.replaceIn('{{$guid}}') });"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Devuelve X-Request-Id', () => pm.expect(pm.response.headers.has('X-Request-Id')).to.be.true);",
+          "pm.test('Responde JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('json'));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "vacante_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "MS1 · Documentos",
+      "description": "Recibe un CV en PDF o DOCX (multipart, campo `archivo`) y devuelve su texto.",
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "key",
+            "value": "X-Api-Key",
+            "type": "string"
+          },
+          {
+            "key": "value",
+            "value": "{{clave_documentos}}",
+            "type": "string"
+          },
+          {
+            "key": "in",
+            "value": "header",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Salud",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Admite PDF y DOCX', () => pm.expect(pm.response.json().formatos).to.eql(['pdf', 'docx']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_documentos}}/health",
+              "host": [
+                "{{url_documentos}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Extraer el texto de un PDF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Texto, formato y huella del archivo', () => {",
+                  "    const cuerpo = pm.response.json();",
+                  "    pm.expect(cuerpo.formato).to.eql('pdf');",
+                  "    pm.expect(cuerpo.paginas).to.eql(1);",
+                  "    pm.expect(cuerpo.texto).to.include('Rosa Quintana Paredes');",
+                  "    pm.expect(cuerpo.caracteres).to.eql(cuerpo.texto.length);",
+                  "    pm.expect(cuerpo.sha256).to.match(/^[0-9a-f]{64}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{url_documentos}}/documentos/extraer",
+              "host": [
+                "{{url_documentos}}"
+              ],
+              "path": [
+                "documentos",
+                "extraer"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "archivos/cv-ejemplo.pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sin clave → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{url_documentos}}/documentos/extraer",
+              "host": [
+                "{{url_documentos}}"
+              ],
+              "path": [
+                "documentos",
+                "extraer"
+              ]
+            },
+            "description": "Sin la cabecera X-Api-Key el servicio no procesa nada.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "archivos/cv-ejemplo.pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Formato no admitido → 415",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 415', () => pm.response.to.have.status(415));",
+                  "pm.test('Código estable', () => pm.expect(pm.response.json().codigo).to.eql('formato_no_admitido'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{url_documentos}}/documentos/extraer",
+              "host": [
+                "{{url_documentos}}"
+              ],
+              "path": [
+                "documentos",
+                "extraer"
+              ]
+            },
+            "description": "El formato se decide por el contenido: un .txt se rechaza aunque se llame cv.pdf.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "archivos/no-es-un-cv.txt"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sin archivo → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Código estable', () => pm.expect(pm.response.json().codigo).to.eql('sin_archivo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{url_documentos}}/documentos/extraer",
+              "host": [
+                "{{url_documentos}}"
+              ],
+              "path": [
+                "documentos",
+                "extraer"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "otro_campo",
+                  "type": "text",
+                  "value": "sin archivo"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "MS2 · Análisis",
+      "description": "Lee el CV y genera embeddings. Cuerpos tomados de talentcloud-ai/contrato/ejemplos.",
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "key",
+            "value": "X-Api-Key",
+            "type": "string"
+          },
+          {
+            "key": "value",
+            "value": "{{clave_analisis}}",
+            "type": "string"
+          },
+          {
+            "key": "in",
+            "value": "header",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Salud",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Modelo cargado, 384 dimensiones', () => {",
+                  "    pm.expect(pm.response.json().estado).to.eql('ok');",
+                  "    pm.expect(pm.response.json().dimensiones_embeddings).to.eql(384);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_analisis}}/health",
+              "host": [
+                "{{url_analisis}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Analizar un CV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Competencias del catálogo, cada una con evidencia', () => {",
+                  "    const cuerpo = pm.response.json();",
+                  "    pm.expect(cuerpo.version).to.eql(1);",
+                  "    pm.expect(cuerpo.competencias).to.be.an('array').that.is.not.empty;",
+                  "    cuerpo.competencias.forEach(c => pm.expect(c.evidencia).to.be.a('string').and.not.empty);",
+                  "    pm.expect(cuerpo.fragmentos[0].embedding).to.have.lengthOf(384);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_analisis}}/cv/analizar",
+              "host": [
+                "{{url_analisis}}"
+              ],
+              "path": [
+                "cv",
+                "analizar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"cv\": {\n    \"id\": 42,\n    \"texto\": \"Ana Torres\\nana.torres@correo.com\\n\\nPerfil\\nIngeniera de datos con 4 años de experiencia con Python.\\n\\nExperiencia\\nData Engineer — Andes Analytics (2023 – actualidad)\\nPipelines en Python y PostgreSQL; nociones de Kubernetes.\\n\\nCertificaciones\\nGoogle Cloud Professional Data Engineer (2025).\\n\"\n  },\n  \"catalogo\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Python\",\n      \"sinonimos\": []\n    },\n    {\n      \"id\": 2,\n      \"nombre\": \"PostgreSQL\",\n      \"sinonimos\": [\n        \"Postgres\",\n        \"psql\"\n      ]\n    },\n    {\n      \"id\": 3,\n      \"nombre\": \"Kubernetes\",\n      \"sinonimos\": [\n        \"k8s\"\n      ]\n    },\n    {\n      \"id\": 4,\n      \"nombre\": \"Google Cloud\",\n      \"sinonimos\": [\n        \"GCP\",\n        \"Google Cloud Platform\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Evidencias de los requisitos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Menciones con su sección', () => {",
+                  "    const cuerpo = pm.response.json();",
+                  "    pm.expect(cuerpo.menciones).to.be.an('array').that.is.not.empty;",
+                  "    pm.expect(cuerpo.menciones[0]).to.have.property('seccion');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_analisis}}/cv/evidencias",
+              "host": [
+                "{{url_analisis}}"
+              ],
+              "path": [
+                "cv",
+                "evidencias"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"cv\": {\n    \"id\": 12,\n    \"texto\": \"Marco Díaz\\nDesarrollador backend\\n\\nExperiencia\\nDesarrollador Backend — Nube Logística (2021 – 2024)\\nDiseñé APIs REST con Java y Spring Boot sobre PostgreSQL.\\n\\nHabilidades\\nDocker, Kubernetes (interés en aprender)\"\n  },\n  \"requisitos\": [\n    {\n      \"id\": 5,\n      \"competencia\": \"Spring Boot\",\n      \"sinonimos\": [\n        \"Spring\"\n      ]\n    },\n    {\n      \"id\": 6,\n      \"competencia\": \"PostgreSQL\",\n      \"sinonimos\": [\n        \"Postgres\"\n      ]\n    },\n    {\n      \"id\": 7,\n      \"competencia\": \"Kubernetes\",\n      \"sinonimos\": [\n        \"k8s\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Embeddings de requisitos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Un vector de 384 por requisito, con su id', () => {",
+                  "    const cuerpo = pm.response.json();",
+                  "    pm.expect(cuerpo.embeddings.map(e => e.id)).to.eql([1, 2]);",
+                  "    pm.expect(cuerpo.embeddings[0].vector).to.have.lengthOf(cuerpo.dimensiones);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_analisis}}/requisitos/embeddings",
+              "host": [
+                "{{url_analisis}}"
+              ],
+              "path": [
+                "requisitos",
+                "embeddings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"textos\": [\n    {\n      \"id\": 1,\n      \"texto\": \"Java (obligatorio, 3 años)\"\n    },\n    {\n      \"id\": 2,\n      \"texto\": \"Inglés intermedio (deseable)\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Embeddings de textos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Un vector por texto, en el mismo orden', () => {",
+                  "    pm.expect(pm.response.json().vectores).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_analisis}}/embeddings",
+              "host": [
+                "{{url_analisis}}"
+              ],
+              "path": [
+                "embeddings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"textos\": [\n    \"Desarrollo de APIs REST\",\n    \"Trabajo en equipo\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sin clave → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_analisis}}/cv/analizar",
+              "host": [
+                "{{url_analisis}}"
+              ],
+              "path": [
+                "cv",
+                "analizar"
+              ]
+            },
+            "description": "Sin la cabecera X-Api-Key el servicio no procesa nada.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"cv\": {\n    \"id\": 42,\n    \"texto\": \"Ana Torres\\nana.torres@correo.com\\n\\nPerfil\\nIngeniera de datos con 4 años de experiencia con Python.\\n\\nExperiencia\\nData Engineer — Andes Analytics (2023 – actualidad)\\nPipelines en Python y PostgreSQL; nociones de Kubernetes.\\n\\nCertificaciones\\nGoogle Cloud Professional Data Engineer (2025).\\n\"\n  },\n  \"catalogo\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Python\",\n      \"sinonimos\": []\n    },\n    {\n      \"id\": 2,\n      \"nombre\": \"PostgreSQL\",\n      \"sinonimos\": [\n        \"Postgres\",\n        \"psql\"\n      ]\n    },\n    {\n      \"id\": 3,\n      \"nombre\": \"Kubernetes\",\n      \"sinonimos\": [\n        \"k8s\"\n      ]\n    },\n    {\n      \"id\": 4,\n      \"nombre\": \"Google Cloud\",\n      \"sinonimos\": [\n        \"GCP\",\n        \"Google Cloud Platform\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Versión de contrato desconocida → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Señala el campo', () => pm.expect(JSON.stringify(pm.response.json().detail)).to.include('version'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_analisis}}/cv/analizar",
+              "host": [
+                "{{url_analisis}}"
+              ],
+              "path": [
+                "cv",
+                "analizar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 2,\n  \"cv\": {\n    \"id\": 42,\n    \"texto\": \"Ana Torres\\nana.torres@correo.com\\n\\nPerfil\\nIngeniera de datos con 4 años de experiencia con Python.\\n\\nExperiencia\\nData Engineer — Andes Analytics (2023 – actualidad)\\nPipelines en Python y PostgreSQL; nociones de Kubernetes.\\n\\nCertificaciones\\nGoogle Cloud Professional Data Engineer (2025).\\n\"\n  },\n  \"catalogo\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Python\",\n      \"sinonimos\": []\n    },\n    {\n      \"id\": 2,\n      \"nombre\": \"PostgreSQL\",\n      \"sinonimos\": [\n        \"Postgres\",\n        \"psql\"\n      ]\n    },\n    {\n      \"id\": 3,\n      \"nombre\": \"Kubernetes\",\n      \"sinonimos\": [\n        \"k8s\"\n      ]\n    },\n    {\n      \"id\": 4,\n      \"nombre\": \"Google Cloud\",\n      \"sinonimos\": [\n        \"GCP\",\n        \"Google Cloud Platform\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "MS3 · Matching",
+      "description": "Califica cada requisito con evidencia y motivo; llama al de análisis. Cuerpo de contrato/ejemplos.",
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          {
+            "key": "key",
+            "value": "X-Api-Key",
+            "type": "string"
+          },
+          {
+            "key": "value",
+            "value": "{{clave_matching}}",
+            "type": "string"
+          },
+          {
+            "key": "in",
+            "value": "header",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Salud",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('El de análisis también responde', () => {",
+                  "    pm.expect(pm.response.json().estado).to.eql('ok');",
+                  "    pm.expect(pm.response.json().analisis).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_matching}}/health",
+              "host": [
+                "{{url_matching}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Evaluar una postulación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Un resultado por requisito, con motivo', () => {",
+                  "    const cuerpo = pm.response.json();",
+                  "    pm.expect(cuerpo.requisitos).to.have.lengthOf(6);",
+                  "    pm.expect(cuerpo.score).to.be.within(0, 100);",
+                  "    pm.expect(cuerpo.motor).to.eql('http');",
+                  "    cuerpo.requisitos.forEach(r => pm.expect(r.motivo).to.be.a('string').and.not.empty);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_matching}}/matching/evaluar",
+              "host": [
+                "{{url_matching}}"
+              ],
+              "path": [
+                "matching",
+                "evaluar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"postulacion_id\": 1,\n  \"vacante\": {\n    \"titulo\": \"Desarrollador Backend\",\n    \"descripcion\": \"Buscamos una persona para diseñar y mantener servicios backend en Java.\"\n  },\n  \"requisitos\": [\n    {\n      \"id\": 1,\n      \"competencia\": \"Java\",\n      \"sinonimos\": [],\n      \"tipo\": \"obligatorio\",\n      \"peso\": 5,\n      \"anios_minimos\": 3,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 2,\n      \"competencia\": \"Spring Boot\",\n      \"sinonimos\": [\n        \"Spring\",\n        \"Spring Framework\"\n      ],\n      \"tipo\": \"obligatorio\",\n      \"peso\": 4,\n      \"anios_minimos\": 2,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 3,\n      \"competencia\": \"PostgreSQL\",\n      \"sinonimos\": [\n        \"Postgres\",\n        \"psql\"\n      ],\n      \"tipo\": \"obligatorio\",\n      \"peso\": 4,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 4,\n      \"competencia\": \"Docker\",\n      \"sinonimos\": [\n        \"contenedores\"\n      ],\n      \"tipo\": \"deseable\",\n      \"peso\": 3,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 5,\n      \"competencia\": \"Kubernetes\",\n      \"sinonimos\": [\n        \"k8s\"\n      ],\n      \"tipo\": \"deseable\",\n      \"peso\": 2,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 6,\n      \"competencia\": \"Certificación AWS\",\n      \"sinonimos\": [\n        \"AWS Certified\",\n        \"AWS Solutions Architect\",\n        \"certificación de AWS\"\n      ],\n      \"tipo\": \"deseable\",\n      \"peso\": 2,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    }\n  ],\n  \"cv\": {\n    \"id\": 1,\n    \"texto\": \"Elena Ruiz\\nDesarrolladora Backend · Lima · elena.ruiz@correo.com\\n\\nPerfil\\nDesarrolladora backend con 5 años de experiencia con Java en proyectos backend de producción. Me enfoco en servicios confiables, pruebas automatizadas y buen diseño de datos.\\n\\nExperiencia\\nSenior Backend Developer — Fintech Andina (2022 – actualidad)\\nDesarrollé APIs REST con Spring Boot en mi último puesto, para una plataforma de pagos de alto tráfico.\\nDiseñé esquemas y consultas optimizadas en PostgreSQL, reduciendo a la mitad el tiempo de los reportes.\\nContenedoricé servicios con Docker y Docker Compose para los entornos de desarrollo y pruebas.\\n\\nBackend Developer — Retail Digital (2020 – 2022)\\nMicroservicios con Java 17 y Spring Boot, pruebas con JUnit y revisión de código en Git.\\n\\nFormación\\nIngeniería de Sistemas — Universidad Nacional Mayor de San Marcos.\\n\\nHabilidades\\nJava, Spring Boot, PostgreSQL, Docker, Git, Scrum.\\n\\nIntereses\\nKubernetes (interés en aprender) y arquitectura en la nube.\\n\\nIdiomas\\nEspañol nativo, inglés intermedio.\\n\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sin clave → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Explica el motivo', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_matching}}/matching/evaluar",
+              "host": [
+                "{{url_matching}}"
+              ],
+              "path": [
+                "matching",
+                "evaluar"
+              ]
+            },
+            "description": "Sin la cabecera X-Api-Key el servicio no procesa nada.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"postulacion_id\": 1,\n  \"vacante\": {\n    \"titulo\": \"Desarrollador Backend\",\n    \"descripcion\": \"Buscamos una persona para diseñar y mantener servicios backend en Java.\"\n  },\n  \"requisitos\": [\n    {\n      \"id\": 1,\n      \"competencia\": \"Java\",\n      \"sinonimos\": [],\n      \"tipo\": \"obligatorio\",\n      \"peso\": 5,\n      \"anios_minimos\": 3,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 2,\n      \"competencia\": \"Spring Boot\",\n      \"sinonimos\": [\n        \"Spring\",\n        \"Spring Framework\"\n      ],\n      \"tipo\": \"obligatorio\",\n      \"peso\": 4,\n      \"anios_minimos\": 2,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 3,\n      \"competencia\": \"PostgreSQL\",\n      \"sinonimos\": [\n        \"Postgres\",\n        \"psql\"\n      ],\n      \"tipo\": \"obligatorio\",\n      \"peso\": 4,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 4,\n      \"competencia\": \"Docker\",\n      \"sinonimos\": [\n        \"contenedores\"\n      ],\n      \"tipo\": \"deseable\",\n      \"peso\": 3,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 5,\n      \"competencia\": \"Kubernetes\",\n      \"sinonimos\": [\n        \"k8s\"\n      ],\n      \"tipo\": \"deseable\",\n      \"peso\": 2,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 6,\n      \"competencia\": \"Certificación AWS\",\n      \"sinonimos\": [\n        \"AWS Certified\",\n        \"AWS Solutions Architect\",\n        \"certificación de AWS\"\n      ],\n      \"tipo\": \"deseable\",\n      \"peso\": 2,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    }\n  ],\n  \"cv\": {\n    \"id\": 1,\n    \"texto\": \"Elena Ruiz\\nDesarrolladora Backend · Lima · elena.ruiz@correo.com\\n\\nPerfil\\nDesarrolladora backend con 5 años de experiencia con Java en proyectos backend de producción. Me enfoco en servicios confiables, pruebas automatizadas y buen diseño de datos.\\n\\nExperiencia\\nSenior Backend Developer — Fintech Andina (2022 – actualidad)\\nDesarrollé APIs REST con Spring Boot en mi último puesto, para una plataforma de pagos de alto tráfico.\\nDiseñé esquemas y consultas optimizadas en PostgreSQL, reduciendo a la mitad el tiempo de los reportes.\\nContenedoricé servicios con Docker y Docker Compose para los entornos de desarrollo y pruebas.\\n\\nBackend Developer — Retail Digital (2020 – 2022)\\nMicroservicios con Java 17 y Spring Boot, pruebas con JUnit y revisión de código en Git.\\n\\nFormación\\nIngeniería de Sistemas — Universidad Nacional Mayor de San Marcos.\\n\\nHabilidades\\nJava, Spring Boot, PostgreSQL, Docker, Git, Scrum.\\n\\nIntereses\\nKubernetes (interés en aprender) y arquitectura en la nube.\\n\\nIdiomas\\nEspañol nativo, inglés intermedio.\\n\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Cuerpo fuera de contrato → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Señala el campo', () => pm.expect(JSON.stringify(pm.response.json().detail)).to.include('postulacion_id'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_matching}}/matching/evaluar",
+              "host": [
+                "{{url_matching}}"
+              ],
+              "path": [
+                "matching",
+                "evaluar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"vacante\": {\n    \"titulo\": \"Desarrollador Backend\",\n    \"descripcion\": \"Buscamos una persona para diseñar y mantener servicios backend en Java.\"\n  },\n  \"requisitos\": [\n    {\n      \"id\": 1,\n      \"competencia\": \"Java\",\n      \"sinonimos\": [],\n      \"tipo\": \"obligatorio\",\n      \"peso\": 5,\n      \"anios_minimos\": 3,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 2,\n      \"competencia\": \"Spring Boot\",\n      \"sinonimos\": [\n        \"Spring\",\n        \"Spring Framework\"\n      ],\n      \"tipo\": \"obligatorio\",\n      \"peso\": 4,\n      \"anios_minimos\": 2,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 3,\n      \"competencia\": \"PostgreSQL\",\n      \"sinonimos\": [\n        \"Postgres\",\n        \"psql\"\n      ],\n      \"tipo\": \"obligatorio\",\n      \"peso\": 4,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 4,\n      \"competencia\": \"Docker\",\n      \"sinonimos\": [\n        \"contenedores\"\n      ],\n      \"tipo\": \"deseable\",\n      \"peso\": 3,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 5,\n      \"competencia\": \"Kubernetes\",\n      \"sinonimos\": [\n        \"k8s\"\n      ],\n      \"tipo\": \"deseable\",\n      \"peso\": 2,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    },\n    {\n      \"id\": 6,\n      \"competencia\": \"Certificación AWS\",\n      \"sinonimos\": [\n        \"AWS Certified\",\n        \"AWS Solutions Architect\",\n        \"certificación de AWS\"\n      ],\n      \"tipo\": \"deseable\",\n      \"peso\": 2,\n      \"anios_minimos\": null,\n      \"descripcion\": null\n    }\n  ],\n  \"cv\": {\n    \"id\": 1,\n    \"texto\": \"Elena Ruiz\\nDesarrolladora Backend · Lima · elena.ruiz@correo.com\\n\\nPerfil\\nDesarrolladora backend con 5 años de experiencia con Java en proyectos backend de producción. Me enfoco en servicios confiables, pruebas automatizadas y buen diseño de datos.\\n\\nExperiencia\\nSenior Backend Developer — Fintech Andina (2022 – actualidad)\\nDesarrollé APIs REST con Spring Boot en mi último puesto, para una plataforma de pagos de alto tráfico.\\nDiseñé esquemas y consultas optimizadas en PostgreSQL, reduciendo a la mitad el tiempo de los reportes.\\nContenedoricé servicios con Docker y Docker Compose para los entornos de desarrollo y pruebas.\\n\\nBackend Developer — Retail Digital (2020 – 2022)\\nMicroservicios con Java 17 y Spring Boot, pruebas con JUnit y revisión de código en Git.\\n\\nFormación\\nIngeniería de Sistemas — Universidad Nacional Mayor de San Marcos.\\n\\nHabilidades\\nJava, Spring Boot, PostgreSQL, Docker, Git, Scrum.\\n\\nIntereses\\nKubernetes (interés en aprender) y arquitectura en la nube.\\n\\nIdiomas\\nEspañol nativo, inglés intermedio.\\n\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Aplicación · API pública /api/v1",
+      "description": "Pública y de solo lectura (sin clave). Límite: 60 peticiones por minuto y por IP.",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "Salud",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('La base de datos responde', () => {",
+                  "    const cuerpo = pm.response.json();",
+                  "    pm.expect(cuerpo.estado).to.eql('ok');",
+                  "    pm.expect(cuerpo.base_de_datos).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_aplicacion}}/salud",
+              "host": [
+                "{{url_aplicacion}}"
+              ],
+              "path": [
+                "salud"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Vacantes abiertas (2 por página)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test('Página de 2 con metadatos', () => {",
+                  "    pm.expect(cuerpo.data).to.be.an('array').that.is.not.empty;",
+                  "    pm.expect(cuerpo.data.length).to.be.at.most(2);",
+                  "    pm.expect(cuerpo.meta.per_page).to.eql(2);",
+                  "});",
+                  "pm.test('Solo campos públicos', () => {",
+                  "    pm.expect(cuerpo.data[0]).to.have.all.keys('id', 'titulo', 'modalidad', 'ubicacion', 'jornada',",
+                  "        'sueldo', 'publicada_en', 'empresa', 'requisitos', 'url');",
+                  "});",
+                  "pm.collectionVariables.set('vacante_id', cuerpo.data[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_aplicacion}}/vacantes?por_pagina=2",
+              "host": [
+                "{{url_aplicacion}}"
+              ],
+              "path": [
+                "vacantes"
+              ],
+              "query": [
+                {
+                  "key": "por_pagina",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalle de una vacante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Es la vacante pedida, con su descripción', () => {",
+                  "    const vacante = pm.response.json().data;",
+                  "    pm.expect(vacante.id).to.eql(Number(pm.collectionVariables.get('vacante_id')));",
+                  "    pm.expect(vacante).to.have.property('descripcion');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_aplicacion}}/vacantes/{{vacante_id}}",
+              "host": [
+                "{{url_aplicacion}}"
+              ],
+              "path": [
+                "vacantes",
+                "{{vacante_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Vacante inexistente → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Mensaje en español', () => pm.expect(pm.response.json().mensaje).to.eql('Vacante no encontrada.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_aplicacion}}/vacantes/999999999",
+              "host": [
+                "{{url_aplicacion}}"
+              ],
+              "path": [
+                "vacantes",
+                "999999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Modalidad inválida → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Señala el parámetro', () => pm.expect(pm.response.json().errors).to.have.property('modalidad'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_aplicacion}}/vacantes?modalidad=volando",
+              "host": [
+                "{{url_aplicacion}}"
+              ],
+              "path": [
+                "vacantes"
+              ],
+              "query": [
+                {
+                  "key": "modalidad",
+                  "value": "volando"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Escribir no está permitido → 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 405', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{url_aplicacion}}/vacantes",
+              "host": [
+                "{{url_aplicacion}}"
+              ],
+              "path": [
+                "vacantes"
+              ]
+            },
+            "description": "La API es de solo lectura."
+          }
+        },
+        {
+          "name": "Límite de peticiones → 429",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Repite esta petición hasta superar el límite (60 por minuto y por IP).",
+                  "const intentos = Number(pm.collectionVariables.get('intentos_limite') || 0) + 1;",
+                  "pm.collectionVariables.set('intentos_limite', intentos);",
+                  "if (pm.response.code === 429) {",
+                  "    pm.test('Responde 429 al superar 60 por minuto, con Retry-After', () => {",
+                  "        pm.expect(pm.response.headers.has('Retry-After')).to.be.true;",
+                  "        pm.expect(intentos).to.be.at.most(61);",
+                  "    });",
+                  "    pm.collectionVariables.unset('intentos_limite');",
+                  "} else if (intentos < 70) {",
+                  "    postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "    pm.test('Responde 429 al superar 60 por minuto, con Retry-After', () => {",
+                  "        pm.expect.fail('No respondió 429 tras 70 peticiones');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_aplicacion}}/salud",
+              "host": [
+                "{{url_aplicacion}}"
+              ],
+              "path": [
+                "salud"
+              ]
+            },
+            "description": "Hace hasta 70 peticiones seguidas: va al final porque agota el límite de esta IP durante un minuto. Si se repite la colección antes, las peticiones de esta carpeta responderán 429."
+          }
+        }
+      ]
+    }
+  ]
+}

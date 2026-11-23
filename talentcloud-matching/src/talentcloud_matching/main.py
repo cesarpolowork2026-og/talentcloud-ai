@@ -43,6 +43,12 @@ def crear_app(settings: Settings | None = None, fuente: FuenteDeEvidencia | None
     app = FastAPI(
         title="TalentCloud · microservicio de matching",
         summary="Califica cada requisito de una vacante frente a un CV, con evidencia y motivo. Sugiere; no decide.",
+        description=(
+            "Microservicio MS3 de TalentCloud AI. Sin estado ni base de datos: Laravel envía el CV y los requisitos y "
+            "guarda el resultado. Para leer el CV llama al microservicio de análisis (MS2); si no responde, devuelve "
+            "503 y Laravel usa el análisis básico. Las rutas protegidas exigen la cabecera `X-Api-Key`. Cada respuesta "
+            "devuelve `X-Request-Id` (el recibido, o uno nuevo), que también se envía a MS2. Contrato versión 1."
+        ),
         version=__version__,
         lifespan=ciclo_de_vida,
         docs_url=None if settings.es_produccion else "/docs",

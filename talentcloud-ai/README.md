@@ -112,3 +112,7 @@ tests/datos/       CV de demostración y copia del catálogo de competencias de 
 - La documentación interactiva (`/docs`) se desactiva con `TALENTCLOUD_AI_ENTORNO=production`.
 - En producción el servicio no arranca sin `TALENTCLOUD_AI_API_KEY`: sin clave aceptaría peticiones de
   cualquiera que lo alcance (fuera de producción, sin clave no la exige).
+
+## Especificación OpenAPI
+
+`uv run python scripts/exportar_openapi.py` escribe `docs/api/analisis.openapi.json` (raíz del repositorio) y su copia en `talentcloud/public/api/`, que se muestra en `/api/docs`, con ejemplos reales del contrato. `tests/test_openapi.py` falla si alguno de los dos archivos no está al día o si una ruta no documenta su `summary`, su `description`, el 401 o un ejemplo. Contrato escrito y manejo de errores: `talentcloud/docs/API.md`.

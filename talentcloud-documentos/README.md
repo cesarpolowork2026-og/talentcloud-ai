@@ -95,3 +95,7 @@ src/talentcloud_documentos/
   peticion.py        identificador de petición en los registros
 tests/               documentos de prueba generados en memoria (conftest.py): no hay binarios en el repositorio
 ```
+
+## Especificación OpenAPI
+
+`uv run python scripts/exportar_openapi.py` escribe `docs/api/documentos.openapi.json` (raíz del repositorio) y su copia en `talentcloud/public/api/`, que se muestra en `/api/docs`, con ejemplos reales del contrato. `tests/test_openapi.py` falla si alguno de los dos archivos no está al día o si una ruta no documenta su `summary`, su `description`, el 401 o un ejemplo. Contrato escrito y manejo de errores: `talentcloud/docs/API.md`.
