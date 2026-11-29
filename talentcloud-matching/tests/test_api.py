@@ -139,6 +139,23 @@ def test_reenvia_el_identificador_de_peticion_al_servicio_de_analisis(
     assert linea.peticion == "traza-de-prueba"  # type: ignore[attr-defined]
 
 
+def test_el_registro_no_contiene_datos_del_cv_ni_de_la_vacante(
+    cliente: TestClient, ejemplo: Callable[[str], dict[str, object]], caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    entrada = ejemplo("match_input")
+
+    respuesta = cliente.post("/matching/evaluar", json=entrada)
+
+    assert respuesta.status_code == 200
+    assert any("/matching/evaluar" in r.getMessage() for r in caplog.records)
+    registro = "\n".join(r.getMessage() for r in caplog.records)
+    for privado in ("Elena", "Ruiz", "elena.ruiz@correo.com", "Desarrolladora backend con 5"):
+        assert privado in entrada["cv"]["texto"]  # type: ignore[index]
+        assert privado not in registro, privado
+    assert "Buscamos una persona" not in registro
+
+
 # — Configuración —
 
 

@@ -12,8 +12,8 @@ class Settings(BaseSettings):
 
     entorno: Literal["local", "testing", "production"] = "local"
 
-    # Clave compartida con Laravel (cabecera X-Api-Key). Sin clave, el servicio no la exige:
-    # en GCP el acceso lo restringe además Cloud Run (solo invocación autenticada).
+    # Clave compartida con Laravel y con matching (cabecera X-Api-Key). Sin clave, el servicio no la
+    # exige; en producción no arranca sin ella.
     api_key: SecretStr | None = None
 
     # "sentence-transformers" requiere el extra "ml". "determinista" no usa modelo: para tests y para

@@ -58,6 +58,7 @@ ssh talentcloud@<IP>
 git clone https://github.com/cesarpolowork2026-og/talentcloud-ai.git talentcloud
 cd talentcloud/deploy
 cp .env.example .env
+chmod 600 .env        # solo el usuario talentcloud puede leer las claves
 ```
 
 En `.env`, completar como mínimo:
@@ -69,6 +70,8 @@ En `.env`, completar como mínimo:
 | `DB_PASSWORD` | `openssl rand -base64 24` |
 | `IA_API_KEY`, `IA_MATCHING_API_KEY`, `DOCUMENTOS_API_KEY` | Tres claves distintas, cada una con `openssl rand -hex 32`. Compose se niega a arrancar si falta alguna. |
 | `MAIL_*` | Un SMTP real (por ejemplo Gmail con una contraseña de aplicación). `MAIL_FROM_ADDRESS` **no puede quedar vacío**: sin remitente, cada aviso por correo falla en la cola. |
+
+Qué es cada secreto, quién lo usa y cómo se cambia: [`docs/seguridad/secretos.md`](../docs/seguridad/secretos.md).
 
 ## 3. Obtener las imágenes
 

@@ -53,6 +53,8 @@ El trabajo se organizó con una adaptación de Scrum; el reparto de tareas y el 
 | `talentcloud-ai/` | Microservicio de análisis (Python 3.11, FastAPI): lee el CV y genera embeddings con el modelo de IA |
 | `talentcloud-matching/` | Microservicio de matching (Python 3.11, FastAPI): califica cada requisito con evidencia y motivo |
 | `docs/api/` | Especificaciones OpenAPI de las cuatro API y colección de Postman |
+| `docs/seguridad/` | Secretos, permisos y comprobaciones de seguridad |
+| `pruebas/` | Comprobaciones sobre la pila completa en Docker |
 | `deploy/` | Despliegue en un servidor con Docker Compose y copias de seguridad |
 | `.github/workflows/` | Pruebas automáticas y construcción de imágenes |
 
@@ -145,7 +147,7 @@ La documentación interactiva de las cuatro API (la pública y los tres microser
 
 ## Despliegue
 
-Pila para un servidor con Docker (aplicación, cola, planificador, base de datos y HTTPS automático) en [`deploy/`](deploy/). La guía paso a paso, incluidas las copias de seguridad, está en [`deploy/README.md`](deploy/README.md). Las imágenes se publican también en Artifact Registry de Google Cloud, con Workload Identity Federation en lugar de claves: [`deploy/ARTIFACT_REGISTRY.md`](deploy/ARTIFACT_REGISTRY.md). El microservicio de documentos corre además en Cloud Run (escala a cero): [`deploy/CLOUD_RUN.md`](deploy/CLOUD_RUN.md). El laboratorio de Kubernetes (GKE Autopilot, manifiestos en `deploy/k8s/`) está en [`deploy/KUBERNETES.md`](deploy/KUBERNETES.md).
+Pila para un servidor con Docker (aplicación, cola, planificador, base de datos y HTTPS automático) en [`deploy/`](deploy/). La guía paso a paso, incluidas las copias de seguridad, está en [`deploy/README.md`](deploy/README.md). Las imágenes se publican también en Artifact Registry de Google Cloud, con Workload Identity Federation en lugar de claves: [`deploy/ARTIFACT_REGISTRY.md`](deploy/ARTIFACT_REGISTRY.md). El microservicio de documentos corre además en Cloud Run (escala a cero): [`deploy/CLOUD_RUN.md`](deploy/CLOUD_RUN.md). El laboratorio de Kubernetes (GKE Autopilot, manifiestos en `deploy/k8s/`) está en [`deploy/KUBERNETES.md`](deploy/KUBERNETES.md). Secretos, permisos mínimos y comprobaciones de seguridad: [`docs/seguridad/secretos.md`](docs/seguridad/secretos.md) (se verifican con `bash pruebas/seguridad/verificar.sh`).
 
 ## Pruebas y calidad
 

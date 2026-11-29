@@ -1,0 +1,7 @@
+# Falsos positivos revisados a mano (29-11-2026). talentcloud/x.html fue una página guardada por accidente
+# (retirada en e33f5b7): las coincidencias son wire:key="notificacion-<uuid>" de Livewire, no claves.
+bdcdf30637f650b5b90c96d6b10c8fdfd24c3d8f:talentcloud/x.html:generic-api-key:72
+bdcdf30637f650b5b90c96d6b10c8fdfd24c3d8f:talentcloud/x.html:generic-api-key:81
+bdcdf30637f650b5b90c96d6b10c8fdfd24c3d8f:talentcloud/x.html:generic-api-key:90
+bdcdf30637f650b5b90c96d6b10c8fdfd24c3d8f:talentcloud/x.html:generic-api-key:99
+bdcdf30637f650b5b90c96d6b10c8fdfd24c3d8f:talentcloud/x.html:generic-api-key:108
