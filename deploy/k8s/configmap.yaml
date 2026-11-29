@@ -1,0 +1,12 @@
+# Configuración no secreta del microservicio de documentos (prefijo DOCUMENTOS_, ver talentcloud-documentos/README.md).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: documentos-config
+  namespace: talentcloud-lab
+  labels:
+    app.kubernetes.io/name: documentos
+data:
+  DOCUMENTOS_ENTORNO: production   # sin clave no arranca; /docs y /openapi.json apagados
+  DOCUMENTOS_MAX_KB: "5120"        # el mismo tope que la subida de CV en Laravel
+  DOCUMENTOS_LOG_LEVEL: INFO

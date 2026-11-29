@@ -1,0 +1,17 @@
+# Dirección pública del laboratorio: el balanceador de Google reparte entre las réplicas listas.
+# El acceso lo controla la clave X-Api-Key (igual que en Cloud Run).
+apiVersion: v1
+kind: Service
+metadata:
+  name: documentos
+  namespace: talentcloud-lab
+  labels:
+    app.kubernetes.io/name: documentos
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: documentos
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

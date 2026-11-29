@@ -1,0 +1,8 @@
+# Laboratorio de Kubernetes de la Unidad II (ver deploy/KUBERNETES.md): todo vive en este espacio
+# y se borra con el clúster al terminar.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: talentcloud-lab
+  labels:
+    app.kubernetes.io/part-of: talentcloud
