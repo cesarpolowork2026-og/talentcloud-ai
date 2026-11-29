@@ -94,6 +94,8 @@ La imagen `analisis` descarga PyTorch y el modelo (unos 3 GB): en un servidor pe
 
 El mismo flujo publica las cinco imágenes también en Artifact Registry de Google Cloud (para Cloud Run y Kubernetes), sin claves guardadas: ver [`ARTIFACT_REGISTRY.md`](ARTIFACT_REGISTRY.md).
 
+El microservicio de documentos puede usarse desde Cloud Run en lugar del contenedor local (cambiando `DOCUMENTOS_URL`): ver [`CLOUD_RUN.md`](CLOUD_RUN.md).
+
 ## 4. Arrancar
 
 ```bash
