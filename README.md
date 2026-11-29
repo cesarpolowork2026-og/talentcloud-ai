@@ -145,7 +145,7 @@ La documentación interactiva de las cuatro API (la pública y los tres microser
 
 ## Despliegue
 
-Pila para un servidor con Docker (aplicación, cola, planificador, base de datos y HTTPS automático) en [`deploy/`](deploy/). La guía paso a paso, incluidas las copias de seguridad, está en [`deploy/README.md`](deploy/README.md).
+Pila para un servidor con Docker (aplicación, cola, planificador, base de datos y HTTPS automático) en [`deploy/`](deploy/). La guía paso a paso, incluidas las copias de seguridad, está en [`deploy/README.md`](deploy/README.md). Las imágenes se publican también en Artifact Registry de Google Cloud, con Workload Identity Federation en lugar de claves: [`deploy/ARTIFACT_REGISTRY.md`](deploy/ARTIFACT_REGISTRY.md).
 
 ## Pruebas y calidad
 

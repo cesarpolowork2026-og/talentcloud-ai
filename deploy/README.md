@@ -92,6 +92,8 @@ La imagen `analisis` descarga PyTorch y el modelo (unos 3 GB): en un servidor pe
    docker compose -f docker-compose.prod.yml pull
    ```
 
+El mismo flujo publica las cinco imágenes también en Artifact Registry de Google Cloud (para Cloud Run y Kubernetes), sin claves guardadas: ver [`ARTIFACT_REGISTRY.md`](ARTIFACT_REGISTRY.md).
+
 ## 4. Arrancar
 
 ```bash
