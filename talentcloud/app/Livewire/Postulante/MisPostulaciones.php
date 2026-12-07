@@ -199,6 +199,22 @@ class MisPostulaciones extends Component
     }
 
     /**
+     * Retroalimentación de un proceso que no siguió: lo que su CV cumplió y qué reforzar, según el análisis guardado
+     * (solo competencias de la vacante: nunca notas, evaluaciones ni comparaciones con otras personas).
+     *
+     * @return array{cumpliste: list<string>, reforzar: list<string>}
+     */
+    public static function retroalimentacion(Postulacion $postulacion): array
+    {
+        $requisitos = collect((array) ($postulacion->match_detalle['requisitos'] ?? []))->filter(fn ($r) => is_array($r));
+
+        return [
+            'cumpliste' => $requisitos->where('nivel', NivelCoincidencia::Coincide->value)->pluck('competencia')->map(fn ($c) => (string) $c)->values()->all(),
+            'reforzar' => $requisitos->whereIn('nivel', [NivelCoincidencia::NoEncontrado->value, NivelCoincidencia::Revisar->value])->pluck('competencia')->map(fn ($c) => (string) $c)->values()->all(),
+        ];
+    }
+
+    /**
      * "La IA identificó 2 de 3 competencias requeridas en tu CV." (null sin matching).
      *
      * @return array{0: int, 1: int}|null

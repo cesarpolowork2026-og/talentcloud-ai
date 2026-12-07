@@ -5,6 +5,7 @@ namespace App\Services\Postulaciones;
 use App\Enums\EstadoEntrevista;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
+use App\Enums\MotivoDescarte;
 use App\Events\PostulacionCambioDeEtapa;
 use App\Models\Entrevista;
 use App\Models\Postulacion;
@@ -78,6 +79,10 @@ class MoverPostulacion
                 $postulacion->etapa = $destino;
                 $postulacion->etapa_cambiada_at = now();
             }
+            // El motivo del descarte solo vale mientras siga descartada.
+            if ($destino !== EtapaPostulacion::Descartado) {
+                $postulacion->motivo_descarte = null;
+            }
             $postulacion->orden = $posicion;
             $postulacion->save();
         });
@@ -90,8 +95,11 @@ class MoverPostulacion
     }
 
     /** "Descartar" del prototipo: al final de la columna Descartado; perfil y CV se conservan. */
-    public function descartar(Postulacion $postulacion, ?User $actor): Postulacion
+    public function descartar(Postulacion $postulacion, ?User $actor, ?MotivoDescarte $motivo = null): Postulacion
     {
+        // Opcional: el postulante lo ve como retroalimentación (se guarda junto con el cambio de etapa).
+        $postulacion->motivo_descarte = $motivo;
+
         $alFinal = Postulacion::query()
             ->where('vacante_id', $postulacion->vacante_id)
             ->where('etapa', EtapaPostulacion::Descartado)

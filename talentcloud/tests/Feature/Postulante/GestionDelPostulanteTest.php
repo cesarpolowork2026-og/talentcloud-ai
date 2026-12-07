@@ -5,10 +5,15 @@ use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
 use App\Enums\Jornada;
 use App\Enums\Modalidad;
+use App\Enums\MotivoDescarte;
+use App\Enums\MotorMatching;
+use App\Enums\NivelCoincidencia;
 use App\Enums\TipoRequisito;
 use App\Jobs\CalcularEncajes;
 use App\Livewire\Postulante\MisPostulaciones;
 use App\Livewire\Postulante\Vacantes;
+use App\Matching\MatchResult;
+use App\Matching\RequisitoMatch;
 use App\Models\Candidato;
 use App\Models\Competencia;
 use App\Models\Cv;
@@ -160,6 +165,34 @@ it('sin postulaciones igual le sugiere vacantes (la pantalla nunca queda vacía)
         ->assertSee('Todavía no tienes postulaciones')
         ->assertSee('Vacantes para ti')
         ->assertDontSee('Entrevistas próximas');
+});
+
+// — Retroalimentación al no ser seleccionado —
+
+it('si no siguió, ve el motivo, lo que su CV mostró y qué reforzar (nunca las notas internas)', function () {
+    $descartada = postulacionDeRenzo($this, $this->backend, EtapaPostulacion::Descartado);
+    $requisitos = app(TenantContext::class)->ejecutarGlobal(fn () => $this->backend->requisitos()->orderBy('orden')->get());
+    $detalle = (new MatchResult(50, [
+        new RequisitoMatch($requisitos[0]->id, 'Java', 90, NivelCoincidencia::Coincide, 'Java 5 años', 'ok'),
+        new RequisitoMatch($requisitos[1]->id, 'Docker', 0, NivelCoincidencia::NoEncontrado, null, 'no'),
+    ], MotorMatching::Fake))->aArreglo();
+    app(TenantContext::class)->ejecutarGlobal(fn () => Postulacion::whereKey($descartada->id)->update([
+        'match_detalle' => json_encode($detalle), 'motivo_descarte' => MotivoDescarte::Experiencia->value,
+    ]));
+
+    Livewire::test(MisPostulaciones::class)
+        ->call('verDetalle', $descartada->id)
+        ->assertSee('Para tus próximas postulaciones')
+        ->assertSee(MotivoDescarte::Experiencia->paraElPostulante())
+        ->assertSee('Tu CV mostró: Java.')
+        ->assertSee('Si tienes experiencia en Docker')
+        ->assertDontSee(MotivoDescarte::Experiencia->etiqueta());
+});
+
+it('una postulación en curso no muestra retroalimentación', function () {
+    $enCurso = postulacionDeRenzo($this, $this->backend, EtapaPostulacion::EnRevision);
+
+    Livewire::test(MisPostulaciones::class)->call('verDetalle', $enCurso->id)->assertDontSee('Para tus próximas postulaciones');
 });
 
 // — Vacantes según el CV —

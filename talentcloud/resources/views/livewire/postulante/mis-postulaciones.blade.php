@@ -144,6 +144,24 @@ Estado: {{ EstadoDeMiPostulacion::de($seleccionada)->etiqueta() }} — {{ Estado
 Postulación enviada el {{ Formato::fechaCorta($seleccionada->created_at) }}.@if ($competencias)
 
 La IA identificó en tu CV {{ $competencias[0] }} de {{ $competencias[1] }} {{ $competencias[1] === 1 ? 'competencia' : 'competencias' }} que pide la vacante.@endif</p>
+            {{-- No seleccionado: en lugar de un «no» sin más, el motivo (si la empresa lo dio) y qué reforzar. --}}
+            @if (EstadoDeMiPostulacion::de($seleccionada) === EstadoDeMiPostulacion::NoSeleccionado)
+                @php($retro = MisPostulaciones::retroalimentacion($seleccionada))
+                <section class="ia-bloque mt-4" aria-labelledby="retro-titulo">
+                    <h3 id="retro-titulo" class="ia-bloque-titulo m-0 text-15">Para tus próximas postulaciones</h3>
+                    @if ($seleccionada->motivo_descarte)
+                        <p class="m-0 text-14 text-neutral-800"><strong class="font-semibold">Motivo:</strong> {{ $seleccionada->motivo_descarte->paraElPostulante() }}</p>
+                    @endif
+                    @if ($retro['cumpliste'] !== [])
+                        <p class="m-0 text-14 text-neutral-800"><span aria-hidden="true" class="font-semibold text-exito-700">✓</span> Tu CV mostró: {{ implode(', ', $retro['cumpliste']) }}.</p>
+                    @endif
+                    @if ($retro['reforzar'] !== [])
+                        <p class="m-0 text-14 text-neutral-800"><span aria-hidden="true" class="font-semibold text-ia-700">→</span> Si tienes experiencia en {{ implode(', ', $retro['reforzar']) }}, destácala en tu CV: lo pedían y la IA no lo encontró claro.</p>
+                    @endif
+                    <div><x-ui.button size="sm" variant="ia" :href="route('postulante.vacantes').'?ordenar=compatibles'" wire:navigate>Ver vacantes donde encajo</x-ui.button></div>
+                </section>
+            @endif
+
             @php($susEntrevistas = $entrevistasPorPostulacion->get($seleccionada->id, collect()))
             @if ($susEntrevistas->isNotEmpty())
                 <h3 class="mb-0 mt-4 text-15">Entrevistas</h3>

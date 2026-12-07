@@ -55,7 +55,7 @@ class AvisoEstadoDePostulacion extends Notification implements ShouldQueue
             ],
             EstadoDeMiPostulacion::NoSeleccionado => [
                 "Novedades sobre tu postulación a {$vacante}",
-                "{$empresa} decidió continuar con otros perfiles para {$vacante}. Gracias por tu interés y mucho éxito.",
+                "{$empresa} decidió continuar con otros perfiles para {$vacante}. En «Mis postulaciones» te dejamos qué mostró tu CV y qué reforzar para tus próximas postulaciones. Gracias por tu interés y mucho éxito.",
             ],
             EstadoDeMiPostulacion::Cerrada => [
                 "El proceso de {$vacante} se cerró",

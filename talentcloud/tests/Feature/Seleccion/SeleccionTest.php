@@ -3,6 +3,7 @@
 use App\Enums\EstadoEntrevista;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
+use App\Enums\MotivoDescarte;
 use App\Enums\MotorMatching;
 use App\Enums\NivelCoincidencia;
 use App\Enums\TipoRequisito;
@@ -137,6 +138,27 @@ it('descarta con la confirmación del prototipo, al final de Descartado', functi
 
     expect(columna($this->backend, EtapaPostulacion::Descartado))->toBe(['Pablo Vega:0', 'Elena Ruiz:1'])
         ->and(Candidato::where('nombre', 'Elena Ruiz')->exists())->toBeTrue();
+});
+
+it('al descartar se puede dar un motivo para el candidato, que se borra si vuelve al proceso', function () {
+    Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->call('confirmarDescarte', $this->elena->id)
+        ->assertSee('Motivo para el candidato (opcional)')
+        ->set('motivoDescarte', MotivoDescarte::Experiencia->value)
+        ->call('descartar');
+
+    expect($this->elena->fresh()->motivo_descarte)->toBe(MotivoDescarte::Experiencia);
+
+    // Un valor que no es del enum se ignora (la propiedad la controla el cliente).
+    Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->call('confirmarDescarte', $this->marco->id)
+        ->set('motivoDescarte', 'cualquier-cosa')
+        ->call('descartar');
+    expect($this->marco->fresh()->etapa)->toBe(EtapaPostulacion::Descartado)
+        ->and($this->marco->fresh()->motivo_descarte)->toBeNull();
+
+    app(MoverPostulacion::class)->ejecutar($this->elena->fresh(), EtapaPostulacion::EnRevision, 0, $this->marta);
+    expect($this->elena->fresh()->motivo_descarte)->toBeNull();
 });
 
 it('mueve desde el diálogo con "Mover a…" (alternativa al arrastre)', function () {

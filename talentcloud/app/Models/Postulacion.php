@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EstadoDeMiPostulacion;
 use App\Enums\EtapaPostulacion;
+use App\Enums\MotivoDescarte;
 use App\Enums\MotorMatching;
 use App\Enums\OrigenPostulacion;
 use App\Observers\PostulacionObserver;
@@ -27,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property int $candidato_id
  * @property int|null $cv_id
  * @property EtapaPostulacion $etapa
+ * @property MotivoDescarte|null $motivo_descarte
  * @property int $orden
  * @property string|null $match_score
  * @property array<string, mixed>|null $match_detalle
@@ -79,6 +81,7 @@ class Postulacion extends Model
     {
         return [
             'etapa' => EtapaPostulacion::class,
+            'motivo_descarte' => MotivoDescarte::class,
             'orden' => 'integer',
             'etapa_cambiada_at' => 'datetime',
             'origen' => OrigenPostulacion::class,

@@ -5,6 +5,7 @@ namespace App\Livewire\Seleccion;
 use App\Enums\EstadoEntrevista;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
+use App\Enums\MotivoDescarte;
 use App\Livewire\Concerns\PreguntaSiCancelarEntrevistas;
 use App\Livewire\Concerns\SeActualizaSola;
 use App\Matching\CumplimientoDeRequisitos;
@@ -84,6 +85,9 @@ class Central extends Component
     public bool $mostrarDetalle = false;
 
     public bool $mostrarDescarte = false;
+
+    /** Motivo opcional del descarte (valor de MotivoDescarte o vacío): el postulante lo verá. */
+    public string $motivoDescarte = '';
 
     #[Locked]
     public ?int $postulacionSeleccionada = null;
@@ -240,6 +244,7 @@ class Central extends Component
         $this->authorize('update', $postulacion);
 
         $this->postulacionSeleccionada = $postulacion->id;
+        $this->motivoDescarte = '';
         $this->mostrarDescarte = true;
     }
 
@@ -250,7 +255,7 @@ class Central extends Component
         $this->resetErrorBag('tablero');
 
         try {
-            $mover->descartar($postulacion, $this->usuario());
+            $mover->descartar($postulacion, $this->usuario(), MotivoDescarte::tryFrom($this->motivoDescarte));
         } catch (OperacionNoPermitida $e) {
             $this->addError('tablero', $e->getMessage());
         }

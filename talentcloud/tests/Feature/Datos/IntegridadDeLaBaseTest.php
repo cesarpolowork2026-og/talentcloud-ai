@@ -12,6 +12,7 @@ use App\Enums\FuenteCompetencia;
 use App\Enums\Jornada;
 use App\Enums\Modalidad;
 use App\Enums\ModalidadEntrevista;
+use App\Enums\MotivoDescarte;
 use App\Enums\MotorMatching;
 use App\Enums\OrigenPostulacion;
 use App\Enums\Periodicidad;
@@ -73,6 +74,7 @@ dataset('enums de la base', [
     'postulaciones.origen' => ['postulaciones', 'origen', OrigenPostulacion::class],
     'postulaciones.match_motor' => ['postulaciones', 'match_motor', MotorMatching::class],
     'encajes.motor' => ['encajes', 'motor', MotorMatching::class],
+    'postulaciones.motivo_descarte' => ['postulaciones', 'motivo_descarte', MotivoDescarte::class],
     'postulaciones.estado_avisado' => ['postulaciones', 'estado_avisado', EstadoDeMiPostulacion::class],
     'postulacion_etapas.etapa' => ['postulacion_etapas', 'etapa', EtapaPostulacion::class],
     'entrevistas.estado' => ['entrevistas', 'estado', EstadoEntrevista::class],

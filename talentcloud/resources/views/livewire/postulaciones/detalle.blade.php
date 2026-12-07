@@ -175,6 +175,12 @@
     @if ($editable)
         <x-ui.confirm wire:model="mostrarDescarte" :title="'Descartar a '.($candidato?->nombre ?? 'el candidato')" action-label="Descartar" action="descartar">
             El candidato saldrá del proceso de esta vacante (pasa a «Descartado»). No se elimina su perfil ni su CV. Si tiene entrevistas pendientes, primero hay que cancelarlas.
+        
+            <div class="field mt-4">
+                <label for="motivo-descarte">Motivo para el candidato (opcional)</label>
+                <x-ui.select id="motivo-descarte" wire:model="motivoDescarte" :options="\App\Enums\MotivoDescarte::opciones()" placeholder="Sin motivo" />
+                <p class="m-0 mt-1 text-13 text-neutral-700">Lo verá en «Mis postulaciones», junto con lo que su CV cumplió y qué reforzar. Nunca ve tus notas.</p>
+            </div>
         </x-ui.confirm>
 
         <x-postulaciones.retroceso-con-entrevistas :retroceso="$retroceso" />

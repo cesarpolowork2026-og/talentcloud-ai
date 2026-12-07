@@ -4,6 +4,7 @@ namespace App\Livewire\Postulaciones;
 
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
+use App\Enums\MotivoDescarte;
 use App\Livewire\Concerns\PreguntaSiCancelarEntrevistas;
 use App\Livewire\Concerns\SeActualizaSola;
 use App\Models\Cv;
@@ -38,6 +39,9 @@ class Detalle extends Component
     public string $etapaDestino = '';
 
     public bool $mostrarDescarte = false;
+
+    /** Motivo opcional del descarte (valor de MotivoDescarte o vacío): el postulante lo verá. */
+    public string $motivoDescarte = '';
 
     public function mount(Postulacion $postulacion): void
     {
@@ -103,6 +107,7 @@ class Detalle extends Component
         $this->authorize('update', $this->postulacion());
 
         $this->resetErrorBag();
+        $this->motivoDescarte = '';
         $this->mostrarDescarte = true;
     }
 
@@ -114,7 +119,7 @@ class Detalle extends Component
         $this->mostrarDescarte = false;
 
         try {
-            $mover->descartar($postulacion, $this->usuario());
+            $mover->descartar($postulacion, $this->usuario(), MotivoDescarte::tryFrom($this->motivoDescarte));
         } catch (OperacionNoPermitida $e) {
             $this->addError('etapaDestino', $e->getMessage());
 

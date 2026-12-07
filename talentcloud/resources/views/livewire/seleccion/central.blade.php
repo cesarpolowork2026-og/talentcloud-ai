@@ -394,6 +394,11 @@ Retiró su postulación el {{ App\Support\Formato::fechaCorta($seleccionada->ret
         @php($aDescartar = $seleccionada?->candidato?->nombre ?? '')
         <x-ui.confirm wire:model="mostrarDescarte" :title="'Descartar a '.$aDescartar" action-label="Descartar" action="descartar">
             El candidato se moverá fuera del proceso de esta vacante. Esta acción no elimina su perfil ni su CV.
+            <div class="field mt-4">
+                <label for="motivo-descarte">Motivo para el candidato (opcional)</label>
+                <x-ui.select id="motivo-descarte" wire:model="motivoDescarte" :options="\App\Enums\MotivoDescarte::opciones()" placeholder="Sin motivo" />
+                <p class="m-0 mt-1 text-13 text-neutral-700">Lo verá en «Mis postulaciones», junto con lo que su CV cumplió y qué reforzar. Nunca ve tus notas.</p>
+            </div>
         </x-ui.confirm>
 
         <x-postulaciones.retroceso-con-entrevistas :retroceso="$retroceso" />
