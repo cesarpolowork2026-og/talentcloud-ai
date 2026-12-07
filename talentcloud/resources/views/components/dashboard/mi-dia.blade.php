@@ -68,7 +68,28 @@
     <section aria-labelledby="mi-agenda-titulo">
         <h2 id="mi-agenda-titulo" class="mb-3 text-16">Mi agenda</h2>
         <x-ui.card class="!gap-0 !p-0">
-            @if ($dia->agenda->isEmpty())
+            @if ($dia->agenda->isEmpty() && $dia->paraEntrevistar->isNotEmpty())
+                {{-- Agenda libre: en lugar de una tarjeta vacía, a quién conviene invitar (cumplen lo obligatorio). --}}
+                <div class="grid gap-1 px-4 pt-4">
+                    <p class="m-0 flex items-center justify-between gap-2 text-14 font-semibold text-neutral-900">No tienes entrevistas programadas <x-ui.ia-sello>Sugerencia IA</x-ui.ia-sello></p>
+                    <p class="m-0 text-13 text-neutral-700">Estas personas cumplen lo obligatorio y aún no tienen entrevista:</p>
+                </div>
+                <ul class="m-0 mt-2 list-none p-0">
+                    @foreach ($dia->paraEntrevistar as $postulacion)
+                        <li class="border-t border-divider" wire:key="para-entrevistar-{{ $postulacion->id }}">
+                            <a href="{{ route('postulaciones.show', $postulacion->id) }}" wire:navigate class="flex items-center gap-3 px-4 py-3 text-14 no-underline hover:bg-neutral-100">
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate font-semibold text-neutral-800">{{ $postulacion->candidato?->nombre }}</span>
+                                    <span class="block truncate text-13 text-neutral-700">{{ $postulacion->vacante?->titulo }} · {{ $postulacion->etapa->etiqueta() }}</span>
+                                </span>
+                                @if ($postulacion->matchPorcentaje() !== null)
+                                    <span class="tabular shrink-0 text-13 font-semibold text-ia-800">Encaje {{ $postulacion->matchPorcentaje() }} %</span>
+                                @endif
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @elseif ($dia->agenda->isEmpty())
                 <div class="grid justify-items-center gap-2 px-4 py-8 text-center">
                     <x-ui.icon name="calendar-blank" :size="32" class="text-neutral-600" />
                     <p class="m-0 text-14 text-neutral-700">No tienes entrevistas programadas.</p>

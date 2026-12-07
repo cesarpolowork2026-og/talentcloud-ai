@@ -17,6 +17,7 @@ final readonly class MiDiaDelReclutador
      * @param  Collection<int, Entrevista>  $porCerrar  Las suyas que ya terminaron y siguen abiertas, la más antigua primero.
      * @param  Collection<int, Postulacion>  $porEvaluar  Entrevistas que hizo y aún no evaluó.
      * @param  Collection<int, Postulacion>  $porRevisar  Las que llevan más tiempo en «Postulado», con `en_espera_desde` (desde cuándo esperan).
+     * @param  Collection<int, Postulacion>  $paraEntrevistar  Sugerencia con la agenda vacía: cumplen lo obligatorio y aún no tienen entrevista, mejor encaje primero.
      */
     public function __construct(
         public int $entrevistasHoy,
@@ -29,6 +30,7 @@ final readonly class MiDiaDelReclutador
         public Collection $porEvaluar,
         public int $totalPorRevisar,
         public Collection $porRevisar,
+        public Collection $paraEntrevistar = new Collection,
     ) {}
 
     /** ¿No le toca nada? Para decir «todo al día» en lugar de listas vacías. */

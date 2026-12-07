@@ -360,3 +360,21 @@ it('«Mi día» no muestra la tarjeta «Entrevistas por cerrar» si no hay ningu
 
     Livewire::test(Panel::class)->assertDontSee('Entrevistas por cerrar');
 });
+
+it('con la agenda vacía, «Mi día» sugiere a quién entrevistar: cumplen lo obligatorio y aún no tienen entrevista', function () {
+    Entrevista::query()->delete();
+    // Elena cumple lo obligatorio; Sofía cumple, pero ya tiene una entrevista pendiente; la tercera no cumple.
+    $this->elena->update(['etapa' => EtapaPostulacion::EnRevision, 'requisitos_total' => 2, 'requisitos_cubiertos' => 2, 'obligatorios_faltantes' => 0]);
+    $this->sofia->update(['requisitos_total' => 2, 'requisitos_cubiertos' => 2, 'obligatorios_faltantes' => 0]);
+    Entrevista::factory()->create(['postulacion_id' => $this->sofia->id, 'inicia_at' => '2026-09-20 11:00']);
+    Postulacion::where('match_score', 10)->update(['obligatorios_faltantes' => 1]);
+
+    $dia = app(MiDiaDelReclutadorService::class)->calcular($this->marta);
+    expect($dia->paraEntrevistar->pluck('id')->all())->toBe([$this->elena->id]);
+
+    actuarComo($this->marta);
+    Livewire::test(Panel::class)
+        ->assertSee('Estas personas cumplen lo obligatorio y aún no tienen entrevista')
+        ->assertSee('Elena Ruiz')
+        ->assertSee('Encaje 80 %');
+});

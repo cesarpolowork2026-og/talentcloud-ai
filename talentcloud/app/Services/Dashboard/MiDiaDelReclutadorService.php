@@ -46,18 +46,45 @@ class MiDiaDelReclutadorService
             )
             ->first();
 
+        $agenda = $this->agenda($reclutador);
+
         return new MiDiaDelReclutador(
             entrevistasHoy: (int) ($cifras->hoy ?? 0),
             entrevistasProximas: (int) ($cifras->proximas ?? 0),
             sinConfirmar: (int) ($cifras->sin_confirmar ?? 0),
-            agenda: $this->agenda($reclutador),
+            agenda: $agenda,
             totalPorCerrar: (int) ($cifras->por_cerrar ?? 0),
             porCerrar: $this->porCerrar($reclutador),
             totalPorEvaluar: $this->evaluaciones->contarPorEvaluar($reclutador),
             porEvaluar: $this->evaluaciones->postulacionesPorEvaluar($reclutador, '', self::FILAS),
             totalPorRevisar: $this->porRevisar()->count(),
             porRevisar: $this->colaPorRevisar(),
+            // Solo con la agenda vacía (una consulta): la tarjeta sugiere a quién entrevistar en lugar de quedar vacía.
+            paraEntrevistar: $agenda->isEmpty() ? $this->paraEntrevistar() : new Collection,
         );
+    }
+
+    /**
+     * Quienes cumplen todo lo obligatorio según el análisis y siguen en Postulado o En revisión sin una entrevista
+     * por realizar, de mejor a peor encaje: a quién conviene invitar. Solo sugiere.
+     *
+     * @return Collection<int, Postulacion>
+     */
+    private function paraEntrevistar(): Collection
+    {
+        return Postulacion::query()
+            ->select(['postulaciones.id', 'postulaciones.empresa_id', 'postulaciones.vacante_id', 'postulaciones.candidato_id', 'postulaciones.match_score', 'postulaciones.etapa'])
+            ->whereIn('etapa', [EtapaPostulacion::Postulado, EtapaPostulacion::EnRevision])
+            ->whereNull('retirada_at')
+            ->whereNotNull('match_calculado_at')
+            ->where('obligatorios_faltantes', 0)
+            ->whereHas('vacante', fn (Builder $q) => $q->whereIn('estado', EstadoVacante::activos()))
+            ->whereDoesntHave('entrevistas', fn (Builder $q) => $q->whereIn('estado', [EstadoEntrevista::Pendiente, EstadoEntrevista::Confirmada]))
+            ->with(['candidato:id,nombre', 'vacante:id,titulo'])
+            ->orderByDesc('match_score')
+            ->orderBy('postulaciones.id')
+            ->limit(3)
+            ->get();
     }
 
     /**
