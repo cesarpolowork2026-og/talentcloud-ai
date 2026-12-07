@@ -24,9 +24,9 @@ enum NivelCoincidencia: string
     public function tono(): string
     {
         return match ($this) {
-            self::Coincide => 'accent',
-            self::Revisar => 'neutral',
-            self::NoEncontrado => 'accent-2',
+            self::Coincide => 'exito',
+            self::Revisar => 'aviso',
+            self::NoEncontrado => 'neutral',
         };
     }
 }

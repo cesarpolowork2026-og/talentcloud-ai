@@ -25,26 +25,25 @@ it('calcula el puntaje de una evaluación como promedio de sus criterios', funct
         ->and(Evaluacion::promediar([]))->toBeNull();
 });
 
-it('usa los tonos de etiqueta de tagFor() del prototipo', function () {
-    // accent: Abierta, Activa, Confirmada, Aprobado, Completada
-    // neutral: Borrador, Pendiente, En revisión — outline: Cerrada, Cancelada, Suspendida
-    expect(EstadoVacante::Abierta->tono())->toBe('accent')
+it('usa tonos con significado fijo (dirección visual B)', function () {
+    // exito: lo logrado o vigente · aviso: espera una acción · accent: en curso · neutral: inactivo o terminado
+    expect(EstadoVacante::Abierta->tono())->toBe('exito')
         ->and(EstadoVacante::Borrador->tono())->toBe('neutral')
-        ->and(EstadoVacante::EnRevision->tono())->toBe('neutral')
-        ->and(EstadoVacante::Cerrada->tono())->toBe('outline')
-        ->and(EstadoEmpresa::Activa->tono())->toBe('accent')
-        ->and(EstadoEmpresa::Suspendida->tono())->toBe('outline')
+        ->and(EstadoVacante::EnRevision->tono())->toBe('aviso')
+        ->and(EstadoVacante::Cerrada->tono())->toBe('neutral')
+        ->and(EstadoEmpresa::Activa->tono())->toBe('exito')
+        ->and(EstadoEmpresa::Suspendida->tono())->toBe('aviso')
         ->and(EstadoEntrevista::Confirmada->tono())->toBe('accent')
-        ->and(EstadoEntrevista::Completada->tono())->toBe('accent')
-        ->and(EstadoEntrevista::Pendiente->tono())->toBe('neutral')
-        ->and(EstadoEntrevista::Cancelada->tono())->toBe('outline')
-        ->and(EstadoEvaluacion::Aprobado->tono())->toBe('accent')
-        ->and(EstadoEvaluacion::EnRevision->tono())->toBe('neutral');
+        ->and(EstadoEntrevista::Completada->tono())->toBe('exito')
+        ->and(EstadoEntrevista::Pendiente->tono())->toBe('aviso')
+        ->and(EstadoEntrevista::Cancelada->tono())->toBe('neutral')
+        ->and(EstadoEvaluacion::Aprobado->tono())->toBe('exito')
+        ->and(EstadoEvaluacion::EnRevision->tono())->toBe('aviso');
 });
 
 it('renderiza un estado con su etiqueta y tono', function () {
     expect(Blade::render('<x-ui.estado :valor="$e" />', ['e' => EstadoVacante::EnRevision]))
-        ->toContain('tag tag-neutral')
+        ->toContain('tag tag-aviso')
         ->toContain('En revisión');
 });
 

@@ -1,7 +1,7 @@
 import forms from '@tailwindcss/forms';
 
 /*
- * Design system Broadsheet (TalentCloud AI Platform/_ds/broadsheet-*).
+ * Design system de TalentCloud AI (dirección B desde el 07-12-2026; base: Broadsheet del prototipo).
  * Los valores viven como variables CSS en resources/css/broadsheet/tokens.css;
  * aquí solo se exponen como utilidades de Tailwind. Para retocar el aspecto,
  * editar los tokens, no este archivo.
@@ -42,6 +42,9 @@ export default {
             neutral: ramp('neutral'),
             accent: { DEFAULT: 'var(--color-accent)', ...ramp('accent') },
             'accent-2': { DEFAULT: 'var(--color-accent-2)', ...ramp('accent-2') },
+            ia: Object.fromEntries([100, 200, 300, 400, 500, 600, 700, 800, 900].map((n) => [n, `var(--color-ia-${n})`])),
+            exito: { 100: 'var(--color-exito-100)', 500: 'var(--color-exito-500)', 700: 'var(--color-exito-700)' },
+            aviso: { 100: 'var(--color-aviso-100)', 500: 'var(--color-aviso-500)', 800: 'var(--color-aviso-800)' },
         },
         fontFamily: {
             sans: ['var(--font-body)'],

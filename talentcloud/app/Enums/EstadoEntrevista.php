@@ -56,10 +56,10 @@ enum EstadoEntrevista: string
     public function tono(): string
     {
         return match ($this) {
-            self::Pendiente => 'neutral',
+            self::Pendiente => 'aviso',
             self::Confirmada => 'accent',
-            self::Completada => 'accent',
-            self::Cancelada => 'outline',
+            self::Completada => 'exito',
+            self::Cancelada => 'neutral',
         };
     }
 }

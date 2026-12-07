@@ -1,4 +1,4 @@
-/* Broadsheet — estilos base (después del preflight de Tailwind). Copia fiel del DS. */
+/* Estilos base (después del preflight de Tailwind). Origen: DS Broadsheet; dirección B desde el 07-12-2026. */
 @layer base {
   body {
     margin: 0;
@@ -8,21 +8,23 @@
     font-size: 15px;
     line-height: 1.55;
     font-weight: 400;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
     font-weight: var(--font-heading-weight);
-    line-height: 1.12;
-    letter-spacing: -0.015em;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--color-neutral-900);
     margin: 0 0 var(--space-2);
   }
-  h1 { font-size: 42px; }
-  h2 { font-size: 32px; }
-  h3 { font-size: 25px; }
-  h4 { font-size: 20px; }
+  h1 { font-size: 34px; }
+  h2 { font-size: 26px; }
+  h3 { font-size: 21px; }
+  h4 { font-size: 18px; }
   h5 { font-size: 16px; }
-  h6 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+  h6 { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
 
   p { margin: 0 0 var(--space-3); }
   a { color: var(--color-accent-700); text-decoration: none; text-underline-offset: 3px; }

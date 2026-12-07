@@ -82,8 +82,8 @@ enum EstadoDeMiPostulacion: string
     public function tono(): string
     {
         return match ($this) {
-            self::Contratado, self::Oferta => 'accent',
-            self::NoSeleccionado, self::Cerrada, self::Retirada => 'outline',
+            self::Contratado, self::Oferta => 'exito',
+            self::EnRevision, self::Entrevista => 'accent',
             default => 'neutral',
         };
     }

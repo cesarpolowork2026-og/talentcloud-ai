@@ -31,9 +31,9 @@ enum EstadoSuscripcion: string
     public function tono(): string
     {
         return match ($this) {
-            self::Activa => 'accent',
+            self::Activa => 'exito',
             self::PagoPendiente => 'accent-2',
-            self::Incompleta, self::Terminada => 'outline',
+            self::Incompleta, self::Terminada => 'neutral',
         };
     }
 

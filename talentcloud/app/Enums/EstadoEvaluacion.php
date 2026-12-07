@@ -27,8 +27,8 @@ enum EstadoEvaluacion: string
     {
         return match ($this) {
             self::Pendiente => 'neutral',
-            self::EnRevision => 'neutral',
-            self::Aprobado => 'accent',
+            self::EnRevision => 'aviso',
+            self::Aprobado => 'exito',
             self::Rechazado => 'neutral',
         };
     }

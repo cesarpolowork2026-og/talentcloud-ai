@@ -28,7 +28,7 @@ enum EstadoProcesamientoCv: string
         return match ($this) {
             self::Pendiente => 'neutral',
             self::Procesando => 'neutral',
-            self::Procesado => 'accent',
+            self::Procesado => 'exito',
             self::Error => 'accent-2',
         };
     }

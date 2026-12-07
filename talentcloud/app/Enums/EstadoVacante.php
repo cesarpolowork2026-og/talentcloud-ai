@@ -76,9 +76,9 @@ enum EstadoVacante: string
     {
         return match ($this) {
             self::Borrador => 'neutral',
-            self::Abierta => 'accent',
-            self::EnRevision => 'neutral',
-            self::Cerrada => 'outline',
+            self::Abierta => 'exito',
+            self::EnRevision => 'aviso',
+            self::Cerrada => 'neutral',
         };
     }
 }

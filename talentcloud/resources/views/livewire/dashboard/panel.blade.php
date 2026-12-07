@@ -202,7 +202,7 @@
     <div class="mb-6 grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
         <x-ui.stat label="Vacantes activas" :value="$resumen->vacantesActivas" />
         <x-ui.stat label="Postulantes" :value="$resumen->postulantes" />
-        <x-ui.stat label="Por revisar" :value="$resumen->porRevisar" highlight />
+        <x-ui.stat label="Por revisar" :value="$resumen->porRevisar" :tono="$resumen->porRevisar > 0 ? 'urgente' : null" highlight />
         <x-ui.stat label="Entrevistas hoy" :value="$resumen->entrevistasHoy" />
     </div>
     <p class="-mt-3 mb-6 text-13 text-neutral-700">
@@ -247,11 +247,15 @@
 
         <div class="grid gap-4">
             {{-- Ahorro de tiempo: un cálculo con el supuesto a la vista, no una promesa. --}}
-            <x-ui.card kicker="Tiempo ahorrado con IA">
+            <x-ui.card class="card-ia">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="card-kicker">Tiempo ahorrado con IA</span>
+                    <x-ui.ia-sello />
+                </div>
                 @if ($resumen->analizadasConIa === 0)
                     <p class="m-0 text-14 text-neutral-800">Aún no hay postulaciones analizadas con IA en los últimos {{ $diasDelAhorro }} días. Cuando lleguen, aquí verás cuánto tiempo de lectura de CV te ahorran.</p>
                 @else
-                    <p class="m-0 font-heading text-32 font-semibold text-accent-700">≈ {{ str_replace('.', ',', (string) $resumen->horasAhorradas()) }} h</p>
+                    <p class="m-0 font-heading text-32 font-bold text-ia-800">≈ {{ str_replace('.', ',', (string) $resumen->horasAhorradas()) }} h</p>
                     <p class="m-0 text-13 text-neutral-700">{{ $resumen->analizadasConIa }} {{ $resumen->analizadasConIa === 1 ? 'postulación analizada' : 'postulaciones analizadas' }} con IA en {{ $diasDelAhorro }} días, a {{ $resumen->minutosPorCv }} min de lectura por CV (supuesto). La IA ordena y explica; tú decides.</p>
                 @endif
             </x-ui.card>

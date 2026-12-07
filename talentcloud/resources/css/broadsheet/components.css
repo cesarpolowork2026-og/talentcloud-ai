@@ -1,5 +1,6 @@
 /*
- * Broadsheet — capa de componentes. Copia fiel de las clases del DS
+ * Capa de componentes. Origen: las clases del DS Broadsheet; desde el 07-12-2026 con la dirección B
+ * (corporativo vibrante: blanco sobre fondo frío, esquinas de 2–6 px, violeta solo para la IA). Base:
  * (.btn, .field, .input, .seg, .radio, .card, .tag, .nav, .table, .dialog, .hr)
  * más los patrones propios del prototipo (tc-row, tc-skel) y los añadidos
  * marcados con "TalentCloud:".
@@ -17,10 +18,10 @@
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     cursor: pointer; text-decoration: none;
-    font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+    font-family: var(--font-body); font-weight: 600;
     font-size: 14px; line-height: 1.2; color: var(--color-text);
     background: transparent; border: 1px solid transparent;
-    padding: var(--space-2) calc(var(--space-3) * 1.2);
+    min-height: 40px; padding: var(--space-2) calc(var(--space-3) * 1.2);
     border-radius: var(--radius-md);
   }
   .btn:hover { text-decoration: none; }
@@ -29,13 +30,13 @@
   .btn-primary { background: var(--color-accent); color: var(--color-bg); }
   .btn-primary:hover { background: var(--color-accent-600); color: var(--color-bg); }
   .btn-primary:active { background: var(--color-accent-700); }
-  .btn-secondary { border-color: var(--color-divider); }
-  .btn-secondary:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); }
-  .btn-secondary:active { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
+  .btn-secondary { background: var(--color-surface); border-color: var(--color-neutral-300); }
+  .btn-secondary:hover { background: var(--color-neutral-100); border-color: var(--color-neutral-400); color: var(--color-text); }
+  .btn-secondary:active { background: var(--color-neutral-200); }
   .btn-ghost { color: var(--color-accent); padding-inline: var(--space-1); }
   .btn-ghost:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-accent); }
   .btn-ghost:active { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-  .btn-icon { width: 36px; height: 36px; padding: 0; }
+  .btn-icon { width: 40px; height: 40px; min-height: 0; padding: 0; }
   .btn-block { width: 100%; margin-top: var(--space-2); }
   /* TalentCloud: acción destructiva de los diálogos de confirmación del prototipo
      (fondo accent-2-600), con hover/pressed un paso más oscuro de su rampa. */
@@ -43,22 +44,22 @@
   .btn-danger:hover { background: var(--color-accent-2-700); border-color: var(--color-accent-2-700); color: var(--color-bg); }
   .btn-danger:active { background: var(--color-accent-2-800); border-color: var(--color-accent-2-800); }
   /* TalentCloud: botón compacto de acciones en tabla y tarjetas del prototipo. */
-  .btn-sm { font-size: 13px; padding: 4px var(--space-2); }
+  .btn-sm { font-size: 13px; min-height: 32px; padding: 4px var(--space-2); }
 
   /* — forms — */
   .field > label {
-    display: block; font-size: 12px; margin-bottom: 5px;
+    display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px;
     color: color-mix(in srgb, var(--color-text) 70%, transparent);
   }
   .input {
-    width: 100%; min-height: 36px; padding: 6px 10px; font: inherit;
+    width: 100%; min-height: 40px; padding: 8px 12px; font: inherit;
     font-size: 14px; color: var(--color-text); caret-color: var(--color-accent);
     background: var(--color-surface);
-    border: 1px solid var(--color-divider); border-radius: var(--radius-md);
+    border: 1px solid var(--color-neutral-500); border-radius: var(--radius-md);
   }
-  .input::placeholder { color: color-mix(in srgb, var(--color-text) 65%, transparent); opacity: 1; }
-  .input:hover { border-color: color-mix(in srgb, var(--color-text) 45%, transparent); }
-  .input:focus-visible { border-color: var(--color-accent); outline-offset: 0; }
+  .input::placeholder { color: var(--color-neutral-600); opacity: 1; }
+  .input:hover { border-color: var(--color-neutral-700); }
+  .input:focus-visible { border-color: var(--color-accent-700); outline-offset: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent); }
   .input[aria-invalid='true'] { border-color: var(--color-accent-2-600); }
   textarea.input { min-height: 90px; resize: vertical; }
   /* :where() deja la especificidad en .input para que w-full (utilidad) pueda ampliarlo. */
@@ -73,7 +74,7 @@
   }
   .radio .dot {
     width: 16px; height: 16px; flex: none; border-radius: 50%;
-    border: 1.5px solid var(--color-divider);
+    border: 1.5px solid var(--color-neutral-500);
   }
   .radio:hover .dot { border-color: var(--color-accent); }
   .radio input:checked + .dot {
@@ -92,29 +93,30 @@
   .checkbox input { flex: none; width: 15px; height: 15px; margin-top: 0.23em; accent-color: var(--color-accent); cursor: pointer; }
 
   .seg {
-    display: inline-flex; overflow: hidden;
-    border: 1px solid var(--color-divider); border-radius: var(--radius-md);
+    display: inline-flex; overflow: hidden; background: var(--color-surface);
+    border: 1px solid var(--color-neutral-300); border-radius: var(--radius-md);
   }
   .seg-opt {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 7px 12px; font-size: 13px; cursor: pointer;
+    padding: 8px 12px; font-size: 13px; font-weight: 500; cursor: pointer;
   }
-  .seg-opt + .seg-opt { border-left: 1px solid var(--color-divider); }
+  .seg-opt + .seg-opt { border-left: 1px solid var(--color-neutral-300); }
   .seg-opt:has(input:checked) { background: var(--color-accent); color: var(--color-bg); }
-  .seg-opt:not(:has(input:checked)):hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+  .seg-opt:not(:has(input:checked)):hover { background: var(--color-neutral-100); }
   .seg-opt:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 
   /* — cards — */
   .card {
     display: flex; flex-direction: column; gap: var(--space-2);
-    padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface);
+    padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface);
+    border: 1px solid var(--color-neutral-200); box-shadow: var(--shadow-sm);
   }
-  .card-kicker { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent); }
+  .card-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-accent); }
   .card-title {
     font-family: var(--font-heading); font-weight: var(--font-heading-weight);
-    font-size: 17px; line-height: 1.2;
+    font-size: 17px; line-height: 1.25; color: var(--color-neutral-900);
   }
-  .card-body { margin: 0; font-size: 13px; opacity: 0.8; flex: 1; }
+  .card-body { margin: 0; font-size: 14px; color: var(--color-neutral-700); flex: 1; }
   .card-meta {
     display: flex; align-items: center; gap: 6px; font-size: 11px;
     color: color-mix(in srgb, var(--color-text) 50%, transparent);
@@ -125,17 +127,23 @@
 
   /* — tags — */
   .tag {
-    display: inline-flex; align-items: center; font-size: 11px;
-    letter-spacing: 0.02em; padding: 3px 10px;
-    border-radius: calc(var(--radius-md) * 0.75);
+    display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600;
+    letter-spacing: 0.01em; padding: 2px 8px;
+    border-radius: var(--radius-sm);
   }
   .tag-accent { background: var(--color-accent-100); color: var(--color-accent-800); }
   .tag-accent-2 { background: var(--color-accent-2-100); color: var(--color-accent-2-800); }
   .tag-neutral { background: var(--color-neutral-100); color: var(--color-neutral-800); }
-  .tag-outline { border: 1px solid var(--color-accent); color: var(--color-accent); }
+  /* TalentCloud: una etiqueta estática con borde es neutra (no parece un botón); el borde de color queda para los
+     filtros que sí se pulsan (button.tag-outline). */
+  .tag-outline { border: 1px solid var(--color-neutral-300); color: var(--color-neutral-800); background: var(--color-surface); }
+  /* TalentCloud: tonos con significado fijo en toda la app. */
+  .tag-ia { background: var(--color-ia-100); color: var(--color-ia-800); }
+  .tag-exito { background: var(--color-exito-100); color: var(--color-exito-700); }
+  .tag-aviso { background: var(--color-aviso-100); color: var(--color-aviso-800); }
   /* TalentCloud: tags usados como filtro (chips de estado del prototipo). */
-  button.tag { cursor: pointer; white-space: nowrap; flex-shrink: 0; font: inherit; font-size: 11px; background-clip: padding-box; }
-  button.tag-outline { background: transparent; }
+  button.tag { cursor: pointer; white-space: nowrap; flex-shrink: 0; font: inherit; font-size: 12px; font-weight: 600; background-clip: padding-box; }
+  button.tag-outline { background: var(--color-surface); border-color: var(--color-accent-700); color: var(--color-accent-700); }
 
   /* — navigation — */
   .nav {
@@ -153,15 +161,15 @@
   /* — tables — */
   .table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .table th {
-    text-align: left; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    text-align: left; font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
     color: color-mix(in srgb, var(--color-text) 60%, transparent);
-    padding: var(--space-2); border-bottom: 1px solid var(--color-divider);
+    padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-neutral-300);
   }
   .table td {
-    padding: var(--space-2);
+    padding: var(--space-3);
     border-bottom: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
   }
-  .table tbody tr:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+  .table tbody tr:hover { background: var(--color-neutral-100); }
 
   /* — dialog — */
   /* TalentCloud: el diálogo de acceso desenfoca la página de presentación que queda detrás. */
@@ -208,7 +216,7 @@
   .kanban-fantasma { opacity: 0.4; outline: 2px dashed var(--color-accent); outline-offset: -2px; }
 
   /* — patrones del prototipo — */
-  .tc-row:hover { background: var(--color-neutral-200); cursor: pointer; }
+  .tc-row:hover { background: var(--color-neutral-100); cursor: pointer; }
   .tc-skel { animation: tc-pulse 1.2s ease-in-out infinite; background: var(--color-neutral-200); border-radius: var(--radius-md); }
   @keyframes tc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
   @media (prefers-reduced-motion: reduce) { .tc-skel { animation: none; } }
@@ -216,8 +224,7 @@
   /* TalentCloud: contraste AA (WCAG 1.4.3), medido con axe-core. El acento #0088b0 da 3,65:1 como
      texto sobre el fondo y bajo texto claro: para texto y fondos de botón se usan los tonos 700
      (5,7:1). El resto de usos del acento (bordes, barras, iconos) no cambia. */
-  .card-kicker, .tag-outline, .btn-ghost, .btn-ghost:hover { color: var(--color-accent-700); }
-  .tag-outline { border-color: var(--color-accent-700); }
+  .card-kicker, .btn-ghost, .btn-ghost:hover { color: var(--color-accent-700); }
   .btn-primary { background: var(--color-accent-700); }
   .btn-primary:hover { background: var(--color-accent-800); }
   .btn-primary:active { background: var(--color-accent-900); }
@@ -231,7 +238,7 @@
      (3,9:1). El mismo tono suave se consigue con el color del texto, sin tocar lo demás. */
   .dialog-body { opacity: 1; color: var(--color-neutral-800); }
   /* Encabezados de tabla y metadatos de tarjeta: el DS mezcla el texto al 60 % (4,2:1 y 3,1:1). */
-  .table th { color: color-mix(in srgb, var(--color-text) 72%, transparent); }
+  .table th { color: var(--color-neutral-700); }
   .card-meta { color: var(--color-neutral-700); }
 
   /* TalentCloud: en pantallas estrechas un selector segmentado con muchas opciones pasa a dos filas. */
@@ -343,6 +350,36 @@
     .btn[data-cargando]::before { animation: none; border-right-color: currentColor; opacity: 0.5; }
     html[data-ocupado]::before { animation: none; width: 100%; opacity: 0.6; }
   }
+
+  /* ───────────────────────────────────────────────────────────────────────────────────────────
+     TalentCloud: lenguaje visual de la IA (dirección B). El violeta marca SOLO lo que calcula, sugiere
+     o resume la IA, para que la persona sepa de un vistazo qué viene de ella (y que la decisión es suya).
+     ─────────────────────────────────────────────────────────────────────────────────────────── */
+  .ia-sello {
+    display: inline-flex; align-items: center; gap: 4px; flex: none;
+    padding: 2px 8px; border-radius: var(--radius-sm);
+    background: var(--color-ia-100); color: var(--color-ia-800);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.01em;
+  }
+  .ia-sello svg { width: 14px; height: 14px; }
+  .ia-bloque {
+    display: flex; flex-direction: column; gap: var(--space-2);
+    padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-ia-100) 60%, #fff); border: 1px solid var(--color-ia-200);
+  }
+  .ia-bloque-titulo { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; font-weight: 700; color: var(--color-ia-800); }
+  .btn-ia { background: var(--color-ia-700); color: #fff; }
+  .btn-ia:hover { background: var(--color-ia-800); color: #fff; }
+
+  /* Tarjeta destacada por urgencia (requiere atención) o por éxito. Fondo suave y borde del mismo tono. */
+  .card-urgente { background: var(--color-accent-2-100); border-color: var(--color-accent-2-300); }
+  .card-urgente .card-kicker { color: var(--color-accent-2-800); }
+  .card-ia { background: color-mix(in srgb, var(--color-ia-100) 60%, #fff); border-color: var(--color-ia-200); }
+  .card-ia .card-kicker { color: var(--color-ia-800); }
+
+  /* Barra de encaje (porcentaje): pista neutra y relleno del tono que corresponda. Siempre con la cifra en texto al lado. */
+  .barra-encaje { position: relative; height: 8px; border-radius: 2px; background: var(--color-neutral-200); overflow: hidden; }
+  .barra-encaje > span { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--color-accent-700); }
 }
 
 /* TalentCloud: el campo de contraseña ya trae su botón para mostrarla; Edge e Internet Explorer añaden el suyo al escribir. */

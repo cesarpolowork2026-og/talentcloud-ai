@@ -21,8 +21,8 @@ enum EstadoEmpresa: string
     public function tono(): string
     {
         return match ($this) {
-            self::Activa => 'accent',
-            self::Suspendida => 'outline',
+            self::Activa => 'exito',
+            self::Suspendida => 'aviso',
         };
     }
 }

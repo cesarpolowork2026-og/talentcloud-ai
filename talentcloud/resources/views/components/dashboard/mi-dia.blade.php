@@ -22,7 +22,7 @@
 <div class="mb-6 grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
     <x-ui.stat label="Mis entrevistas hoy" :value="$dia->entrevistasHoy" />
     <x-ui.stat label="Mis próximos 7 días" :value="$dia->entrevistasProximas" />
-    <x-ui.stat label="Por cerrar" :value="$dia->totalPorCerrar" :highlight="$dia->totalPorCerrar > 0" />
+    <x-ui.stat label="Por cerrar" :value="$dia->totalPorCerrar" :tono="$dia->totalPorCerrar > 0 ? 'urgente' : null" :detalle="$dia->totalPorCerrar > 0 ? 'Sin cerrarlas no se pueden evaluar' : null" />
     <x-ui.stat label="Por evaluar" :value="$dia->totalPorEvaluar" :highlight="$dia->totalPorEvaluar > 0" />
     <x-ui.stat label="Por revisar (empresa)" :value="$dia->totalPorRevisar" :highlight="$dia->totalPorRevisar > 0" />
 </div>

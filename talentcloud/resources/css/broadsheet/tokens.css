@@ -1,26 +1,28 @@
 /*
- * Broadsheet — tokens. Copia fiel del bloque :root de styles.css del
- * design system (carpeta _ds del prototipo TalentCloud AI Platform).
- * Es la fuente de verdad del aspecto: tailwind.config.js solo los expone.
+ * Tokens de TalentCloud AI. Nacieron como copia del DS Broadsheet del prototipo; desde el 07-12-2026 siguen
+ * la dirección visual B «corporativo vibrante» (decisión del usuario): Plus Jakarta Sans, tarjetas blancas
+ * sobre un fondo frío, esquinas pequeñas (estilo enterprise) y un color por función:
+ *   petróleo (accent) = actuar · violeta (ia) = lo que hace la IA · rosa (accent-2) = urgente.
+ * Es la fuente de verdad del aspecto: tailwind.config.js solo los expone. Contrastes medidos (WCAG AA).
  */
 :root {
-  --color-bg: #f3f2f2;
-  --color-surface: #eae9e9;
-  --color-text: #201e1d;
+  --color-bg: #f3f6fb;
+  --color-surface: #ffffff;
+  --color-text: #172131;
   --color-accent: #0088b0;
   --color-accent-2: #d6006c;
-  --color-divider: color-mix(in srgb, #201e1d 16%, transparent);
+  --color-divider: color-mix(in srgb, #172131 14%, transparent);
 
-  /* Rampas tonales generadas en OKLCH sobre una misma escala de luminosidad. */
-  --color-neutral-100: #f8f4f4;
-  --color-neutral-200: #eae7e7;
-  --color-neutral-300: #d7d3d3;
-  --color-neutral-400: #bab6b6;
-  --color-neutral-500: #9b9797;
-  --color-neutral-600: #6b6767; /* TalentCloud: el DS usa #7d7979 (3,84:1 sobre el fondo); #6b6767 da 4,98:1 (WCAG AA) */
-  --color-neutral-700: #605d5d;
-  --color-neutral-800: #444141;
-  --color-neutral-900: #2d2b2b;
+  /* Neutros fríos (pizarra). 600 = 5,2:1 sobre el fondo; 700 = 7:1. */
+  --color-neutral-100: #f5f7fa;
+  --color-neutral-200: #e6eaf0;
+  --color-neutral-300: #d3d9e2;
+  --color-neutral-400: #a3adbd;
+  --color-neutral-500: #7d8799; /* bordes de campos: 3,6:1 sobre blanco (WCAG 1.4.11) */
+  --color-neutral-600: #5d6879;
+  --color-neutral-700: #4a5567;
+  --color-neutral-800: #333c4b;
+  --color-neutral-900: #1f2733;
 
   --color-accent-100: #e9f8ff;
   --color-accent-200: #cbeeff;
@@ -42,6 +44,25 @@
   --color-accent-2-800: #790e3d;
   --color-accent-2-900: #4b1528;
 
+  /* IA: todo lo que calcula, sugiere o resume la IA lleva este violeta (y solo eso). 700 = 7,2:1. */
+  --color-ia-100: #f1edff;
+  --color-ia-200: #e2daff;
+  --color-ia-300: #c7b8ff;
+  --color-ia-400: #a48dfa;
+  --color-ia-500: #8366ee;
+  --color-ia-600: #6247dd;
+  --color-ia-700: #5236c4;
+  --color-ia-800: #41299e;
+  --color-ia-900: #2a1c66;
+
+  /* Estados: éxito (cumple, contratado) y aviso (revisar, por vencer). Texto 700/800 sobre su 100 ≥ 6:1. */
+  --color-exito-100: #e3f5ea;
+  --color-exito-500: #2f9e5f;
+  --color-exito-700: #17663a;
+  --color-aviso-100: #fff3dc;
+  --color-aviso-500: #d9901a;
+  --color-aviso-800: #7a4a00;
+
   /* TalentCloud: verde menta y morado «premium», solo como destino de los degradados de las tarjetas
      de planes (no forman parte del DS Broadsheet): el color que manda sigue siendo el azul petróleo. */
   --color-menta-100: #dcf5ea;
@@ -52,9 +73,9 @@
   /* Tinta de impresión, no un acento de interfaz: el texto y la UI no la usan. */
   --color-process-yellow: #edbb00;
 
-  --font-heading: "Source Serif 4", system-ui, sans-serif;
-  --font-heading-weight: 600;
-  --font-body: "Source Serif 4", system-ui, sans-serif;
+  --font-heading: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-heading-weight: 700;
+  --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
 
   /* Densidad 1.25× ya aplicada. */
   --space-1: 5.0px;
@@ -64,11 +85,11 @@
   --space-6: 30.0px;
   --space-8: 40.0px;
 
-  --radius-sm: 1px;
-  --radius-md: 2px;
-  --radius-lg: 4px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px; /* máximo: estilo enterprise, sin esquinas «de IA» */
 
-  --shadow-sm: 0 1px 2px color-mix(in srgb, #2d2b2b 14%, transparent);
-  --shadow-md: 0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent);
-  --shadow-lg: 0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, #1f2733 8%, transparent);
+  --shadow-md: 0 4px 12px color-mix(in srgb, #1f2733 10%, transparent);
+  --shadow-lg: 0 16px 40px color-mix(in srgb, #1f2733 18%, transparent);
 }

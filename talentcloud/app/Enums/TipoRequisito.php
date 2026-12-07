@@ -22,7 +22,7 @@ enum TipoRequisito: string
     public function tono(): string
     {
         return match ($this) {
-            self::Obligatorio => 'outline',
+            self::Obligatorio => 'accent',
             self::Deseable => 'neutral',
         };
     }
