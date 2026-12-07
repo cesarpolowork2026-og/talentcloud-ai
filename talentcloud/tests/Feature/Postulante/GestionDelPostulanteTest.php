@@ -5,6 +5,7 @@ use App\Enums\EtapaPostulacion;
 use App\Enums\Jornada;
 use App\Enums\Modalidad;
 use App\Enums\TipoRequisito;
+use App\Jobs\CalcularEncajes;
 use App\Livewire\Postulante\MisPostulaciones;
 use App\Livewire\Postulante\Vacantes;
 use App\Models\Candidato;
@@ -138,15 +139,24 @@ it('no puede quitar la postulación de otra persona', function () {
 
 // — Vacantes según el CV —
 
-it('muestra cuánto de cada vacante menciona su CV y recomienda una sola: la que más requisitos menciona', function () {
+it('muestra el encaje de su CV con cada vacante y recomienda solo donde encaja', function () {
+    // La primera carga muestra lo que el CV nombra y pide el encaje con IA.
     Livewire::test(Vacantes::class)
-        ->assertSee('Recomendada para ti')
+        ->assertSee('Tu CV nombra lo obligatorio')
+        ->assertSee('Tu CV nombra 2 de 2 requisitos')
+        ->assertSee('Tu CV nombra 0 de 1 requisito')
+        ->assertSee('La IA está comparando tu CV con 2 vacantes');
+    Queue::assertPushed(CalcularEncajes::class, fn (CalcularEncajes $job) => $job->cvId === $this->cv->id);
+    calcularEncajesDe($this->cv);
+
+    Livewire::test(Vacantes::class)
+        ->assertSee('Recomendadas para ti')
         ->assertSeeHtml('wire:key="recomendada-'.$this->backend->id.'"')
         ->assertDontSeeHtml('wire:key="recomendada-'.$this->cocina->id.'"')
-        ->assertSee('Tu CV menciona los obligatorios')
-        ->assertSee('Tu CV menciona 2 de 2 requisitos')
-        ->assertSee('Tu CV menciona 0 de 1 requisito')
-        ->assertSee('no menciona: Manipulación de alimentos');
+        ->assertSee('Encaje alto')
+        ->assertSee('Cumples lo obligatorio')
+        ->assertSee('Para encajar mejor: Manipulación de alimentos')
+        ->assertDontSee('La IA está comparando');
 });
 
 it('ordena por compatibilidad y filtra las que su CV cumple en lo obligatorio', function () {
@@ -163,8 +173,9 @@ it('ordena por compatibilidad y filtra las que su CV cumple en lo obligatorio', 
 it('no recomienda una vacante a la que ya postuló', function () {
     postulacionDeRenzo($this, $this->backend, EtapaPostulacion::EnRevision);
 
-    // La de cocina no menciona ningún requisito del CV: sin candidata, no hay recomendación.
-    Livewire::test(Vacantes::class)->assertDontSee('Recomendada para ti');
+    // La de cocina no encaja con el CV: sin candidata, no hay recomendación.
+    calcularEncajesDe($this->cv);
+    Livewire::test(Vacantes::class)->assertDontSee('Recomendadas para ti');
 });
 
 it('filtra por lugar y por jornada', function () {
@@ -176,8 +187,14 @@ it('sin un CV listo invita a subirlo y no ofrece ordenar por compatibilidad', fu
     $this->cv->delete();
 
     Livewire::test(Vacantes::class)
-        ->assertSee('Sube tu CV')
-        ->assertDontSee('Recomendada para ti')
-        ->assertDontSee('Más compatibles con mi CV')
-        ->assertDontSee('Tu CV menciona');
+        ->assertSee('Subir mi CV')
+        ->assertDontSee('Recomendadas para ti')
+        ->assertDontSee('Mejor encaje con mi CV')
+        ->assertDontSee('Tu CV nombra');
 });
+
+/** Ejecuta el cálculo del encaje (la cola está simulada en este archivo). */
+function calcularEncajesDe(Cv $cv): void
+{
+    app()->call([new CalcularEncajes($cv->id), 'handle']);
+}

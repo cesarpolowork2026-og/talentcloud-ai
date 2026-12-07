@@ -27,6 +27,7 @@
         <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <x-vacantes.ficha-publica :vacante="$vacante" />
 
+            <div class="grid gap-5 lg:sticky lg:top-4">
             {{-- Postulación --}}
             <x-ui.card elev="sm" class="!bg-white">
                 <div class="card-kicker">Tu postulación</div>
@@ -70,6 +71,11 @@
                     @endif
                 @endif
             </x-ui.card>
+
+            @if (! $yaPostulo && ! $postulado)
+                <x-postulante.encaje-detalle :encaje="$encaje" :requisitos="$vacante->requisitos" :calculando="$calculando" />
+            @endif
+            </div>
         </div>
 
         <x-ui.dialog wire:model="mostrarConfirmacion" title="Postular a {{ $vacante->titulo }}" max-width="440px">

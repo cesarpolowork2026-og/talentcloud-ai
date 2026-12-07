@@ -11,11 +11,13 @@ use App\Livewire\Concerns\WithListado;
 use App\Models\Candidato;
 use App\Models\Cv;
 use App\Models\Empresa;
+use App\Models\Encaje;
 use App\Models\Postulacion;
 use App\Models\User;
 use App\Models\Vacante;
 use App\Repositories\Contracts\VacanteRepository;
 use App\Services\Postulaciones\AnalisisBasicoDeRequisitos;
+use App\Services\Postulaciones\EncajesDelPostulante;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -26,7 +28,8 @@ use Livewire\Component;
 /**
  * "Vacantes" del postulante (ampliación sobre el prototipo): las vacantes abiertas de todas las empresas activas, con
  * búsqueda, modalidad, lugar y jornada, y su compatibilidad con el CV según el análisis básico (los requisitos que el
- * CV nombra, con sus sinónimos). La compatibilidad ordena y orienta; nunca impide postular: decide la empresa.
+ * CV nombra, con sus sinónimos) mientras la IA calcula el encaje (EncajesDelPostulante). El encaje ordena y orienta;
+ * nunca impide postular: decide la empresa.
  */
 #[Title('Vacantes')]
 class Vacantes extends Component
@@ -37,7 +40,7 @@ class Vacantes extends Component
     /** Tope de vacantes que se analizan contra el CV en cada pintado (todas las abiertas, en la práctica). */
     public const MAXIMO_ANALIZADAS = 500;
 
-    public const ORDENES = ['recientes' => 'Más recientes', 'compatibles' => 'Más compatibles con mi CV', 'sueldo' => 'Mayor sueldo'];
+    public const ORDENES = ['recientes' => 'Más recientes', 'compatibles' => 'Mejor encaje con mi CV', 'sueldo' => 'Mayor sueldo'];
 
     #[Url(as: 'ordenar', except: 'recientes')]
     public string $ordenar = 'recientes';
@@ -114,7 +117,7 @@ class Vacantes extends Component
         $this->resetPage();
     }
 
-    /** Vacantes que se publican o cierran y las postulaciones propias (la marca «Ya postulaste»). */
+    /** Vacantes que se publican o cierran, las postulaciones propias (la marca «Ya postulaste») y su encaje con IA. */
     protected function partesDeLaFirma(): array
     {
         $candidatoId = Candidato::where('user_id', auth()->id())->value('id') ?? 0;
@@ -124,10 +127,11 @@ class Vacantes extends Component
             $this->parteDe(Empresa::query()),
             $this->parteDe(Postulacion::sinFiltroDeEmpresa()->where('candidato_id', $candidatoId)),
             $this->parteDe(Cv::query()->where('candidato_id', $candidatoId)),
+            $this->parteDe(Encaje::query()->whereIn('cv_id', Cv::where('candidato_id', $candidatoId)->select('id'))),
         ];
     }
 
-    public function render(VacanteRepository $vacantes, AnalisisBasicoDeRequisitos $analisis): View
+    public function render(VacanteRepository $vacantes, AnalisisBasicoDeRequisitos $analisis, EncajesDelPostulante $encajes): View
     {
         /** @var User $user */
         $user = auth()->user();
@@ -140,15 +144,20 @@ class Vacantes extends Component
         $postuladas = $user->candidato?->postulacionesEnTodasLasEmpresas()->get(['vacante_id', 'retirada_at'])
             ->mapWithKeys(fn (Postulacion $p) => [$p->vacante_id => $p->estaRetirada()])->all() ?? [];
 
-        // La compatibilidad de todas las abiertas (son pocas: decenas). Ordena, filtra y elige la recomendada.
+        // Compatibilidad de todas las abiertas (son pocas: decenas): el encaje con IA cuando ya está calculado y, mientras
+        // tanto, el análisis básico (el CV nombra la competencia o un sinónimo). Ordena, filtra y elige las recomendadas.
         $coberturas = $texto === null ? collect() : $this->coberturas($vacantes, $analisis, $texto);
-        $ordenCompatible = $coberturas->sortByDesc(fn (CoberturaDeRequisitos $c) => $this->puntaje($c))->keys();
+        $resumenes = $texto === null ? collect() : $encajes->resumenes($cv->id);
+        $calculando = $texto !== null && $encajes->pedirSiFaltan($cv->id, $coberturas->count(), $resumenes->intersectByKeys($coberturas)->count());
+        $puntajes = $coberturas->map(fn (CoberturaDeRequisitos $c, int $id) => $this->puntaje($c, $resumenes->get($id)));
 
         $consulta = $vacantes->publicadasParaListado()
             ->when($this->lugar !== '', fn (Builder $q) => $q->where('vacantes.ubicacion', $this->lugar))
             ->when(Jornada::tryFrom($this->jornada) !== null, fn (Builder $q) => $q->where('vacantes.jornada', $this->jornada))
             ->when($this->soloCompatibles && $texto !== null, fn (Builder $q) => $q->whereIn('vacantes.id', $coberturas
-                ->filter(fn (CoberturaDeRequisitos $c) => $c->total() > 0 && $c->obligatoriosFaltantes() === [])->keys()->all() ?: [0]));
+                ->filter(fn (CoberturaDeRequisitos $c, int $id) => $this->cumpleObligatorios($c, $resumenes->get($id)))->keys()->all() ?: [0]));
+
+        $ordenCompatible = $puntajes->sortDesc()->keys();
 
         match (true) {
             $this->ordenar === 'compatibles' && $ordenCompatible->isNotEmpty() => $consulta->orderByRaw(
@@ -159,6 +168,13 @@ class Vacantes extends Component
         };
 
         $filas = $this->listar($consulta);
+
+        // Hasta tres recomendaciones (solo sin filtros, en la primera página): las de mejor encaje a las que aún no postuló.
+        $recomendadas = $texto === null || $this->hayFiltros() || $filas->currentPage() > 1
+            ? collect()
+            : $this->recomendadas($vacantes, $puntajes, $coberturas, $resumenes, $postuladas);
+
+        $aLaVista = array_values(array_unique([...collect($filas->items())->pluck('id')->all(), ...$recomendadas->pluck('id')->all()]));
 
         return view('livewire.postulante.vacantes', [
             'filas' => $filas,
@@ -172,14 +188,15 @@ class Vacantes extends Component
             'cv' => $cv,
             'conCv' => $texto !== null,
             'coberturas' => $coberturas,
-            // Una sola recomendación (solo sin filtros, en la primera página): la vacante a la que aún no postuló donde
-            // su CV menciona más requisitos; a igual cantidad, la de mayor porcentaje y la que cumple los obligatorios.
-            'recomendada' => $this->hayFiltros() || $filas->currentPage() > 1 ? null : $this->recomendada($vacantes, $coberturas, $postuladas),
+            'encajes' => $texto === null ? collect() : $encajes->conDetalle($cv->id, $aLaVista),
+            'calculando' => $calculando,
+            'pendientes' => max(0, $coberturas->count() - $resumenes->intersectByKeys($coberturas)->count()),
+            'recomendadas' => $recomendadas,
         ]);
     }
 
     /**
-     * Cobertura del CV en cada vacante abierta.
+     * Cobertura del CV en cada vacante abierta (análisis básico).
      *
      * @return Collection<int, CoberturaDeRequisitos> vacante_id => cobertura
      */
@@ -198,27 +215,51 @@ class Vacantes extends Component
     }
 
     /**
+     * Las tres de mejor encaje a las que aún no postuló (con algo en común con su CV).
+     *
+     * @param  Collection<int, float>  $puntajes
      * @param  Collection<int, CoberturaDeRequisitos>  $coberturas
+     * @param  Collection<int, Encaje>  $resumenes
      * @param  array<int, bool>  $postuladas
+     * @return Collection<int, Vacante>
      */
-    private function recomendada(VacanteRepository $vacantes, Collection $coberturas, array $postuladas): ?Vacante
+    private function recomendadas(VacanteRepository $vacantes, Collection $puntajes, Collection $coberturas, Collection $resumenes, array $postuladas): Collection
     {
-        $id = $coberturas
-            ->reject(fn (CoberturaDeRequisitos $c, int $id) => array_key_exists($id, $postuladas) || $c->cubiertos() === 0)
-            ->sortByDesc(fn (CoberturaDeRequisitos $c) => [$c->cubiertos(), $c->porcentaje() ?? 0, $c->obligatoriosFaltantes() === [] ? 1 : 0])
+        $ids = $puntajes
+            ->reject(fn (float $p, int $id) => array_key_exists($id, $postuladas)
+                || ($resumenes->get($id)?->porcentaje() ?? $coberturas[$id]->porcentaje() ?? 0) < 25)
+            ->sortDesc()
             ->keys()
-            ->first();
+            ->take(3)
+            ->all();
 
-        return $id === null ? null : $vacantes->publicadasParaListado()->find($id);
+        if ($ids === []) {
+            return collect();
+        }
+
+        $porId = $vacantes->publicadasParaListado()->whereIn('vacantes.id', $ids)->get()->keyBy('id');
+
+        return collect($ids)->map(fn (int $id) => $porId->get($id))->filter()->values();
     }
 
-    /** Primero las que cumplen todos los obligatorios, luego el porcentaje y la cantidad de requisitos que nombra. */
-    private function puntaje(CoberturaDeRequisitos $cobertura): float
+    private function cumpleObligatorios(CoberturaDeRequisitos $cobertura, ?Encaje $encaje): bool
+    {
+        if ($encaje?->calculado()) {
+            return (int) $encaje->requisitos_total > 0 && $encaje->cumpleObligatorios();
+        }
+
+        return $cobertura->total() > 0 && $cobertura->obligatoriosFaltantes() === [];
+    }
+
+    /** Primero las que cumplen lo obligatorio; luego el encaje con IA (o, sin él, el porcentaje del análisis básico). */
+    private function puntaje(CoberturaDeRequisitos $cobertura, ?Encaje $encaje): float
     {
         if ($cobertura->total() === 0) {
             return 0;
         }
 
-        return ($cobertura->obligatoriosFaltantes() === [] ? 1000 : 0) + ($cobertura->porcentaje() ?? 0) + $cobertura->cubiertos() / 100;
+        $porcentaje = $encaje?->calculado() ? (float) $encaje->puntaje : (float) ($cobertura->porcentaje() ?? 0);
+
+        return ($this->cumpleObligatorios($cobertura, $encaje) ? 1000 : 0) + $porcentaje + $cobertura->cubiertos() / 100;
     }
 }

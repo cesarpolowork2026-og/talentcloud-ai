@@ -7,10 +7,12 @@ use App\Livewire\Concerns\EsperaElAnalisisDelCv;
 use App\Livewire\Concerns\SeActualizaSola;
 use App\Models\Candidato;
 use App\Models\Cv;
+use App\Models\Encaje;
 use App\Models\Postulacion;
 use App\Models\User;
 use App\Models\Vacante;
 use App\Repositories\Contracts\VacanteRepository;
+use App\Services\Postulaciones\EncajesDelPostulante;
 use App\Services\Postulaciones\PostularmeAVacante;
 use App\Services\Vacantes\OperacionNoPermitida;
 use Illuminate\Contracts\View\View;
@@ -92,10 +94,12 @@ class DetalleVacante extends Component
         return [
             $this->parteDeFila(Vacante::sinFiltroDeEmpresa(), $this->vacanteId),
             $this->parteDe(Postulacion::sinFiltroDeEmpresa()->where('vacante_id', $this->vacanteId)->where('candidato_id', $this->candidatoDelCv() ?? 0)),
+            // El encaje con IA llega unos segundos después de abrir la vacante.
+            $this->parteDe(Encaje::where('vacante_id', $this->vacanteId)->whereIn('cv_id', Cv::where('candidato_id', $this->candidatoDelCv() ?? 0)->select('id'))),
         ];
     }
 
-    public function render(VacanteRepository $vacantes): View
+    public function render(VacanteRepository $vacantes, EncajesDelPostulante $encajes): View
     {
         // Null si dejó de ser pública mientras el postulante la miraba: la vista lo explica.
         $vacante = $vacantes->buscarPublicada($this->vacanteId);
@@ -109,8 +113,18 @@ class DetalleVacante extends Component
             $this->mostrarConfirmacion = true;
         }
 
+        $encaje = null;
+        $calculando = false;
+
+        if ($vacante !== null && $cv?->estado_procesamiento === EstadoProcesamientoCv::Procesado) {
+            $encaje = $encajes->de($cv->id, $vacante->id);
+            $calculando = $encaje === null && $encajes->pedirSiFaltan($cv->id, 1, 0);
+        }
+
         return view('livewire.postulante.detalle-vacante', [
             'vacante' => $vacante,
+            'encaje' => $encaje,
+            'calculando' => $calculando,
             'cv' => $cv,
             'yaPostulo' => $suPostulacion !== null,
             'laRetiro' => $suPostulacion?->estaRetirada() ?? false,

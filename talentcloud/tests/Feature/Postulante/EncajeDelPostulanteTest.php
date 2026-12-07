@@ -1,0 +1,137 @@
+<?php
+
+use App\Enums\EstadoVacante;
+use App\Enums\MotorMatching;
+use App\Enums\TipoRequisito;
+use App\Events\CvProcesado;
+use App\Events\RequisitosActualizados;
+use App\Jobs\CalcularEncajes;
+use App\Livewire\Postulante\DetalleVacante;
+use App\Models\Candidato;
+use App\Models\Competencia;
+use App\Models\Cv;
+use App\Models\Empresa;
+use App\Models\Encaje;
+use App\Models\Postulacion;
+use App\Models\Requisito;
+use App\Models\User;
+use App\Models\Vacante;
+use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
+
+/*
+ * Encaje del CV del postulante con las vacantes abiertas, antes de postular: lo calcula el mismo motor que el matching
+ * de las postulaciones, es del postulante (no de la empresa), no consume el cupo de IA y nunca impide postular.
+ */
+
+beforeEach(function () {
+    Queue::fake();
+
+    app(TenantContext::class)->ejecutarGlobal(function () {
+        $this->nimbus = Empresa::factory()->create(['nombre' => 'Nimbus Corp']);
+        $marta = User::factory()->deEmpresa($this->nimbus)->reclutador()->create();
+        $this->vacante = Vacante::factory()->deEmpresa($this->nimbus)->enEstado(EstadoVacante::Abierta)->create([
+            'titulo' => 'Desarrollador Backend', 'creada_por' => $marta->id, 'publicada_at' => now()->subDay(),
+        ]);
+        foreach ([['Java', TipoRequisito::Obligatorio], ['Kubernetes', TipoRequisito::Obligatorio], ['Docker', TipoRequisito::Deseable]] as $i => [$nombre, $tipo]) {
+            Requisito::factory()->create(['vacante_id' => $this->vacante->id, 'competencia_id' => Competencia::obtenerOCrear($nombre)->id, 'tipo' => $tipo, 'orden' => $i]);
+        }
+        $this->borrador = Vacante::factory()->deEmpresa($this->nimbus)->enEstado(EstadoVacante::Borrador)->create(['creada_por' => $marta->id]);
+    });
+
+    $this->renzo = User::factory()->postulante()->create();
+    $this->candidato = Candidato::factory()->create(['user_id' => $this->renzo->id]);
+    $this->cv = Cv::factory()->procesado('Cinco años con Java y Spring Boot. Uso de Docker en producción.')
+        ->create(['candidato_id' => $this->candidato->id]);
+
+    actuarComo($this->renzo);
+});
+
+function calcularEncajesDelCv(Cv $cv): void
+{
+    app()->call([new CalcularEncajes($cv->id), 'handle']);
+}
+
+it('calcula el encaje con las vacantes abiertas (no con borradores) y guarda el resumen', function () {
+    calcularEncajesDelCv($this->cv);
+
+    $encaje = Encaje::sole();
+    expect($encaje->vacante_id)->toBe($this->vacante->id)
+        ->and($encaje->motor)->toBe(MotorMatching::Fake)
+        ->and($encaje->requisitos_total)->toBe(3)
+        ->and($encaje->requisitos_cubiertos)->toBe(2)
+        ->and($encaje->obligatorios_faltantes)->toBe(1)
+        ->and($encaje->noEncontradas($this->vacante->requisitos()->withoutGlobalScopes()->with('competencia')->get()))->toBe(['Kubernetes']);
+});
+
+it('no consume el cupo de IA de la empresa ni crea postulaciones', function () {
+    calcularEncajesDelCv($this->cv);
+
+    expect(Postulacion::sinFiltroDeEmpresa()->count())->toBe(0)
+        ->and(Encaje::count())->toBe(1);
+});
+
+it('es idempotente: volver a calcular no duplica ni rehace lo calculado', function () {
+    calcularEncajesDelCv($this->cv);
+    $antes = Encaje::sole()->calculado_at;
+    $this->travel(5)->minutes();
+    calcularEncajesDelCv($this->cv);
+
+    expect(Encaje::count())->toBe(1)->and(Encaje::sole()->calculado_at->equalTo($antes))->toBeTrue();
+});
+
+it('solo usa el CV actual y olvida el encaje de los anteriores', function () {
+    calcularEncajesDelCv($this->cv);
+    $nuevo = Cv::factory()->procesado('Experto en Kubernetes y Java.')->create(['candidato_id' => $this->candidato->id]);
+
+    calcularEncajesDelCv($this->cv); // el anterior ya no se calcula
+    expect(Encaje::where('cv_id', $nuevo->id)->count())->toBe(0);
+
+    calcularEncajesDelCv($nuevo);
+    expect(Encaje::pluck('cv_id')->all())->toBe([$nuevo->id])
+        ->and(Encaje::sole()->obligatorios_faltantes)->toBe(0);
+});
+
+it('un CV procesado de alguien con cuenta pide el cálculo; el de un candidato sin cuenta, no', function () {
+    event(new CvProcesado($this->cv));
+    Queue::assertPushed(CalcularEncajes::class, 1);
+
+    $sinCuenta = app(TenantContext::class)->ejecutarGlobal(fn () => Cv::factory()->procesado('Java')->create(['candidato_id' => Candidato::factory()->create(['user_id' => null])->id]));
+    event(new CvProcesado($sinCuenta));
+    Queue::assertPushed(CalcularEncajes::class, 1);
+});
+
+it('si cambian los requisitos, el encaje se olvida y se vuelve a calcular', function () {
+    calcularEncajesDelCv($this->cv);
+    event(new RequisitosActualizados($this->vacante));
+
+    expect(Encaje::count())->toBe(0);
+});
+
+it('el detalle de la vacante explica requisito por requisito, con la frase del CV y lo que conviene destacar', function () {
+    Livewire::test(DetalleVacante::class, ['id' => $this->vacante->id])
+        ->assertSee('Tu CV frente a esta vacante')
+        ->assertSee('La IA está leyendo tu CV');
+    Queue::assertPushed(CalcularEncajes::class);
+
+    calcularEncajesDelCv($this->cv);
+
+    Livewire::test(DetalleVacante::class, ['id' => $this->vacante->id])
+        ->assertSee('Encaje medio')
+        ->assertSee('La empresa verá este mismo análisis')
+        ->assertSee('Si lo tienes, cuéntalo en tu CV')
+        ->assertSee('Postular con mi CV');
+});
+
+it('el postulante nunca ve el encaje de otra persona', function () {
+    $otro = User::factory()->postulante()->create();
+    $otroCv = Cv::factory()->procesado('Kubernetes, Java y Docker.')
+        ->create(['candidato_id' => Candidato::factory()->create(['user_id' => $otro->id])->id]);
+    calcularEncajesDelCv($otroCv);
+
+    // Renzo aún no tiene el suyo: ve «calculando», no el 100 % del otro.
+    Livewire::test(DetalleVacante::class, ['id' => $this->vacante->id])
+        ->assertSee('La IA está leyendo tu CV')
+        ->assertDontSee('Cumples lo obligatorio');
+});

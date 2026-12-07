@@ -72,6 +72,7 @@ dataset('enums de la base', [
     'postulaciones.etapa' => ['postulaciones', 'etapa', EtapaPostulacion::class],
     'postulaciones.origen' => ['postulaciones', 'origen', OrigenPostulacion::class],
     'postulaciones.match_motor' => ['postulaciones', 'match_motor', MotorMatching::class],
+    'encajes.motor' => ['encajes', 'motor', MotorMatching::class],
     'postulaciones.estado_avisado' => ['postulaciones', 'estado_avisado', EstadoDeMiPostulacion::class],
     'postulacion_etapas.etapa' => ['postulacion_etapas', 'etapa', EtapaPostulacion::class],
     'entrevistas.estado' => ['entrevistas', 'estado', EstadoEntrevista::class],
