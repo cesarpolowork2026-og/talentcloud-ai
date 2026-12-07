@@ -29,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $cv_id
  * @property EtapaPostulacion $etapa
  * @property MotivoDescarte|null $motivo_descarte
+ * @property list<array{texto: string, esperada: bool, respuesta: bool}>|null $respuestas_filtro
+ * @property bool|null $cumple_filtro
  * @property int $orden
  * @property string|null $match_score
  * @property array<string, mixed>|null $match_detalle
@@ -94,6 +96,8 @@ class Postulacion extends Model
             'match_calculado_at' => 'datetime',
             'ia_cupo_at' => 'datetime',
             'ia_sin_cupo' => 'boolean',
+            'respuestas_filtro' => 'array',
+            'cumple_filtro' => 'boolean',
         ];
     }
 

@@ -93,6 +93,10 @@
                     @endforeach
                 </datalist>
             @endif
+
+            <div class="mt-8">
+                <livewire:vacantes.preguntas-filtro :vacante-id="$vacante->id" :key="'preguntas-'.$vacante->id" />
+            </div>
         </section>
 
         {{-- Datos de la vacante --}}

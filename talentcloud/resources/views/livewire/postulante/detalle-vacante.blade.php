@@ -80,6 +80,23 @@
 
         <x-ui.dialog wire:model="mostrarConfirmacion" title="Postular a {{ $vacante->titulo }}" max-width="440px">
             <p class="m-0">Enviaremos tu CV {{ $cv?->nombre_original }} a {{ $vacante->empresa?->nombre }}. La empresa verá tu CV y el análisis de la IA; tú podrás seguir el estado en «Mis postulaciones».</p>
+            @if (! empty($vacante->preguntas_filtro))
+                <fieldset class="m-0 mt-2 grid gap-3 border-0 p-0">
+                    <legend class="mb-2 text-14 font-semibold">La empresa te pregunta</legend>
+                    @foreach ($vacante->preguntas_filtro as $i => $pregunta)
+                        <div class="grid gap-1" wire:key="respuesta-{{ $i }}">
+                            <p class="m-0 text-14" id="pregunta-filtro-{{ $i }}">{{ $pregunta['texto'] }}</p>
+                            <div class="flex gap-4" role="radiogroup" aria-labelledby="pregunta-filtro-{{ $i }}">
+                                <label class="flex items-center gap-1 text-14"><input type="radio" wire:model="respuestas.{{ $i }}" value="si"> Sí</label>
+                                <label class="flex items-center gap-1 text-14"><input type="radio" wire:model="respuestas.{{ $i }}" value="no"> No</label>
+                            </div>
+                        </div>
+                    @endforeach
+                </fieldset>
+            @endif
+            @error('postulacion')
+                <p class="field-error m-0" role="alert">{{ $message }}</p>
+            @enderror
             <x-slot:actions>
                 <x-ui.button x-on:click="open = false">Cancelar</x-ui.button>
                 <x-ui.button variant="primary" wire:click="postular" wire:loading.attr="disabled" wire:target="postular">Postular</x-ui.button>

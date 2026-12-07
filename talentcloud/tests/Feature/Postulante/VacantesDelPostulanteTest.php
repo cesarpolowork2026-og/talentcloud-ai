@@ -10,6 +10,8 @@ use App\Livewire\Postulante\DetalleVacante;
 use App\Livewire\Postulante\MiCurriculo;
 use App\Livewire\Postulante\MisPostulaciones;
 use App\Livewire\Postulante\Vacantes;
+use App\Livewire\Seleccion\Central;
+use App\Livewire\Vacantes\PreguntasFiltro;
 use App\Models\Actividad;
 use App\Models\Candidato;
 use App\Models\Competencia;
@@ -23,6 +25,7 @@ use App\Notifications\AvisoNuevaPostulacion;
 use App\Repositories\Contracts\CandidatoRepository;
 use App\Services\Postulaciones\PostularCandidato;
 use App\Services\Postulaciones\PostularmeAVacante;
+use App\Services\Vacantes\PreguntasDeFiltro;
 use App\Tenancy\TenantContext;
 use Database\Seeders\Demo\DocumentosDePrueba;
 use Illuminate\Http\UploadedFile;
@@ -357,4 +360,64 @@ it('la tarjeta del listado muestra el sueldo y la jornada solo si la empresa los
     expect($html)->toContain('S/ 1 500 – 2 000 al mes · Tiempo completo')
         // «Product Designer» no indicó nada: no aparece ninguna línea de sueldo en su tarjeta.
         ->and(substr_count($html, ' al mes'))->toBe(1);
+});
+
+// — Preguntas de filtro —
+
+function ponerPreguntasDeFiltro(Vacante $vacante): void
+{
+    app(TenantContext::class)->ejecutarGlobal(fn () => app(PreguntasDeFiltro::class)->guardar($vacante, [
+        ['texto' => '¿Vives en Lima?', 'esperada' => true],
+        ['texto' => '¿Necesitas patrocinio de visa?', 'esperada' => false],
+    ]));
+}
+
+it('pide responder las preguntas de filtro y guarda si cumple, sin impedir postular', function () {
+    ponerPreguntasDeFiltro($this->backend);
+
+    Livewire::test(DetalleVacante::class, ['id' => $this->backend->id])
+        ->call('confirmar')
+        ->assertSee('¿Vives en Lima?')
+        ->call('postular')
+        ->assertHasErrors('postulacion')
+        ->assertSet('mostrarConfirmacion', true)
+        ->set('respuestas', ['si', 'si'])
+        ->call('postular')
+        ->assertHasNoErrors()
+        ->assertSet('postulado', true);
+
+    $postulacion = Postulacion::sinFiltroDeEmpresa()->where('candidato_id', $this->candidato->id)->sole();
+    expect($postulacion->cumple_filtro)->toBeFalse()
+        ->and($postulacion->respuestas_filtro[1])->toBe(['texto' => '¿Necesitas patrocinio de visa?', 'esperada' => false, 'respuesta' => true]);
+
+    actuarComo($this->marta);
+    Livewire::test(Central::class, ['vacante' => $this->backend])->assertSee('No cumple el filtro');
+    $this->get(route('postulaciones.show', $postulacion))->assertOk()->assertSee('¿Necesitas patrocinio de visa?')->assertSee('se esperaba «No»', false);
+});
+
+it('quien cumple las preguntas no lleva la marca', function () {
+    ponerPreguntasDeFiltro($this->backend);
+
+    Livewire::test(DetalleVacante::class, ['id' => $this->backend->id])
+        ->set('respuestas', ['si', 'no'])
+        ->call('postular')
+        ->assertHasNoErrors();
+
+    expect(Postulacion::sinFiltroDeEmpresa()->where('candidato_id', $this->candidato->id)->sole()->cumple_filtro)->toBeTrue();
+});
+
+it('la empresa edita las preguntas (hasta 3) y otra empresa no puede', function () {
+    actuarComo($this->marta);
+    Livewire::test(PreguntasFiltro::class, ['vacanteId' => $this->backend->id])
+        ->call('agregar')
+        ->set('preguntas.0.texto', '¿Tienes disponibilidad inmediata?')
+        ->call('guardar')
+        ->assertHasNoErrors()
+        ->call('agregar')->call('agregar')->call('agregar')
+        ->assertCount('preguntas', 3);
+
+    expect($this->backend->fresh()->preguntas_filtro)->toBe([['texto' => '¿Tienes disponibilidad inmediata?', 'esperada' => true]]);
+
+    actuarComo($this->clara);
+    Livewire::test(PreguntasFiltro::class, ['vacanteId' => $this->backend->id])->assertStatus(404);
 });

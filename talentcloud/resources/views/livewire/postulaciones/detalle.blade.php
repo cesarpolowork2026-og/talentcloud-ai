@@ -67,6 +67,22 @@
                 <dt class="text-neutral-700">Vacante</dt>
                 <dd class="m-0"><a href="{{ route('vacantes.show', $postulacion->vacante_id) }}" wire:navigate>{{ $vacante?->titulo }}</a></dd>
             </dl>
+            @if (! empty($postulacion->respuestas_filtro))
+                <div class="grid gap-2 border-t border-divider pt-3">
+                    <h2 class="m-0 text-14 font-semibold">Preguntas de filtro</h2>
+                    <ul class="m-0 grid list-none gap-1 p-0 text-14">
+                        @foreach ($postulacion->respuestas_filtro as $r)
+                            @php($ok = $r['respuesta'] === $r['esperada'])
+                            <li>
+                                <span aria-hidden="true" class="{{ $ok ? 'text-exito-700' : 'text-accent-2-700' }}">{{ $ok ? '✓' : '✗' }}</span>
+                                {{ $r['texto'] }} <strong>{{ $r['respuesta'] ? 'Sí' : 'No' }}</strong>
+                                <span class="{{ $ok ? 'sr-only' : 'text-13 text-neutral-700' }}">{{ $ok ? '(lo esperado)' : '(se esperaba «'.($r['esperada'] ? 'Sí' : 'No').'»)' }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <p class="m-0 text-13 text-neutral-700">Orienta: la decisión sigue siendo tuya.</p>
+                </div>
+            @endif
         </x-ui.card>
 
         <x-ui.card kicker="Currículum">

@@ -35,6 +35,9 @@ class DetalleVacante extends Component
 
     public bool $mostrarConfirmacion = false;
 
+    /** @var array<int, string> Respuestas a las preguntas de filtro (índice => 'si' | 'no'). */
+    public array $respuestas = [];
+
     /** Recién postulado en esta visita: muestra la confirmación. */
     public bool $postulado = false;
 
@@ -71,9 +74,11 @@ class DetalleVacante extends Component
         $this->mostrarConfirmacion = false;
 
         try {
-            $postularme->ejecutar($this->usuario(), $this->vacanteId);
+            $postularme->ejecutar($this->usuario(), $this->vacanteId, $this->respuestas);
         } catch (OperacionNoPermitida $e) {
             $this->addError('postulacion', $e->getMessage());
+            // Faltan respuestas: el diálogo sigue abierto para completarlas.
+            $this->mostrarConfirmacion = $e->campo === 'respuestas';
 
             return;
         }

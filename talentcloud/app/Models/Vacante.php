@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $sueldo_maximo Soles al mes.
  * @property EstadoVacante $estado
  * @property Carbon|null $publicada_at
+ * @property list<array{texto: string, esperada: bool}>|null $preguntas_filtro
  * @property Carbon $created_at
  */
 class Vacante extends Model
@@ -69,6 +70,7 @@ class Vacante extends Model
             'estado' => EstadoVacante::class,
             'publicada_at' => 'datetime',
             'cerrada_at' => 'datetime',
+            'preguntas_filtro' => 'array',
         ];
     }
 

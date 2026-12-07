@@ -27,7 +27,8 @@ class PostularmeAVacante
         private readonly PostularCandidato $postular,
     ) {}
 
-    public function ejecutar(User $postulante, int $vacanteId): Postulacion
+    /** @param  array<int, mixed>  $respuestas  Respuestas a las preguntas de filtro de la vacante (índice => sí/no). */
+    public function ejecutar(User $postulante, int $vacanteId, array $respuestas = []): Postulacion
     {
         $candidato = $postulante->candidato;
 
@@ -62,7 +63,7 @@ class PostularmeAVacante
             throw new OperacionNoPermitida('Alcanzaste el máximo de postulaciones por hora. Inténtalo más tarde.');
         }
 
-        $postulacion = $this->postular->ejecutar($vacante, $candidato, OrigenPostulacion::Postulante);
+        $postulacion = $this->postular->ejecutar($vacante, $candidato, OrigenPostulacion::Postulante, $respuestas);
         RateLimiter::hit($clave, 3600);
 
         CandidatoSePostulo::dispatch($postulacion, $postulante);

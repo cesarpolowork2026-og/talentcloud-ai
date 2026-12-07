@@ -169,6 +169,9 @@
                             <td>
                                 <a href="{{ $postulacion->match_detalle ? route('matching.show', $postulacion) : route('candidatos.show', $postulacion->candidato_id) }}" wire:navigate class="font-semibold">{{ $postulacion->candidato?->nombre }}</a>
                                 <div class="text-13 text-neutral-700">{{ $postulacion->candidato?->titular }}</div>
+                                @if ($postulacion->cumple_filtro === false)
+                                    <x-ui.tag tone="aviso" class="mt-1">No cumple el filtro</x-ui.tag>
+                                @endif
                             </td>
                             <td class="min-w-[130px]">
                                 @if ($postulacion->matchPorcentaje() !== null)
@@ -271,8 +274,15 @@
                                         class="block min-w-0 text-left text-14 font-semibold leading-tight text-ink"
                                     >{{ $postulacion->candidato?->nombre }}</button>
                                 </div>
-                                @if ($postulacion->esNueva() && ! $postulacion->estaRetirada())
-                                    <div><x-ui.tag tone="accent">Nueva</x-ui.tag></div>
+                                @if (($postulacion->esNueva() || $postulacion->cumple_filtro === false) && ! $postulacion->estaRetirada())
+                                    <div class="flex flex-wrap gap-1">
+                                        @if ($postulacion->esNueva())
+                                            <x-ui.tag tone="accent">Nueva</x-ui.tag>
+                                        @endif
+                                        @if ($postulacion->cumple_filtro === false)
+                                            <x-ui.tag tone="aviso">No cumple el filtro</x-ui.tag>
+                                        @endif
+                                    </div>
                                 @endif
                                 <div class="text-13 text-neutral-700">{{ $postulacion->candidato?->titular }}</div>
                                 @if ($postulacion->estaRetirada())

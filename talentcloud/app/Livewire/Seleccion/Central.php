@@ -497,7 +497,7 @@ class Central extends Component
     private function tarjetas(int $vacanteId, bool $conDetalle = false): Builder
     {
         return Postulacion::query()
-            ->select(['id', 'empresa_id', 'vacante_id', 'candidato_id', 'etapa', 'orden', 'etapa_cambiada_at', 'match_score', 'match_motor', 'match_calculado_at', 'created_at', 'retirada_at', 'requisitos_total', 'requisitos_cubiertos', 'obligatorios_faltantes'])
+            ->select(['id', 'empresa_id', 'vacante_id', 'candidato_id', 'etapa', 'orden', 'etapa_cambiada_at', 'match_score', 'match_motor', 'match_calculado_at', 'created_at', 'retirada_at', 'requisitos_total', 'requisitos_cubiertos', 'obligatorios_faltantes', 'cumple_filtro'])
             ->when($conDetalle, fn (Builder $q) => $q->addSelect('match_detalle'))
             ->with('candidato:id,nombre,titular')
             ->withCount('notas')
