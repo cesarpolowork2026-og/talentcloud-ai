@@ -15,6 +15,8 @@ use App\Models\Postulacion;
 use App\Models\Requisito;
 use App\Models\User;
 use App\Models\Vacante;
+use App\Services\Vacantes\SugerenciasDeRequisitos;
+use App\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
@@ -306,4 +308,22 @@ it('no cierra una vacante con alguien en Oferta: antes se le contrata o se le de
     $lucia->forceFill(['etapa' => EtapaPostulacion::Contratado])->save();
     Livewire::test(Detalle::class, ['vacante' => $this->backend])->call('cambiarEstado', 'cerrada')->assertHasNoErrors();
     expect($this->backend->fresh()->estado)->toBe(EstadoVacante::Cerrada);
+});
+
+it('sugiere requisitos de vacantes parecidas (públicas o propias) y no los de otra empresa en borrador', function () {
+    app(TenantContext::class)->ejecutarGlobal(function () {
+        $publica = Vacante::factory()->deEmpresa($this->vela)->enEstado(EstadoVacante::Abierta)->create(['titulo' => 'Backend Developer']);
+        $borradorAjeno = Vacante::factory()->deEmpresa($this->vela)->enEstado(EstadoVacante::Borrador)->create(['titulo' => 'Desarrollador Backend Go']);
+        foreach ([[$publica, 'Kotlin'], [$publica, 'SQL'], [$borradorAjeno, 'Golang Secreto']] as [$v, $nombre]) {
+            Requisito::factory()->create(['vacante_id' => $v->id, 'competencia_id' => Competencia::obtenerOCrear($nombre)->id]);
+        }
+        Requisito::factory()->create(['vacante_id' => $this->backend->id, 'competencia_id' => Competencia::obtenerOCrear('SQL')->id]);
+    });
+
+    expect(app(SugerenciasDeRequisitos::class)->para($this->backend))->toBe(['Kotlin']);
+
+    Livewire::test(Detalle::class, ['vacante' => $this->backend])
+        ->assertSee('Se piden en vacantes parecidas')
+        ->call('usarSugerencia', 'Kotlin')
+        ->assertSet('competencia', 'Kotlin');
 });

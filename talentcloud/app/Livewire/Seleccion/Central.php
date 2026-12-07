@@ -27,6 +27,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -416,6 +417,10 @@ class Central extends Component
     }
 
     /** «Ver solo ellas»: el ranking de quienes cumplen lo obligatorio. */
+    /** «Redescubrir» agregó a alguien: se vuelve a pintar el tablero con su tarjeta. */
+    #[On('postulacion-agregada')]
+    public function postulacionAgregada(): void {}
+
     public function verQuienesCumplen(): void
     {
         $this->vista = 'ranking';

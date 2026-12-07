@@ -18,6 +18,7 @@ use App\Services\Vacantes\ActualizarVacante;
 use App\Services\Vacantes\CambiarEstadoVacante;
 use App\Services\Vacantes\GestionarRequisitos;
 use App\Services\Vacantes\OperacionNoPermitida;
+use App\Services\Vacantes\SugerenciasDeRequisitos;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -69,6 +70,26 @@ class Detalle extends Component
     public ?int $requisitoSeleccionado = null;
 
     public bool $mostrarCierre = false;
+
+    /** Punto de partida para una descripción vacía: lo que una persona busca al leer una oferta. */
+    public const ESTRUCTURA_DE_DESCRIPCION = 'Qué harás:
+- 
+- 
+
+Qué buscamos:
+- 
+- 
+
+Qué ofrecemos:
+- 
+- ';
+
+    /** Elige una competencia sugerida: llena el formulario de requisito (la persona decide tipo e importancia). */
+    public function usarSugerencia(string $nombre): void
+    {
+        $this->authorize('update', $this->vacante());
+        $this->competencia = mb_substr(trim($nombre), 0, 120);
+    }
 
     public function mount(Vacante $vacante): void
     {
@@ -254,6 +275,8 @@ class Detalle extends Component
             'jornadas' => Jornada::opciones(),
             'pesos' => [1 => '1 · bajo', 2 => '2', 3 => '3 · medio', 4 => '4', 5 => '5 · alto'],
             'requisitoSeleccionado' => $seleccionado,
+            'sugeridas' => $vacante->estado->esEditable() ? app(SugerenciasDeRequisitos::class)->para($vacante) : [],
+            'estructuraSugerida' => self::ESTRUCTURA_DE_DESCRIPCION,
         ])->title($vacante->titulo);
     }
 

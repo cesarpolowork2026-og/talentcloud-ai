@@ -13,6 +13,7 @@ use App\Models\Evaluacion;
 use App\Models\Postulacion;
 use App\Models\User;
 use App\Models\Vacante;
+use App\Services\Entrevistas\PreguntasSugeridas;
 use App\Services\Evaluaciones\GuardarEvaluacion;
 use App\Services\Postulaciones\AnalisisBasicoDeRequisitos;
 use App\Services\Postulaciones\MoverPostulacion;
@@ -205,6 +206,10 @@ class Detalle extends Component
                 ? $postulacion->candidato->cvActual
                 : null,
             'cobertura' => $cobertura,
+            // Guía para entrevistar (sin IA nueva): solo mientras el proceso sigue y antes de decidir.
+            'preguntasSugeridas' => ! $postulacion->estaRetirada() && in_array($postulacion->etapa, [EtapaPostulacion::Postulado, EtapaPostulacion::EnRevision, EtapaPostulacion::Entrevista], true)
+                ? app(PreguntasSugeridas::class)->para($postulacion, $cobertura)
+                : [],
             // Acciones: el personal de la empresa, con la vacante abierta y la postulación no retirada (el admin SaaS solo supervisa).
             'editable' => $postulacion->vacante?->estado !== EstadoVacante::Cerrada
                 && ! $postulacion->estaRetirada()

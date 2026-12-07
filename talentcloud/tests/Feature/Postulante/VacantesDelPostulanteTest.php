@@ -421,3 +421,25 @@ it('la empresa edita las preguntas (hasta 3) y otra empresa no puede', function 
     actuarComo($this->clara);
     Livewire::test(PreguntasFiltro::class, ['vacanteId' => $this->backend->id])->assertStatus(404);
 });
+
+// — Preguntas sugeridas para la entrevista —
+
+it('sugiere preguntas de entrevista según el análisis: primero lo dudoso u obligatorio que falta', function () {
+    $postulacion = app(PostularmeAVacante::class)->ejecutar($this->marco, $this->backend->id);
+    [$java, $docker] = Requisito::withoutGlobalScopes()->where('vacante_id', $this->backend->id)->orderBy('id')->get()->all();
+
+    $detalle = ['version' => 1, 'score' => 40, 'motor' => 'fake', 'resumen' => null, 'requisitos' => [
+        ['requisito_id' => $java->id, 'competencia' => 'Java', 'porcentaje' => 50, 'nivel' => 'revisar', 'evidencia' => 'Proyectos con Spring en la universidad', 'motivo' => 'Mención breve'],
+        ['requisito_id' => $docker->id, 'competencia' => 'Docker', 'porcentaje' => 90, 'nivel' => 'coincide', 'evidencia' => 'Docker en producción', 'motivo' => 'Lo nombra'],
+    ]];
+    app(TenantContext::class)->ejecutarGlobal(fn () => $postulacion->forceFill(['match_detalle' => $detalle, 'match_score' => 40, 'match_calculado_at' => now()])->save());
+
+    actuarComo($this->marta);
+    $html = $this->get(route('postulaciones.show', $postulacion))->assertOk()
+        ->assertSee('Preguntas sugeridas para la entrevista')
+        ->assertSee('En tu CV mencionas «Proyectos con Spring en la universidad»', false)
+        ->assertSee('Cuéntanos un problema difícil que resolviste con Docker.')
+        ->getContent();
+
+    expect(strpos($html, 'Proyectos con Spring'))->toBeLessThan(strpos($html, 'problema difícil que resolviste con Docker'));
+});

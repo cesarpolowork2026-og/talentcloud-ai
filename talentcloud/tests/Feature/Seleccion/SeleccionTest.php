@@ -11,6 +11,7 @@ use App\Events\PostulacionCambioDeEtapa;
 use App\Jobs\CalcularMatch;
 use App\Livewire\Postulaciones\Detalle;
 use App\Livewire\Seleccion\Central;
+use App\Livewire\Seleccion\Redescubrir;
 use App\Matching\CumplimientoDeRequisitos;
 use App\Matching\MatchResult;
 use App\Matching\RequisitoMatch;
@@ -28,6 +29,7 @@ use App\Services\Postulaciones\PostularCandidato;
 use App\Services\Vacantes\OperacionNoPermitida;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -596,4 +598,39 @@ it('la ficha no ofrece acciones al admin SaaS ni sobre una postulación retirada
         ->assertDontSee('Programar entrevista')
         ->assertDontSee('Descartar')
         ->assertDontSeeHtml('wire:submit="moverA"'));
+});
+
+// — Redescubrir —
+
+it('redescubre a personas de la base que encajan con una vacante abierta y las agrega con un clic', function () {
+    Queue::fake();
+    $abierta = Vacante::factory()->deEmpresa($this->nimbus)->enEstado(EstadoVacante::Abierta)->create(['titulo' => 'Backend Java', 'creada_por' => $this->marta->id]);
+    Requisito::factory()->create(['vacante_id' => $abierta->id, 'competencia_id' => Competencia::obtenerOCrear('Java')->id, 'tipo' => TipoRequisito::Obligatorio]);
+    Cv::factory()->procesado('Cinco años con Java y Spring.')->create(['candidato_id' => $this->pablo->candidato_id]);
+    Cv::factory()->procesado('Diseño gráfico y branding.')->create(['candidato_id' => $this->elena->candidato_id]);
+    // Otra empresa: su candidato no es visible para Nimbus.
+    $ajeno = app(TenantContext::class)->ejecutarGlobal(fn () => Postulacion::factory()->paraVacante(Vacante::factory()->deEmpresa(Empresa::factory()->create())->create())->create());
+    Cv::factory()->procesado('Java experto.')->create(['candidato_id' => $ajeno->candidato_id]);
+
+    Livewire::withoutLazyLoading()->test(Redescubrir::class, ['vacanteId' => $abierta->id])
+        ->assertSee('Pablo Vega')
+        ->assertSee('antes: Desarrollador Backend (descartado)')
+        ->assertDontSee('Elena Ruiz')
+        ->assertDontSee($ajeno->candidato->nombre)
+        ->call('agregar', $this->pablo->candidato_id)
+        ->assertHasNoErrors()
+        ->assertSee('Agregaste a Pablo Vega a la vacante.')
+        ->assertDispatched('postulacion-agregada');
+
+    expect(Postulacion::where('vacante_id', $abierta->id)->where('candidato_id', $this->pablo->candidato_id)->exists())->toBeTrue();
+});
+
+it('no deja agregar desde Redescubrir a alguien de otra empresa', function () {
+    $abierta = Vacante::factory()->deEmpresa($this->nimbus)->enEstado(EstadoVacante::Abierta)->create(['creada_por' => $this->marta->id]);
+    Requisito::factory()->create(['vacante_id' => $abierta->id, 'competencia_id' => Competencia::obtenerOCrear('Java')->id]);
+    $ajeno = app(TenantContext::class)->ejecutarGlobal(fn () => Postulacion::factory()->paraVacante(Vacante::factory()->deEmpresa(Empresa::factory()->create())->create())->create());
+
+    Livewire::withoutLazyLoading()->test(Redescubrir::class, ['vacanteId' => $abierta->id])
+        ->call('agregar', $ajeno->candidato_id)
+        ->assertForbidden();
 });

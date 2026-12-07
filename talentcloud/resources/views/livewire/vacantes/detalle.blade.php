@@ -71,6 +71,17 @@
                 </x-ui.table>
             @endif
 
+            @if ($editable && ! $mostrarEdicionRequisito && $sugeridas !== [])
+                <div class="ia-bloque mt-4 grid gap-2">
+                    <p class="m-0 text-13 text-neutral-800"><span class="font-semibold">Se piden en vacantes parecidas:</span> elige una para agregarla abajo.</p>
+                    <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+                        @foreach ($sugeridas as $sugerida)
+                            <li><button type="button" class="tag tag-outline" wire:click="usarSugerencia(@js($sugerida))">+ {{ $sugerida }}</button></li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             @if ($editable && ! $mostrarEdicionRequisito)
                 <form wire:submit="agregarRequisito" class="mt-4 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_90px_auto]">
                     <x-ui.field label="Competencia" for="req-competencia" error="competencia">
@@ -132,6 +143,9 @@
                 </div>
                 <x-ui.field label="Descripción" for="vacante-descripcion" error="descripcion">
                     <x-ui.textarea wire:model="descripcion" id="vacante-descripcion" rows="6" placeholder="Responsabilidades, contexto del equipo, condiciones…" error="descripcion" :disabled="! $editable" />
+                    @if ($editable)
+                        <button type="button" class="mt-1 text-13 text-accent-700 underline" x-show="! $wire.descripcion.trim()" x-on:click="$wire.descripcion = @js($estructuraSugerida); $nextTick(() => document.getElementById('vacante-descripcion').focus())">Usar una estructura sugerida</button>
+                    @endif
                 </x-ui.field>
                 @if ($editable)
                     <x-ui.button type="submit" variant="primary" wire:loading.attr="disabled">Guardar cambios</x-ui.button>

@@ -134,6 +134,24 @@
         </x-ui.card>
     @endif
 
+    @if ($preguntasSugeridas !== [])
+        <x-ui.card class="card-ia mb-6 max-w-[980px]" kicker="Preguntas sugeridas para la entrevista">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="m-0 text-14 text-neutral-800">Salen del análisis de su CV frente a cada requisito: primero lo que falta confirmar.</p>
+                <x-ui.ia-sello>Sugerido</x-ui.ia-sello>
+            </div>
+            <ol class="m-0 grid gap-3 pl-5">
+                @foreach ($preguntasSugeridas as $sugerida)
+                    <li class="text-14">
+                        <span class="font-semibold">{{ $sugerida['pregunta'] }}</span>
+                        <span class="block text-13 text-neutral-700">{{ $sugerida['competencia'] }} · {{ $sugerida['porque'] }}</span>
+                    </li>
+                @endforeach
+            </ol>
+            <p class="m-0 text-13 text-neutral-700">Es una guía: tú decides qué preguntar.</p>
+        </x-ui.card>
+    @endif
+
     @if ($cv && $textoDelCv !== '')
         <x-ui.card class="mb-6 max-w-[980px]" kicker="Texto del CV">
             <p class="m-0 text-13 text-neutral-700">Texto extraído de «{{ $cv->nombre_original }}». Se resaltan las competencias que pide la vacante. El archivo original es el que vale: descárgalo si algo no se ve bien.</p>
