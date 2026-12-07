@@ -21,7 +21,7 @@
 >
     <span class="card-kicker block">{{ $label }}</span>
     <span @class([
-        'mt-1 block font-heading text-32 font-bold leading-none',
+        'mt-1 block font-heading text-32 font-bold leading-none tabular-nums',
         'text-accent-700' => $highlight && ! $tono,
         'text-accent-2-800' => $tono === 'urgente',
         'text-ia-800' => $tono === 'ia',

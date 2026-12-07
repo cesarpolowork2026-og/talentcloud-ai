@@ -35,10 +35,10 @@
     <meta name="twitter:card" content="summary_large_image">
 @endisset
 
-{{-- La fuente Plus Jakarta Sans va empaquetada en app.css (@fontsource). Se precargan los pesos del texto y de
-     los títulos (normal y negrita) para que no se descubran recién al leer el CSS. --}}
-@foreach (['400', '700'] as $peso)
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ Vite::asset('node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-'.$peso.'-normal.woff2') }}">
+{{-- La fuente Geist va empaquetada en app.css (@fontsource). Se precargan los pesos del texto y de
+     los títulos (normal y seminegrita) para que no se descubran recién al leer el CSS. --}}
+@foreach (['400', '600'] as $peso)
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ Vite::asset('node_modules/@fontsource/geist/files/geist-latin-'.$peso.'-normal.woff2') }}">
 @endforeach
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @livewireStyles

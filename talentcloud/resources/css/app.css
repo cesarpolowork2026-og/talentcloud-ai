@@ -1,11 +1,11 @@
 /* Design system Broadsheet: fuente → tokens → preflight → base → componentes → utilidades. */
 
-/* Plus Jakarta Sans alojada en el proyecto (subconjunto latino: cubre el español; sin Google Fonts). */
-@import '@fontsource/plus-jakarta-sans/latin-400.css';
-@import '@fontsource/plus-jakarta-sans/latin-400-italic.css';
-@import '@fontsource/plus-jakarta-sans/latin-500.css';
-@import '@fontsource/plus-jakarta-sans/latin-600.css';
-@import '@fontsource/plus-jakarta-sans/latin-700.css';
+/* Geist alojada en el proyecto (subconjunto latino: cubre el español; sin Google Fonts). */
+@import '@fontsource/geist/latin-400.css';
+@import '@fontsource/geist/latin-400-italic.css';
+@import '@fontsource/geist/latin-500.css';
+@import '@fontsource/geist/latin-600.css';
+@import '@fontsource/geist/latin-700.css';
 
 @import './broadsheet/tokens.css';
 

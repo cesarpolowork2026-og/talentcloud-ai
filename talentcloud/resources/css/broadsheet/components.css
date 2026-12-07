@@ -170,6 +170,8 @@
     border-bottom: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
   }
   .table tbody tr:hover { background: var(--color-neutral-100); }
+  /* TalentCloud: cifras alineadas (porcentajes, sueldos, conteos): se perciben más precisas y se comparan mejor. */
+  .table td, .tabular { font-variant-numeric: tabular-nums; }
 
   /* — dialog — */
   /* TalentCloud: el diálogo de acceso desenfoca la página de presentación que queda detrás. */

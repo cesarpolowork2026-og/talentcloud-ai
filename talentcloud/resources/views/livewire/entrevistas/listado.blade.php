@@ -17,7 +17,7 @@
         <x-ui.stat label="Próximos {{ App\Services\Entrevistas\ResumenDeAgenda::DIAS_PROXIMOS }} días" :value="$resumen->proximas" />
         <x-ui.stat label="Por confirmar" :value="$resumen->sin_confirmar" />
         {{-- Ya terminaron y siguen abiertas: hay que darlas por completadas (o cancelarlas) para poder evaluarlas. --}}
-        <x-ui.stat label="Por cerrar" :value="$resumen->por_cerrar" :highlight="$resumen->por_cerrar > 0" wire:click="alternarVencidas" :aria-pressed="$vencidas ? 'true' : 'false'" />
+        <x-ui.stat label="Por cerrar" :value="$resumen->por_cerrar" :tono="$resumen->por_cerrar > 0 ? 'urgente' : null" wire:click="alternarVencidas" :aria-pressed="$vencidas ? 'true' : 'false'" />
     </div>
 
     <x-ui.listado-controles

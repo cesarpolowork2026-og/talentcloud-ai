@@ -1,6 +1,6 @@
 /*
  * Tokens de TalentCloud AI. Nacieron como copia del DS Broadsheet del prototipo; desde el 07-12-2026 siguen
- * la dirección visual B «corporativo vibrante» (decisión del usuario): Plus Jakarta Sans, tarjetas blancas
+ * la dirección visual B «corporativo vibrante» (decisión del usuario): Geist (una sola familia; cifras con números tabulares), tarjetas blancas
  * sobre un fondo frío, esquinas pequeñas (estilo enterprise) y un color por función:
  *   petróleo (accent) = actuar · violeta (ia) = lo que hace la IA · rosa (accent-2) = urgente.
  * Es la fuente de verdad del aspecto: tailwind.config.js solo los expone. Contrastes medidos (WCAG AA).
@@ -73,9 +73,9 @@
   /* Tinta de impresión, no un acento de interfaz: el texto y la UI no la usan. */
   --color-process-yellow: #edbb00;
 
-  --font-heading: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-heading-weight: 700;
-  --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-heading: "Geist", system-ui, sans-serif;
+  --font-heading-weight: 600;
+  --font-body: "Geist", system-ui, sans-serif;
 
   /* Densidad 1.25× ya aplicada. */
   --space-1: 5.0px;
