@@ -24,6 +24,12 @@
             </x-slot:breadcrumbs>
         </x-ui.page-header>
 
+        @if ($invitado)
+            <div class="ia-bloque mb-5 text-14 text-neutral-800" role="note">
+                <strong class="font-semibold">{{ $vacante->empresa?->nombre }} te invitó a postular:</strong> vio que tu CV encaja con esta vacante, sin conocer tu nombre. Si te interesa, postula; si no, no tienes que hacer nada.
+            </div>
+        @endif
+
         <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <x-vacantes.ficha-publica :vacante="$vacante" />
 

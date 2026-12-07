@@ -64,7 +64,8 @@ it('no supera el presupuesto de consultas de cada página', function () {
         'admin@nimbus.com' => ['/dashboard' => 22],
         'admin@talentcloud.ai' => ['/dashboard' => 25, '/calidad-ia' => 9, '/candidatos' => 14],
         // Mis postulaciones: +2 por «Vacantes para ti» (sus encajes y las vacantes; el CV y las postulaciones van en subconsultas).
-        'marco@correo.com' => ['/postulante/postulaciones' => 12, "/postulante/vacantes/{$ids['abierta']}" => 11],
+        // Detalle de una vacante: +1 por «te invitó a postular» (una lectura por id, solo si aún no postuló).
+        'marco@correo.com' => ['/postulante/postulaciones' => 12, "/postulante/vacantes/{$ids['abierta']}" => 12],
     ];
 
     $excedidas = [];

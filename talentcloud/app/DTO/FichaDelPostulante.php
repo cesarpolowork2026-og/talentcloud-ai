@@ -8,5 +8,7 @@ final readonly class FichaDelPostulante
     public function __construct(
         public ?string $titular,
         public ?string $telefono,
+        /** Se deja encontrar por las empresas («Buscar talento»); null = no tocar. */
+        public ?bool $buscable = null,
     ) {}
 }

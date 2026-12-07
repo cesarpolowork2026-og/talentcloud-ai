@@ -7,6 +7,7 @@ use App\Enums\FuenteCompetencia;
 use App\Models\Competencia;
 use App\Models\Cv;
 use App\Models\Entrevista;
+use App\Models\InvitacionAPostular;
 use App\Models\Postulacion;
 use App\Models\User;
 use App\Repositories\Contracts\EntrevistaRepository;
@@ -59,7 +60,18 @@ class ExportarMisDatos
                 'telefono' => $candidato->telefono,
                 'titular' => $candidato->titular,
                 'consentimiento_el' => $candidato->consentimiento_at?->toIso8601String(),
+                'visible_para_empresas_desde' => $candidato->buscable_desde?->toIso8601String(),
             ],
+            'invitaciones_a_postular' => InvitacionAPostular::sinFiltroDeEmpresa()
+                ->where('candidato_id', $candidato->id)
+                ->with(['vacante' => fn ($q) => $q->withoutGlobalScopes()->with('empresa:id,nombre')])
+                ->oldest()
+                ->get()
+                ->map(fn (InvitacionAPostular $i) => [
+                    'vacante' => $i->vacante?->titulo,
+                    'empresa' => $i->vacante?->empresa?->nombre,
+                    'fecha' => $i->created_at->toIso8601String(),
+                ])->values()->all(),
             'cvs' => $candidato->cvs()->oldest()->get()->map(fn (Cv $cv) => [
                 'archivo' => $cv->nombre_original,
                 'tipo' => $cv->mime,

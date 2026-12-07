@@ -23,6 +23,7 @@ new class extends Component
     public bool $esPostulante = false;
     public string $titular = '';
     public string $telefono = '';
+    public bool $buscable = false;
 
     /**
      * Mount the component.
@@ -37,6 +38,7 @@ new class extends Component
         $this->esPostulante = $candidato !== null;
         $this->titular = (string) $candidato?->titular;
         $this->telefono = (string) $candidato?->telefono;
+        $this->buscable = $candidato?->buscable_desde !== null;
     }
 
     /**
@@ -59,7 +61,7 @@ new class extends Component
         ], ['telefono.regex' => 'El teléfono solo puede tener números, espacios y los signos + ( ) . -'], ['titular' => 'titular', 'telefono' => 'teléfono', 'password_actual' => 'contraseña actual']);
 
         $ficha = $user->candidato !== null
-            ? new FichaDelPostulante(trim($validated['titular'] ?? '') ?: null, trim($validated['telefono'] ?? '') ?: null)
+            ? new FichaDelPostulante(trim($validated['titular'] ?? '') ?: null, trim($validated['telefono'] ?? '') ?: null, $this->buscable)
             : null;
 
         $actualizar->ejecutar($user, $validated['name'], $validated['email'], $validated['notificaciones_email'], $ficha);
@@ -128,6 +130,11 @@ new class extends Component
                 <x-ui.field label="Teléfono (opcional)" for="telefono" error="telefono">
                     <x-ui.input wire:model="telefono" id="telefono" type="tel" error="telefono" autocomplete="tel" placeholder="+51 999 999 999" maxlength="40" />
                 </x-ui.field>
+
+                <div class="grid gap-1">
+                    <x-ui.checkbox wire:model="buscable" id="buscable">Permitir que las empresas me encuentren e inviten a postular</x-ui.checkbox>
+                    <p class="m-0 text-13 text-neutral-700">Verán solo tu titular y cuánto encaja tu CV con su vacante, nunca tu nombre ni tus datos de contacto. Puedes desactivarlo cuando quieras. <a href="{{ route('privacidad') }}" target="_blank">Más información</a></p>
+                </div>
             @endif
 
             <x-ui.checkbox wire:model="notificaciones_email" id="notificaciones_email">Recibir notificaciones por correo</x-ui.checkbox>

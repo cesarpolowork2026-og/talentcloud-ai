@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $empresa_origen_id
  * @property string $nombre
  * @property Carbon|null $consentimiento_at
+ * @property Carbon|null $buscable_desde
  */
 class Candidato extends Model
 {
@@ -39,12 +40,14 @@ class Candidato extends Model
         'telefono',
         'titular',
         'consentimiento_at',
+        'buscable_desde',
     ];
 
     protected function casts(): array
     {
         return [
             'consentimiento_at' => 'datetime',
+            'buscable_desde' => 'datetime',
         ];
     }
 

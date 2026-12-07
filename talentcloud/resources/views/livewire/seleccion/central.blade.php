@@ -108,6 +108,7 @@
 
         @if ($editable && $vacante->estado === \App\Enums\EstadoVacante::Abierta && trim($buscarPostulante) === '')
             <livewire:seleccion.redescubrir :vacante-id="$vacante->id" :key="'redescubrir-'.$vacante->id" />
+            <livewire:seleccion.buscar-talento :vacante-id="$vacante->id" :key="'talento-'.$vacante->id" />
         @endif
 
         {{-- Encontrar a un postulante sin recorrer columnas largas: filtra todas las etapas por nombre o correo. --}}

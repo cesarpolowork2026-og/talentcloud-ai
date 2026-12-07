@@ -18,6 +18,7 @@
             <li>Las empresas solo publican vacantes reales y tratan los datos de los candidatos únicamente para sus procesos de selección.</li>
             <li>No está permitido usar la plataforma para discriminar a los candidatos por motivos prohibidos por la ley, como el origen, el sexo, la religión, la opinión, la condición económica o la discapacidad.</li>
             <li>Quien registra a un candidato sin cuenta declara haber obtenido su consentimiento para hacerlo.</li>
+            <li>Las empresas usan «Talento en TalentCloud que encaja» solo para invitar a postular a vacantes reales, y no intentan identificar por otros medios a quien aparece de forma anónima.</li>
         </ul>
 
         <h2 id="ia">4. La inteligencia artificial sugiere; las personas deciden</h2>

@@ -87,7 +87,7 @@ return [
         'ruc' => env('LEGAL_RUC'),
         'domicilio' => env('LEGAL_DOMICILIO'),
         // Fecha de la última versión de los textos (cambiarla al editarlos).
-        'actualizado' => '2026-11-16',
+        'actualizado' => '2026-12-07',
     ],
 
     /*

@@ -24,6 +24,7 @@
         <ul>
             <li>Gestionar tus postulaciones y los procesos de selección de las empresas.</li>
             <li>Analizar tu CV con inteligencia artificial para extraer competencias y compararlas con los requisitos de cada vacante. El resultado es un porcentaje de coincidencia que <strong>siempre cita el fragmento de tu CV que lo respalda</strong>.</li>
+            <li>Comparar tu CV con las vacantes abiertas para mostrarte cuánto encajas con cada una, recomendarte vacantes y avisarte cuando se publica una donde encajas. Ese resultado es tuyo: las empresas no lo ven, salvo que actives la opción del punto 4 o postules.</li>
             <li>Avisarte por correo y en la aplicación de los cambios en tus postulaciones y entrevistas.</li>
             <li>Mantener la seguridad de la plataforma y de las cuentas.</li>
         </ul>
@@ -35,6 +36,7 @@
         <h2 id="acceso">4. Quién ve tus datos</h2>
         <ul>
             <li><strong>Las empresas a cuyas vacantes postulas</strong>, o que te registraron en un proceso, y solo su personal de selección. Una empresa no ve tus postulaciones a otras empresas.</li>
+            <li><strong>Solo si lo activas</strong> en «Mi perfil» («Permitir que las empresas me encuentren»): las empresas con una vacante abierta donde tu CV encaja ven tu titular, el porcentaje de encaje y las competencias que cumples, <strong>sin tu nombre ni tus datos de contacto</strong>, y pueden invitarte a postular. Viene desactivado y lo apagas cuando quieras; verán tu CV solo si decides postular.</li>
             <li>Cada empresa escribe sus propias notas internas y evaluaciones de tu proceso; las demás empresas no las ven.</li>
             <li>El equipo de administración de TalentCloud AI, para dar soporte y supervisar la calidad del análisis.</li>
             <li>Nuestros proveedores de infraestructura (alojamiento en Google Cloud y envío de correos), que tratan los datos por nuestro encargo y con sus propias garantías de seguridad. Los servidores pueden estar fuera del Perú.</li>

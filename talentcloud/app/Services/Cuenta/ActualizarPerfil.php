@@ -34,6 +34,11 @@ class ActualizarPerfil
             if ($ficha !== null) {
                 $datosDeLaFicha['titular'] = $ficha->titular;
                 $datosDeLaFicha['telefono'] = $ficha->telefono;
+
+                // Se conserva la fecha en que aceptó: solo cambia al activarlo o desactivarlo.
+                if ($ficha->buscable !== null && $ficha->buscable !== ($user->candidato?->buscable_desde !== null)) {
+                    $datosDeLaFicha['buscable_desde'] = $ficha->buscable ? now() : null;
+                }
             }
 
             $user->candidato?->update($datosDeLaFicha);

@@ -6,8 +6,11 @@ use App\Livewire\Dashboard\Panel;
 use App\Livewire\Entrevistas\Listado as ListadoEntrevistas;
 use App\Livewire\Matching\Detalle as DetalleMatching;
 use App\Livewire\Postulaciones\Detalle as DetalleDePostulacion;
+use App\Livewire\Seleccion\BuscarTalento;
 use App\Livewire\Seleccion\Central;
+use App\Livewire\Seleccion\Redescubrir;
 use App\Livewire\Vacantes\Listado as ListadoVacantes;
+use App\Livewire\Vacantes\PreguntasFiltro;
 use App\Models\Candidato;
 use App\Models\Cv;
 use App\Models\Empresa;
@@ -120,6 +123,9 @@ it('no deja abrir en Livewire una vacante, entrevista, candidato o postulación 
     negadoPorLivewire(Livewire::test(DetalleDePostulacion::class, ['postulacion' => $this->postulacion]));
     negadoPorLivewire(Livewire::test(DetalleCandidato::class, ['candidato' => $this->candidato]));
     negadoPorLivewire(Livewire::test(Central::class, ['vacante' => $this->vacante]));
+    negadoPorLivewire(Livewire::withoutLazyLoading()->test(Redescubrir::class, ['vacanteId' => $this->vacante->id]));
+    negadoPorLivewire(Livewire::withoutLazyLoading()->test(BuscarTalento::class, ['vacanteId' => $this->vacante->id]));
+    negadoPorLivewire(Livewire::test(PreguntasFiltro::class, ['vacanteId' => $this->vacante->id]));
 
     // La entrevista sigue intacta.
     expect($this->entrevista->fresh()->estado)->toBe($this->entrevista->estado);

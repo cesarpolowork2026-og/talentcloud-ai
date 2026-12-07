@@ -28,8 +28,8 @@ class Redescubrir extends Component
 
     public function mount(int $vacanteId): void
     {
-        $this->authorize('update', $this->vacante());
         $this->vacanteId = $vacanteId;
+        $this->authorize('update', $this->vacante());
     }
 
     public function agregar(int $candidatoId, PostularCandidato $postular): void
@@ -69,7 +69,7 @@ class Redescubrir extends Component
 
     private function vacante(): Vacante
     {
-        $vacante = Vacante::find($this->vacanteId ?? 0);
+        $vacante = Vacante::find($this->vacanteId);
         abort_if($vacante === null, 404);
 
         return $vacante;

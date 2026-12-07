@@ -8,6 +8,7 @@ use App\Livewire\Concerns\SeActualizaSola;
 use App\Models\Candidato;
 use App\Models\Cv;
 use App\Models\Encaje;
+use App\Models\InvitacionAPostular;
 use App\Models\Postulacion;
 use App\Models\User;
 use App\Models\Vacante;
@@ -133,6 +134,9 @@ class DetalleVacante extends Component
             'cv' => $cv,
             'yaPostulo' => $suPostulacion !== null,
             'laRetiro' => $suPostulacion?->estaRetirada() ?? false,
+            // La empresa lo invitó desde «Buscar talento» (solo si aún no postuló).
+            'invitado' => $vacante !== null && $suPostulacion === null && $candidato !== null
+                && InvitacionAPostular::sinFiltroDeEmpresa()->where('vacante_id', $vacante->id)->where('candidato_id', $candidato->id)->exists(),
         ])->title($vacante->titulo ?? 'Vacante');
     }
 
