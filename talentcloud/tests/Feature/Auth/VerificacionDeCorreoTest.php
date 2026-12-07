@@ -27,6 +27,17 @@ test('la pantalla de verificación recuerda revisar la carpeta de spam', functio
     $this->actingAs($user)->get('/verify-email')->assertOk()->assertSee('carpeta de spam');
 });
 
+test('al verificar el correo, el postulante ve el mensaje para postulantes y la empresa el suyo', function () {
+    $this->actingAs(User::factory()->postulante()->unverified()->create())->get('/verify-email')
+        ->assertSee('Postula con tu CV y sigue cada proceso.')
+        ->assertDontSee('Encuentra el talento que necesitas.');
+
+    auth()->logout();
+
+    $this->actingAs(User::factory()->unverified()->create())->get('/verify-email')
+        ->assertSee('Encuentra el talento que necesitas.');
+});
+
 test('el sitemap responde un XML válido', function () {
     $respuesta = $this->get('/sitemap.xml');
 

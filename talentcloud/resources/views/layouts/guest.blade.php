@@ -2,10 +2,11 @@
     Pantallas de acceso fuera de la presentación (crear empresa, registro de
     postulante, contraseña, verificación e invitación): la misma cabecera, pie y
     composición que el hero de layouts.presentacion. $slot es el formulario.
-    El mensaje de la izquierda se dirige al postulante en su registro y a la
-    empresa en el resto (texto y tarjeta de coincidencias de Login.dc.html).
+    El mensaje de la izquierda se dirige al postulante en su registro (y con su
+    sesión, p. ej. al verificar el correo) y a la empresa en el resto (texto y tarjeta de coincidencias de Login.dc.html).
 --}}
-@php($paraPostulante = request()->routeIs('register.postulante'))
+{{-- Con sesión (verificar el correo), según el rol: un postulante no debe ver el mensaje para empresas. --}}
+@php($paraPostulante = request()->routeIs('register.postulante') || auth()->user()?->hasRole(\App\Enums\Rol::Postulante->value))
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>

@@ -2,8 +2,13 @@
 
 namespace App\Services\Postulaciones;
 
+use App\Enums\EstadoProcesamientoCv;
 use App\Jobs\CalcularEncajes;
+use App\Models\Cv;
 use App\Models\Encaje;
+use App\Models\Postulacion;
+use App\Models\Vacante;
+use App\Repositories\Contracts\VacanteRepository;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -13,6 +18,11 @@ use Illuminate\Support\Facades\Cache;
  */
 class EncajesDelPostulante
 {
+    /** Por debajo de este encaje (%) no se recomienda una vacante. */
+    public const MINIMO_PARA_RECOMENDAR = 25;
+
+    public function __construct(private readonly VacanteRepository $vacantes) {}
+
     /** Columnas para ordenar y resumir (sin el detalle JSON, que solo se lee para las tarjetas a la vista). */
     private const LIGERAS = ['id', 'cv_id', 'vacante_id', 'puntaje', 'motor', 'requisitos_total', 'requisitos_cubiertos', 'obligatorios_faltantes', 'calculado_at'];
 
@@ -40,6 +50,42 @@ class EncajesDelPostulante
     public function de(int $cvId, int $vacanteId): ?Encaje
     {
         return $this->conDetalle($cvId, [$vacanteId])->first();
+    }
+
+    /**
+     * Las vacantes abiertas de mejor encaje con el CV actual del candidato a las que aún no postuló («Vacantes para
+     * ti»), con su encaje cargado. Solo las que tienen algo en común con el CV: recomendar un 0 % no ayuda.
+     * Dos consultas (CV y postulaciones van como subconsultas); si aún no hay encajes, pide calcularlos.
+     *
+     * @return Collection<int, Vacante>
+     */
+    public function mejoresPara(int $candidatoId, int $limite = 3): Collection
+    {
+        $cvActual = Cv::where('candidato_id', $candidatoId)->latest('id')->limit(1)->select('id');
+
+        $encajes = Encaje::whereIn('cv_id', $cvActual)
+            ->whereNotNull('calculado_at')
+            ->where('puntaje', '>=', self::MINIMO_PARA_RECOMENDAR)
+            ->whereNotIn('vacante_id', Postulacion::sinFiltroDeEmpresa()->where('candidato_id', $candidatoId)->select('vacante_id'))
+            ->whereIn('vacante_id', $this->vacantes->publicadas()->setEagerLoads([])->select('vacantes.id'))
+            ->orderByDesc('puntaje')
+            ->limit($limite)
+            ->get()
+            ->keyBy('vacante_id');
+
+        if ($encajes->isEmpty()) {
+            $cv = Cv::whereIn('id', $cvActual)->first(['id', 'estado_procesamiento']);
+
+            if ($cv?->estado_procesamiento === EstadoProcesamientoCv::Procesado) {
+                $this->pedirSiFaltan($cv->id, 1, 0);
+            }
+
+            return collect();
+        }
+
+        $vacantes = $this->vacantes->publicadasParaListado()->whereIn('vacantes.id', $encajes->keys()->all())->get()->keyBy('id');
+
+        return $encajes->map(fn (Encaje $e) => $vacantes->get($e->vacante_id)?->setRelation('encaje', $e))->filter()->values();
     }
 
     /**

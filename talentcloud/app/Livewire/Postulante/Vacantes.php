@@ -227,7 +227,7 @@ class Vacantes extends Component
     {
         $ids = $puntajes
             ->reject(fn (float $p, int $id) => array_key_exists($id, $postuladas)
-                || ($resumenes->get($id)?->porcentaje() ?? $coberturas[$id]->porcentaje() ?? 0) < 25)
+                || ($resumenes->get($id)?->porcentaje() ?? $coberturas[$id]->porcentaje() ?? 0) < EncajesDelPostulante::MINIMO_PARA_RECOMENDAR)
             ->sortDesc()
             ->keys()
             ->take(3)

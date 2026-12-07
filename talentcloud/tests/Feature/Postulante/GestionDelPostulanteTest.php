@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\EstadoDeMiPostulacion;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
 use App\Enums\Jornada;
@@ -135,6 +136,30 @@ it('no puede quitar la postulación de otra persona', function () {
 
     Livewire::test(MisPostulaciones::class)->call('verDetalle', $ajena->id)->assertNotFound();
     expect(Postulacion::sinFiltroDeEmpresa()->find($ajena->id)->oculta_para_postulante_at)->toBeNull();
+});
+
+// — Resumen, siguiente paso y vacantes para ti —
+
+it('muestra un resumen, el siguiente paso de cada proceso y las vacantes donde mejor encaja', function () {
+    postulacionDeRenzo($this, $this->cocina, EtapaPostulacion::EnRevision);
+    calcularEncajesDe($this->cv);
+
+    Livewire::test(MisPostulaciones::class)
+        ->assertSee('En curso')
+        ->assertSee('Finalizadas')
+        ->assertSee(EstadoDeMiPostulacion::EnRevision->siguientePaso())
+        ->assertSee('Vacantes para ti')
+        ->assertSeeHtml('wire:key="para-ti-'.$this->backend->id.'"')
+        ->assertDontSeeHtml('wire:key="para-ti-'.$this->cocina->id.'"');
+});
+
+it('sin postulaciones igual le sugiere vacantes (la pantalla nunca queda vacía)', function () {
+    calcularEncajesDe($this->cv);
+
+    Livewire::test(MisPostulaciones::class)
+        ->assertSee('Todavía no tienes postulaciones')
+        ->assertSee('Vacantes para ti')
+        ->assertDontSee('Entrevistas próximas');
 });
 
 // — Vacantes según el CV —

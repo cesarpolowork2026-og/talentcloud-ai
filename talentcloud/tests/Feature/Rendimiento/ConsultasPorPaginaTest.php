@@ -62,7 +62,8 @@ it('no supera el presupuesto de consultas de cada página', function () {
         // Dashboard de gerencia: atención, ahorro, plan, actividad y el tiempo por etapa suman consultas fijas (ninguna por fila).
         'admin@nimbus.com' => ['/dashboard' => 22],
         'admin@talentcloud.ai' => ['/dashboard' => 25, '/calidad-ia' => 9, '/candidatos' => 14],
-        'marco@correo.com' => ['/postulante/postulaciones' => 10, "/postulante/vacantes/{$ids['abierta']}" => 11],
+        // Mis postulaciones: +2 por «Vacantes para ti» (sus encajes y las vacantes; el CV y las postulaciones van en subconsultas).
+        'marco@correo.com' => ['/postulante/postulaciones' => 12, "/postulante/vacantes/{$ids['abierta']}" => 11],
     ];
 
     $excedidas = [];

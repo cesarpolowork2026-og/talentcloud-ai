@@ -5,6 +5,15 @@
 <div wire:poll.15s.visible="revisarCambios">
     <x-ui.page-header title="Mis postulaciones" subtitle="Sigue el estado de tus procesos de selección." />
 
+    {{-- De un vistazo: cuántos procesos siguen en marcha, qué entrevistas vienen y cuántos terminaron. --}}
+    @if (! $verQuitadas && $postulaciones->isNotEmpty())
+        <div class="mb-5 grid grid-cols-3 gap-3">
+            <x-ui.stat label="En curso" :value="$resumen['en_curso']" />
+            <x-ui.stat label="Entrevistas próximas" :value="$resumen['entrevistas']" :tono="$resumen['entrevistas'] > 0 ? 'urgente' : null" />
+            <x-ui.stat label="Finalizadas" :value="$resumen['finalizadas']" />
+        </div>
+    @endif
+
     {{-- Quitar de la lista (solo se oculta aquí: la empresa conserva su historial) y volver a verlas. --}}
     @if ($verQuitadas || $finalizadas > 0 || $quitadas > 0)
         <div class="-mt-3 mb-4 flex flex-wrap items-center gap-3 text-14">
@@ -49,6 +58,7 @@
                                 <span class="text-13 text-neutral-600">Postulaste el {{ Formato::fechaCorta($postulacion->created_at) }}</span>
                             </div>
                             <x-postulante.progreso :estado="EstadoDeMiPostulacion::de($postulacion)" compacto />
+                            <p class="m-0 text-13 text-neutral-700">{{ EstadoDeMiPostulacion::de($postulacion)->siguientePaso() }}</p>
                         </x-ui.card>
                     </li>
                 @endforeach
@@ -61,13 +71,16 @@
                 </x-slot:head>
                 @foreach ($postulaciones as $postulacion)
                     <tr class="tc-row" wire:key="mi-postulacion-{{ $postulacion->id }}" wire:click="verDetalle({{ $postulacion->id }})">
-                        <td><x-ui.boton-fila wire:click.stop="verDetalle({{ $postulacion->id }})">{{ $postulacion->vacante?->titulo }}</x-ui.boton-fila></td>
+                        <td>
+                            <x-ui.boton-fila wire:click.stop="verDetalle({{ $postulacion->id }})">{{ $postulacion->vacante?->titulo }}</x-ui.boton-fila>
+                            <p class="m-0 mt-1 text-13 text-neutral-700">{{ EstadoDeMiPostulacion::de($postulacion)->siguientePaso() }}</p>
+                        </td>
                         <td>{{ $postulacion->vacante?->empresa?->nombre }}</td>
                         <td>
                             <x-ui.estado :valor="EstadoDeMiPostulacion::de($postulacion)" />
                             <x-postulante.progreso :estado="EstadoDeMiPostulacion::de($postulacion)" compacto class="mt-2" />
                         </td>
-                        <td class="text-neutral-600">{{ Formato::fechaCorta($postulacion->created_at) }}</td>
+                        <td class="whitespace-nowrap text-neutral-600">{{ Formato::fechaCorta($postulacion->created_at) }}</td>
                     </tr>
                 @endforeach
             </x-ui.table>
@@ -90,6 +103,28 @@
                     </ul>
                 </x-ui.card>
             @endif
+            @if ($paraTi->isNotEmpty())
+                <x-ui.card elev="sm" class="card-ia">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="card-kicker m-0 !text-ia-800">Vacantes para ti</h2>
+                        <x-ui.ia-sello />
+                    </div>
+                    <p class="m-0 text-13 text-neutral-700">Donde mejor encaja tu CV y aún no postulaste.</p>
+                    <ul class="m-0 grid list-none gap-3 p-0">
+                        @foreach ($paraTi as $vacante)
+                            <li class="grid gap-1 border-t border-ia-200 pt-3" wire:key="para-ti-{{ $vacante->id }}">
+                                <a href="{{ route('postulante.vacantes.show', $vacante->id) }}" wire:navigate class="font-semibold text-neutral-900 hover:text-accent-700">{{ $vacante->titulo }}</a>
+                                <span class="text-13 text-neutral-700">{{ $vacante->empresa?->nombre }} · {{ $vacante->lugarYModalidad() }}</span>
+                                <div class="flex items-center gap-2">
+                                    <div class="barra-encaje flex-1" role="img" aria-label="Encaje con tu CV: {{ $vacante->encaje->porcentaje() }} %"><span class="{{ $vacante->encaje->nivel() === 'alto' ? 'bg-ia-700' : 'bg-ia-500' }}" style="width: {{ $vacante->encaje->porcentaje() }}%"></span></div>
+                                    <span class="tabular text-13 font-semibold text-ia-800">{{ $vacante->encaje->porcentaje() }} %</span>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <x-ui.button size="sm" :href="route('postulante.vacantes').'?ordenar=compatibles'" wire:navigate>Ver todas por encaje</x-ui.button>
+                </x-ui.card>
+            @endif
             <livewire:postulante.mi-curriculo />
             <p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-13">
                 <a href="{{ route('postulante.mis-datos') }}" download class="text-neutral-700 underline hover:text-accent-700">Descargar mis datos</a>
@@ -105,6 +140,7 @@
             <x-postulante.progreso :estado="EstadoDeMiPostulacion::de($seleccionada)" class="mb-4" />
             <p class="m-0 whitespace-pre-line">{{ $seleccionada->vacante?->empresa?->nombre }}
 Estado: {{ EstadoDeMiPostulacion::de($seleccionada)->etiqueta() }} — {{ EstadoDeMiPostulacion::de($seleccionada)->explicacion() }}
+{{ EstadoDeMiPostulacion::de($seleccionada)->siguientePaso() }}
 Postulación enviada el {{ Formato::fechaCorta($seleccionada->created_at) }}.@if ($competencias)
 
 La IA identificó en tu CV {{ $competencias[0] }} de {{ $competencias[1] }} {{ $competencias[1] === 1 ? 'competencia' : 'competencias' }} que pide la vacante.@endif</p>

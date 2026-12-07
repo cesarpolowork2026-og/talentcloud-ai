@@ -10,7 +10,9 @@ use App\Models\Candidato;
 use App\Models\Entrevista;
 use App\Models\Postulacion;
 use App\Models\User;
+use App\Models\Vacante;
 use App\Repositories\Contracts\EntrevistaRepository;
+use App\Services\Postulaciones\EncajesDelPostulante;
 use App\Services\Postulaciones\OcultarPostulaciones;
 use App\Services\Postulaciones\RetirarPostulacion;
 use App\Services\Vacantes\OperacionNoPermitida;
@@ -146,12 +148,16 @@ class MisPostulaciones extends Component
         $this->postulacionSeleccionada = null;
     }
 
-    public function render(EntrevistaRepository $entrevistasRepo): View
+    public function render(EntrevistaRepository $entrevistasRepo, EncajesDelPostulante $encajes): View
     {
         $postulaciones = $this->postulaciones();
         /** @var User $usuario */
         $usuario = auth()->user();
         $entrevistas = $usuario->candidato ? $entrevistasRepo->delCandidato($usuario->candidato) : collect();
+        $proximas = $entrevistas
+            ->filter(fn (Entrevista $e) => in_array($e->estado, [EstadoEntrevista::Pendiente, EstadoEntrevista::Confirmada], true) && $e->inicia_at->isFuture())
+            ->values();
+        $estados = $postulaciones->map(fn (Postulacion $p) => EstadoDeMiPostulacion::de($p));
 
         return view('livewire.postulante.mis-postulaciones', [
             'postulaciones' => $postulaciones,
@@ -162,10 +168,26 @@ class MisPostulaciones extends Component
             'seleccionada' => $this->postulacionSeleccionada !== null && ($this->mostrarDetalle || $this->mostrarRetiro || $this->mostrarQuitar) ? $this->seleccionada() : null,
             'entrevistasPorPostulacion' => $entrevistas->groupBy('postulacion_id'),
             // Próximas: pendientes o confirmadas y aún por celebrarse.
-            'proximas' => $entrevistas
-                ->filter(fn (Entrevista $e) => in_array($e->estado, [EstadoEntrevista::Pendiente, EstadoEntrevista::Confirmada], true) && $e->inicia_at->isFuture())
-                ->values(),
+            'proximas' => $proximas,
+            'resumen' => [
+                'en_curso' => $estados->filter(fn (EstadoDeMiPostulacion $e) => $e->puedeRetirarse())->count(),
+                'entrevistas' => $proximas->count(),
+                'finalizadas' => $estados->reject(fn (EstadoDeMiPostulacion $e) => $e->puedeRetirarse())->count(),
+            ],
+            'paraTi' => $this->vacantesParaTi($encajes),
         ]);
+    }
+
+    /**
+     * «Vacantes para ti»: las de mejor encaje con su CV a las que aún no postuló.
+     *
+     * @return Collection<int, Vacante>
+     */
+    private function vacantesParaTi(EncajesDelPostulante $encajes): Collection
+    {
+        $candidatoId = $this->postulante()->candidato?->id;
+
+        return $candidatoId === null ? collect() : $encajes->mejoresPara($candidatoId);
     }
 
     private function postulante(): User
