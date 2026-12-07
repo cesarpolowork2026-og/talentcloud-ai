@@ -1,6 +1,6 @@
 {{--
     Botón Broadsheet (.btn).
-    variant: primary | secondary | ghost | danger
+    variant: primary | secondary | ghost | danger | ia (lo que sugiere la IA)
     size:    sm (acciones compactas de tablas y tarjetas)
     Con href se renderiza como enlace.
 --}}
@@ -21,6 +21,7 @@
             'primary' => 'btn-primary',
             'ghost' => 'btn-ghost',
             'danger' => 'btn-danger',
+            'ia' => 'btn-ia',
             default => 'btn-secondary',
         },
         'btn-sm' => $size === 'sm',

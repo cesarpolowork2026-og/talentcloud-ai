@@ -150,7 +150,7 @@ it('ordena las vacantes en curso por lo que tienen por revisar y muestra su mejo
         ->and((int) round((float) $filas[0]->mejor_match))->toBe(91)
         ->and((int) $filas[1]->por_revisar)->toBe(0);
 
-    Livewire::test(Panel::class)->assertSeeInOrder(['Vacante', 'Postulantes', 'Por revisar', 'Mejor match', 'Estado'])->assertSee('91%');
+    Livewire::test(Panel::class)->assertSeeInOrder(['Vacante', 'Postulantes', 'Por revisar', 'Mejor encaje', 'Estado'])->assertSee('91%');
 });
 
 it('la actividad reciente es un componente que se refresca solo y muestra solo lo de la empresa', function () {

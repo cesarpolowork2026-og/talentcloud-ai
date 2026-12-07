@@ -48,11 +48,11 @@ it('muestra la pantalla Candidatos del prototipo', function () {
         ->assertOk()
         ->assertSee('CVs recibidos y analizados por la IA.')
         ->assertSee('Nombre, correo o competencia…')
-        ->assertSeeInOrder(['Postulación más reciente', 'Nombre', 'Match %'])
+        ->assertSeeInOrder(['Postulación más reciente', 'Nombre', 'Encaje %'])
         ->assertSee('Desarrolladora Backend')
         ->assertSee('Desarrollador Backend · Postulado')
         ->assertSeeHtml('wire:click.stop="verDetalle(')
-        ->assertSee('88% match');
+        ->assertSee('Encaje 88 %');
 });
 
 it('muestra solo los candidatos que postularon a la empresa o que ella registró', function () {

@@ -38,7 +38,7 @@
                 <span id="seleccion-vista" class="text-13 text-neutral-700">Ver como</span>
                 <x-ui.seg labelledby="seleccion-vista">
                     <x-ui.seg-option name="vista" value="tablero" wire:model.live="vista">Tablero</x-ui.seg-option>
-                    <x-ui.seg-option name="vista" value="ranking" wire:model.live="vista">Ranking por coincidencia</x-ui.seg-option>
+                    <x-ui.seg-option name="vista" value="ranking" wire:model.live="vista">Ranking por encaje</x-ui.seg-option>
                 </x-ui.seg>
             </div>
             <x-ui.checkbox wire:model.live="soloObligatorios" id="seleccion-obligatorios" name="soloObligatorios">Solo quienes cubren los obligatorios</x-ui.checkbox>
@@ -74,6 +74,38 @@
             </div>
         @endif
 
+        {{-- Los procesos en curso en tres grupos según el análisis (sin consultas nuevas) y por dónde empezar. Orienta; no mueve a nadie. --}}
+        @if ($grupos['enCurso'] > 0 && trim($buscarPostulante) === '')
+            <section class="ia-bloque mb-5" aria-labelledby="grupos-titulo">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="grupos-titulo" class="ia-bloque-titulo m-0 text-15">{{ $grupos['enCurso'] === 1 ? '1 postulación en curso' : $grupos['enCurso'].' postulaciones en curso' }}</h2>
+                    <x-ui.ia-sello>Clasificadas con IA</x-ui.ia-sello>
+                </div>
+                <dl class="m-0 grid gap-3 sm:grid-cols-3">
+                    <div class="grid gap-0.5"><dt class="text-13 text-neutral-700">Cumplen lo obligatorio</dt><dd class="tabular m-0 text-22 font-semibold text-exito-700">{{ $grupos['cumplen'] }}</dd></div>
+                    <div class="grid gap-0.5"><dt class="text-13 text-neutral-700">Les falta algo obligatorio</dt><dd class="tabular m-0 text-22 font-semibold text-neutral-900">{{ $grupos['faltan'] }}</dd></div>
+                    <div class="grid gap-0.5"><dt class="text-13 text-neutral-700">Sin análisis todavía</dt><dd class="tabular m-0 text-22 font-semibold text-neutral-900">{{ $grupos['sinAnalisis'] }}</dd></div>
+                </dl>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-ia-200 pt-3">
+                    <p class="m-0 text-14 text-neutral-800">
+                        <strong class="font-semibold">Sugerencia:</strong>
+                        @if ($grupos['cumplenPorRevisar'] > 0)
+                            empieza por {{ $grupos['cumplenPorRevisar'] === 1 ? 'la persona que cumple' : 'las '.$grupos['cumplenPorRevisar'].' personas que cumplen' }} lo obligatorio y aún no {{ $grupos['cumplenPorRevisar'] === 1 ? 'pasa' : 'pasan' }} a entrevista.
+                        @elseif ($grupos['cumplen'] > 0)
+                            quienes cumplen lo obligatorio ya están en entrevista u oferta: sigue su proceso.
+                        @elseif ($grupos['faltan'] > 0)
+                            nadie cumple todo lo obligatorio; revisa primero a quienes tienen mayor encaje.
+                        @else
+                            revisa los CV: la IA aún no los analizó.
+                        @endif
+                    </p>
+                    @if ($grupos['cumplen'] > 0 && ! ($vista === 'ranking' && $soloObligatorios))
+                        <x-ui.button size="sm" variant="ia" wire:click="verQuienesCumplen">Ver quienes cumplen</x-ui.button>
+                    @endif
+                </div>
+            </section>
+        @endif
+
         {{-- Encontrar a un postulante sin recorrer columnas largas: filtra todas las etapas por nombre o correo. --}}
         <div class="mb-4 flex flex-wrap items-center gap-3">
             <label for="buscar-postulante" class="sr-only">Buscar postulante en esta vacante</label>
@@ -95,7 +127,7 @@
                 <x-ui.empty-state icon="funnel" :message="$soloObligatorios ? 'Nadie cubre todos los requisitos obligatorios todavía.' : (trim($buscarPostulante) !== '' ? 'Nadie coincide con esa búsqueda.' : 'Esta vacante aún no tiene postulaciones.')" />
             @else
                 <p class="mb-3 max-w-[80ch] text-13 text-neutral-700">
-                    Ordenado por coincidencia con lo que pide la vacante. Cada competencia indica si el CV la respalda
+                    Ordenado por encaje con lo que pide la vacante. Cada competencia indica si el CV la respalda
                     (<span aria-hidden="true">✓</span><span class="sr-only">respaldada</span>), conviene revisarla (<span aria-hidden="true">?</span><span class="sr-only">por revisar</span>)
                     o no aparece (<span aria-hidden="true">✗</span><span class="sr-only">no encontrada</span>); lo obligatorio va marcado con <span aria-hidden="true">*</span><span class="sr-only">asterisco</span>.
                     Es una ayuda para decidir a quién entrevistar primero: la decisión es tuya.
@@ -128,7 +160,7 @@
                 @endif
                 <x-ui.table>
                     <x-slot:head>
-                        <th>#</th><th>Candidato</th><th>Coincidencia</th><th>Requisitos de la vacante</th><th>Etapa</th><th><span class="sr-only">Acciones</span></th>
+                        <th>#</th><th>Candidato</th><th>Encaje</th><th>Requisitos de la vacante</th><th>Etapa</th><th><span class="sr-only">Acciones</span></th>
                     </x-slot:head>
                     @foreach ($ranking as $posicion => $postulacion)
                         @php($cumple = $cumplimiento[$postulacion->id])

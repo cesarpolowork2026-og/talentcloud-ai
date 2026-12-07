@@ -18,7 +18,7 @@ class CandidatosExport extends ExportacionDeListado
 {
     public function headings(): array
     {
-        return ['Candidato', 'Correo', 'Titular', 'Vacante', 'Etapa', 'Match %', 'Análisis', 'Competencias extraídas por IA', 'Postulación'];
+        return ['Candidato', 'Correo', 'Titular', 'Vacante', 'Etapa', 'Encaje %', 'Análisis', 'Competencias extraídas por IA', 'Postulación'];
     }
 
     protected function titulo(): string

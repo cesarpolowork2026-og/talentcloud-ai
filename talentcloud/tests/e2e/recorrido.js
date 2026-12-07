@@ -96,7 +96,7 @@ async function sinDesborde(pagina, url) {
   await paso('E8 selección: análisis básico «Cubre X de Y requisitos» y sin ranking por IA', pagina, async () => {
     await pagina.goto(BASE + '/seleccion/7?vista=ranking', { waitUntil: 'load' });
     await pagina.getByText(/Cubre \d+ de \d+/).first().waitFor({ timeout: 8000 });
-    afirmar((await pagina.getByText(/Ordenado por coincidencia/).count()) === 0, 'aparece el ranking por IA');
+    afirmar((await pagina.getByText(/Ordenado por encaje/).count()) === 0, 'aparece el ranking por IA');
   });
 
   await paso('E9 un enlace antiguo /matching/{id} lleva a la ficha de la postulación', pagina, async () => {

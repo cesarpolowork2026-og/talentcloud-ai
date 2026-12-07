@@ -30,7 +30,7 @@
                                     <h3 class="mb-2 text-15">{{ $empresa }}</h3>
                                     <x-ui.table>
                                         <x-slot:head>
-                                            <th>Vacante</th><th>Etapa</th><th>Match</th><th>Fecha</th><th>Detalle</th>
+                                            <th>Vacante</th><th>Etapa</th><th>Encaje</th><th>Fecha</th><th>Detalle</th>
                                         </x-slot:head>
                                         @foreach ($procesos as $postulacion)
                                             <x-candidatos.fila-postulacion :postulacion="$postulacion" wire:key="postulacion-{{ $postulacion->id }}" />
@@ -47,7 +47,7 @@
                 @else
                     <x-ui.table>
                         <x-slot:head>
-                            <th>Vacante</th><th>Etapa</th><th>Match</th><th>Fecha</th><th>Detalle</th>
+                            <th>Vacante</th><th>Etapa</th><th>Encaje</th><th>Fecha</th><th>Detalle</th>
                         </x-slot:head>
                         @foreach ($candidato->postulaciones as $postulacion)
                             <x-candidatos.fila-postulacion :postulacion="$postulacion" wire:key="postulacion-{{ $postulacion->id }}" />

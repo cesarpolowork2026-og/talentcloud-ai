@@ -22,6 +22,7 @@ use App\Services\Vacantes\OperacionNoPermitida;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -297,7 +298,7 @@ class Central extends Component
 
         $totales = $this->conBusqueda(Postulacion::query()->where('vacante_id', $vacante->id))
             ->toBase()
-            ->selectRaw('etapa, COUNT(*) AS total, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND obligatorios_faltantes = 0) AS cubren')
+            ->selectRaw('etapa, COUNT(*) AS total, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND obligatorios_faltantes = 0) AS cubren, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND obligatorios_faltantes > 0) AS faltan')
             ->groupBy('etapa')
             ->get()
             ->keyBy('etapa');
@@ -361,6 +362,7 @@ class Central extends Component
 
         return view('livewire.seleccion.central', [
             'vacante' => $vacante,
+            'grupos' => $this->grupos($totales),
             'columnas' => $columnas,
             'coberturas' => $coberturas,
             'ranking' => $ranking,
@@ -382,6 +384,38 @@ class Central extends Component
             // El buscador de vacantes solo aparece si hay a qué otra vacante cambiar.
             'hayOtrasVacantes' => Vacante::query()->whereIn('estado', EstadoVacante::activos())->whereKeyNot($vacante->id)->exists(),
         ])->title('Selección · '.$vacante->titulo);
+    }
+
+    /**
+     * Las postulaciones en curso en tres grupos según el análisis guardado (lo obligatorio pesa más) y por dónde
+     * empezar. Sale de los totales por etapa que ya se leyeron: ninguna consulta más. Orienta; no mueve a nadie.
+     *
+     * @param  Collection<int|string, \stdClass>  $totales  etapa => {total, cubren, faltan}
+     * @return array{cumplen: int, faltan: int, sinAnalisis: int, cumplenPorRevisar: int, enCurso: int}
+     */
+    private function grupos(Collection $totales): array
+    {
+        $suma = fn (string $campo, array $etapas) => array_sum(array_map(fn (EtapaPostulacion $e) => (int) ($totales[$e->value]->{$campo} ?? 0), $etapas));
+        $enCurso = [EtapaPostulacion::Postulado, EtapaPostulacion::EnRevision, EtapaPostulacion::Entrevista, EtapaPostulacion::Oferta];
+        $total = $suma('total', $enCurso);
+        $cumplen = $suma('cubren', $enCurso);
+        $faltan = $suma('faltan', $enCurso);
+
+        return [
+            'cumplen' => $cumplen,
+            'faltan' => $faltan,
+            'sinAnalisis' => max(0, $total - $cumplen - $faltan),
+            'cumplenPorRevisar' => $suma('cubren', [EtapaPostulacion::Postulado, EtapaPostulacion::EnRevision]),
+            'enCurso' => $total,
+        ];
+    }
+
+    /** «Ver solo ellas»: el ranking de quienes cumplen lo obligatorio. */
+    public function verQuienesCumplen(): void
+    {
+        $this->vista = 'ranking';
+        $this->soloObligatorios = true;
+        $this->resetPage();
     }
 
     /**

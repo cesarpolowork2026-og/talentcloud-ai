@@ -20,7 +20,7 @@
                         <div class="rounded bg-surface p-3 shadow-sm">
                             <p class="text-13 font-semibold">{{ $nombre }}</p>
                             <p class="mb-2 text-11 text-neutral-700">{{ $titular }}</p>
-                            <x-ui.tag tone="accent" class="!text-10">{{ $match }}% match</x-ui.tag>
+                            <x-ui.tag tone="accent" class="!text-10">Encaje {{ $match }} %</x-ui.tag>
                         </div>
                     @endforeach
                     @if ($etapa === 'Postulado')

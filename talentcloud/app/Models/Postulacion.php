@@ -221,7 +221,7 @@ class Postulacion extends Model
         return $this->estaRetirada() ? 'Retirada' : $this->etapa->etiqueta();
     }
 
-    /** Porcentaje de coincidencia redondeado ("88% match"), o null si no se calculó. */
+    /** Porcentaje de coincidencia redondeado («Encaje 88 %»), o null si no se calculó. */
     public function matchPorcentaje(): ?int
     {
         return $this->match_score === null ? null : (int) round((float) $this->match_score);

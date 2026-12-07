@@ -355,7 +355,7 @@
             @else
                 <x-ui.table>
                     <x-slot:head>
-                        <th>Vacante</th>@if ($plataforma)<th>Empresa</th>@endif<th>Postulantes</th><th>Por revisar</th><th>Mejor match</th><th>Estado</th>
+                        <th>Vacante</th>@if ($plataforma)<th>Empresa</th>@endif<th>Postulantes</th><th>Por revisar</th><th>Mejor encaje</th><th>Estado</th>
                     </x-slot:head>
                     @foreach ($resumen->vacantesConMovimiento as $vacante)
                         <tr class="tc-row" wire:key="reciente-{{ $vacante->id }}" wire:click="verVistaPrevia({{ $vacante->id }})">
@@ -373,7 +373,7 @@
                         </tr>
                     @endforeach
                 </x-ui.table>
-                <p class="mt-2 text-13 text-neutral-700">Ordenadas por las que más postulaciones tienen por revisar. El mejor match es una referencia para empezar por ahí; no reemplaza leer el CV.</p>
+                <p class="mt-2 text-13 text-neutral-700">Ordenadas por las que más postulaciones tienen por revisar. El mejor encaje es una referencia para empezar por ahí; no reemplaza leer el CV.</p>
                 <a href="{{ route('vacantes.index') }}" wire:navigate class="mt-1 inline-block text-13">Ver todas las vacantes</a>
             @endif
         </section>

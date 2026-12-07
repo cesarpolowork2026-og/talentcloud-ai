@@ -313,6 +313,22 @@ it('muestra qué requisitos de la vacante cubre cada CV y filtra por los obligat
         ->assertDontSee('Sofía Nieto')
         ->assertDontSee('Marco Díaz')
         ->assertSee('postulaciones ocultas por el filtro');
+
+    // Los procesos en curso en tres grupos (Pablo, descartado, no cuenta) y por dónde empezar.
+    $html = Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->assertSee('3 postulaciones en curso')
+        ->assertSee('empieza por la persona que cumple lo obligatorio')
+        ->html();
+    expect($html)->toMatch('/Cumplen lo obligatorio<\/dt><dd[^>]*>1</')
+        ->and($html)->toMatch('/Les falta algo obligatorio<\/dt><dd[^>]*>1</')
+        ->and($html)->toMatch('/Sin análisis todavía<\/dt><dd[^>]*>1</');
+
+    Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->call('verQuienesCumplen')
+        ->assertSet('vista', 'ranking')
+        ->assertSet('soloObligatorios', true)
+        ->assertSee('Elena Ruiz')
+        ->assertDontSee('Sofía Nieto');
 });
 
 it('cuenta como «sin calcular» el requisito que se agregó después del cálculo', function () {
@@ -330,7 +346,7 @@ it('cuenta como «sin calcular» el requisito que se agregó después del cálcu
 });
 
 it('la vista del ranking se abre desde la dirección y /matching lleva a ella', function () {
-    $this->get('/seleccion?vista=ranking')->assertOk()->assertSee('Ordenado por coincidencia');
+    $this->get('/seleccion?vista=ranking')->assertOk()->assertSee('Ordenado por encaje');
     $this->get('/matching')->assertRedirect('/seleccion?vista=ranking');
 });
 

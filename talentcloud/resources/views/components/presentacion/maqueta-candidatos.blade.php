@@ -15,7 +15,7 @@
                 <p class="m-0 font-heading text-15 font-semibold">{{ $nombre }}</p>
                 <p class="m-0 text-11 text-neutral-700">Postuló a {{ $vacante }}</p>
                 <div class="flex flex-wrap gap-1">
-                    <x-ui.tag tone="accent" class="!text-10">{{ $match }}% match</x-ui.tag>
+                    <x-ui.tag tone="accent" class="!text-10">Encaje {{ $match }} %</x-ui.tag>
                     @foreach ($competencias as $competencia)
                         <x-ui.tag tone="outline" class="!text-10">{{ $competencia }}</x-ui.tag>
                     @endforeach

@@ -29,7 +29,7 @@
             <x-ui.tag tone="neutral">En revisión</x-ui.tag>
             <x-ui.tag tone="outline">Cerrada</x-ui.tag>
             <x-ui.tag tone="accent-2">No encontrado</x-ui.tag>
-            <x-ui.tag tone="accent">88% match</x-ui.tag>
+            <x-ui.tag tone="accent">Encaje 88 %</x-ui.tag>
         </div>
     </section>
 
@@ -72,7 +72,7 @@
         <div class="mb-6 grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
             <x-ui.stat label="Vacantes activas" value="12" />
             <x-ui.stat label="Candidatos evaluados" value="184" />
-            <x-ui.stat label="Match promedio" value="78%" highlight x-on:click="$dispatch('open-dialog', 'demo')" />
+            <x-ui.stat label="Encaje promedio" value="78%" highlight x-on:click="$dispatch('open-dialog', 'demo')" />
             <x-ui.stat label="Entrevistas hoy" value="5" />
         </div>
 
@@ -81,7 +81,7 @@
             <x-ui.card kicker="Desarrolladora Backend" title="Elena Ruiz" class="tarjeta-clicable">
                 <p class="card-body">Postuló a Desarrollador Backend</p>
                 <div class="card-meta">
-                    <x-ui.tag tone="accent">88% match</x-ui.tag>
+                    <x-ui.tag tone="accent">Encaje 88 %</x-ui.tag>
                     <x-ui.tag tone="outline" class="ml-1">Java</x-ui.tag>
                     <x-ui.tag tone="outline" class="ml-1">Spring Boot</x-ui.tag>
                 </div>

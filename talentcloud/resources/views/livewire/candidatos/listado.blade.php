@@ -69,7 +69,7 @@
                         <div class="card-meta flex-wrap">
                             {{-- En la vista global cada proceso ya muestra su match: un único porcentaje confundiría. --}}
                             @if (! $vistaGlobal && $postulacion?->matchPorcentaje() !== null)
-                                <x-ui.tag tone="accent">{{ $postulacion->matchPorcentaje() }}% match</x-ui.tag>
+                                <x-ui.tag tone="accent">Encaje {{ $postulacion->matchPorcentaje() }} %</x-ui.tag>
                             @elseif (in_array($cv?->estado_procesamiento, [EstadoProcesamientoCv::Pendiente, EstadoProcesamientoCv::Procesando], true))
                                 <span>Analizando CV…</span>
                             @endif

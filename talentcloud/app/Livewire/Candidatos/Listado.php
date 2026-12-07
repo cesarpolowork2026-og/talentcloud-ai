@@ -113,7 +113,7 @@ class Listado extends Component
         return [
             'reciente' => 'Postulación más reciente',
             'nombre' => 'Nombre',
-            'match' => app(TenantContext::class)->esGlobal() ? 'Mejor match %' : 'Match %',
+            'match' => app(TenantContext::class)->esGlobal() ? 'Mejor encaje %' : 'Encaje %',
         ];
     }
 
