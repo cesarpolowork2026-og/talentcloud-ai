@@ -5,6 +5,7 @@ namespace App\Services\Vacantes;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
 use App\Events\VacanteCerrada;
+use App\Events\VacantePublicada;
 use App\Models\Postulacion;
 use App\Models\Requisito;
 use App\Models\Vacante;
@@ -65,6 +66,10 @@ class CambiarEstadoVacante
 
         if ($destino === EstadoVacante::Cerrada) {
             VacanteCerrada::dispatch($vacante);
+        }
+
+        if (array_key_exists('publicada_at', $datos)) {
+            VacantePublicada::dispatch($vacante);
         }
 
         return $vacante;

@@ -3,6 +3,7 @@
 namespace App\Services\Postulaciones;
 
 use App\Enums\EstadoProcesamientoCv;
+use App\Enums\NivelCoincidencia;
 use App\Jobs\CalcularEncajes;
 use App\Models\Cv;
 use App\Models\Encaje;
@@ -11,6 +12,7 @@ use App\Models\Vacante;
 use App\Repositories\Contracts\VacanteRepository;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Lectura del encaje del CV de un postulante con las vacantes abiertas (para él mismo, antes de postular) y el pedido
@@ -20,6 +22,9 @@ class EncajesDelPostulante
 {
     /** Por debajo de este encaje (%) no se recomienda una vacante. */
     public const MINIMO_PARA_RECOMENDAR = 25;
+
+    /** Desde este encaje (%) una vacante cuenta como «encaja en parte» para buscar brechas. */
+    public const ENCAJE_PARCIAL = 15;
 
     public function __construct(private readonly VacanteRepository $vacantes) {}
 
@@ -86,6 +91,27 @@ class EncajesDelPostulante
         $vacantes = $this->vacantes->publicadasParaListado()->whereIn('vacantes.id', $encajes->keys()->all())->get()->keyBy('id');
 
         return $encajes->map(fn (Encaje $e) => $vacantes->get($e->vacante_id)?->setRelation('encaje', $e))->filter()->values();
+    }
+
+    /**
+     * Lo que más le abriría puertas: las competencias que la IA no encontró en su CV y que más se repiten entre las
+     * vacantes donde ya encaja en parte (una consulta sobre el detalle guardado).
+     *
+     * @return list<array{competencia: string, vacantes: int}>
+     */
+    public function brechas(int $cvId, int $limite = 3): array
+    {
+        return array_map(fn ($fila) => ['competencia' => (string) $fila->competencia, 'vacantes' => (int) $fila->vacantes], DB::select(
+            "SELECT r->>'competencia' AS competencia, COUNT(DISTINCT e.vacante_id) AS vacantes
+               FROM encajes e
+              CROSS JOIN LATERAL jsonb_array_elements(e.detalle->'requisitos') AS r
+              WHERE e.cv_id = ? AND e.calculado_at IS NOT NULL AND e.puntaje >= ? AND r->>'nivel' = ?
+              GROUP BY r->>'competencia'
+             HAVING COUNT(DISTINCT e.vacante_id) >= 2
+              ORDER BY vacantes DESC, competencia
+              LIMIT ?",
+            [$cvId, self::ENCAJE_PARCIAL, NivelCoincidencia::NoEncontrado->value, $limite],
+        ));
     }
 
     /**

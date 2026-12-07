@@ -25,6 +25,7 @@ use Illuminate\Support\Collection;
  * @property int|null $requisitos_cubiertos
  * @property int|null $obligatorios_faltantes
  * @property Carbon|null $calculado_at
+ * @property Carbon|null $avisado_at
  */
 class Encaje extends Model
 {
@@ -37,6 +38,7 @@ class Encaje extends Model
             'detalle' => 'array',
             'motor' => MotorMatching::class,
             'calculado_at' => 'datetime',
+            'avisado_at' => 'datetime',
         ];
     }
 

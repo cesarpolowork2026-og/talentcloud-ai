@@ -13,6 +13,7 @@ use App\Notifications\AvisoNuevaPostulacion;
 use App\Notifications\AvisoPagoFallido;
 use App\Notifications\AvisoPostulacionRetirada;
 use App\Notifications\AvisoSolicitudDePlan;
+use App\Notifications\AvisoVacanteParaTi;
 use App\Notifications\AvisoVencimientoDePlan;
 use App\Notifications\InvitacionRecibida;
 use App\Support\TextoDeCorreo;
@@ -89,6 +90,7 @@ it('tampoco en los avisos de estado, entrevista, postulación, plan y pago', fun
         'solicitud de plan' => [AvisoSolicitudDePlan::class, ['texto' => TEXTO_HOSTIL, 'url' => 'https://app.example/x']],
         'pago fallido' => [AvisoPagoFallido::class, ['texto' => TEXTO_HOSTIL, 'url' => 'https://app.example/x']],
         'correo cambiado' => [AvisoCorreoCambiado::class, ['texto' => TEXTO_HOSTIL, 'soporte' => TEXTO_HOSTIL]],
+        'vacante para ti' => [AvisoVacanteParaTi::class, ['vacante' => TEXTO_HOSTIL, 'empresa' => TEXTO_HOSTIL, 'porcentaje' => 80, 'url' => 'https://app.example/x']],
         'plan por vencer' => [AvisoVencimientoDePlan::class, ['asunto' => 'Asunto', 'texto' => TEXTO_HOSTIL, 'consecuencia' => 'Texto fijo', 'url' => 'https://app.example/x']],
     ];
 });

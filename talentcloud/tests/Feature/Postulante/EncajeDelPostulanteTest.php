@@ -5,8 +5,10 @@ use App\Enums\MotorMatching;
 use App\Enums\TipoRequisito;
 use App\Events\CvProcesado;
 use App\Events\RequisitosActualizados;
+use App\Jobs\AvisarVacanteParaTi;
 use App\Jobs\CalcularEncajes;
 use App\Livewire\Postulante\DetalleVacante;
+use App\Livewire\Postulante\Vacantes;
 use App\Models\Candidato;
 use App\Models\Competencia;
 use App\Models\Cv;
@@ -16,7 +18,11 @@ use App\Models\Postulacion;
 use App\Models\Requisito;
 use App\Models\User;
 use App\Models\Vacante;
+use App\Notifications\AvisoVacanteParaTi;
+use App\Services\Postulaciones\EncajesDelPostulante;
+use App\Services\Vacantes\CambiarEstadoVacante;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
@@ -134,4 +140,60 @@ it('el postulante nunca ve el encaje de otra persona', function () {
     Livewire::test(DetalleVacante::class, ['id' => $this->vacante->id])
         ->assertSee('La IA está leyendo tu CV')
         ->assertDontSee('Cumples lo obligatorio');
+});
+
+// — Vacante nueva donde encajas y brechas —
+
+/** Publica el borrador con requisitos que el CV de Renzo cubre (Java y Docker). */
+function publicarBorradorQueEncaja(object $prueba): void
+{
+    app(TenantContext::class)->ejecutarGlobal(function () use ($prueba) {
+        foreach ([['Java', TipoRequisito::Obligatorio], ['Docker', TipoRequisito::Deseable]] as $i => [$nombre, $tipo]) {
+            Requisito::factory()->create(['vacante_id' => $prueba->borrador->id, 'competencia_id' => Competencia::obtenerOCrear($nombre)->id, 'tipo' => $tipo, 'orden' => $i]);
+        }
+        app(CambiarEstadoVacante::class)->ejecutar($prueba->borrador->fresh(), EstadoVacante::Abierta);
+    });
+}
+
+it('al publicar una vacante, avisa una sola vez a quien encaja alto', function () {
+    Notification::fake();
+    publicarBorradorQueEncaja($this);
+    Queue::assertPushed(AvisarVacanteParaTi::class, fn ($job) => $job->vacanteId === $this->borrador->id);
+
+    app()->call([new AvisarVacanteParaTi($this->borrador->id), 'handle']);
+    app()->call([new AvisarVacanteParaTi($this->borrador->id), 'handle']);
+
+    Notification::assertSentToTimes($this->renzo, AvisoVacanteParaTi::class, 1);
+    expect(Encaje::where('vacante_id', $this->borrador->id)->sole()->avisado_at)->not->toBeNull();
+});
+
+it('no avisa a quien ya postuló, a quien encaja bajo ni a un candidato sin cuenta', function () {
+    Notification::fake();
+    publicarBorradorQueEncaja($this);
+    app(TenantContext::class)->ejecutarGlobal(fn () => Postulacion::factory()->paraVacante($this->borrador->fresh())->create(['candidato_id' => $this->candidato->id]));
+    $sinCuenta = Candidato::factory()->create(['user_id' => null]);
+    Cv::factory()->procesado('Java y Docker en producción.')->create(['candidato_id' => $sinCuenta->id]);
+    $otro = User::factory()->postulante()->create();
+    Cv::factory()->procesado('Cocina y atención al cliente.')->create(['candidato_id' => Candidato::factory()->create(['user_id' => $otro->id])->id]);
+
+    app()->call([new AvisarVacanteParaTi($this->borrador->id), 'handle']);
+
+    Notification::assertNothingSent();
+});
+
+it('muestra las competencias que más se repiten entre lo que le falta («Para abrir más puertas»)', function () {
+    // Dos vacantes abiertas que piden Kubernetes: la IA no lo encuentra en su CV.
+    app(TenantContext::class)->ejecutarGlobal(function () {
+        $otra = Vacante::factory()->deEmpresa($this->nimbus)->enEstado(EstadoVacante::Abierta)->create(['creada_por' => $this->vacante->creada_por, 'publicada_at' => now()]);
+        foreach ([['Java', TipoRequisito::Obligatorio], ['Kubernetes', TipoRequisito::Deseable]] as $i => [$nombre, $tipo]) {
+            Requisito::factory()->create(['vacante_id' => $otra->id, 'competencia_id' => Competencia::obtenerOCrear($nombre)->id, 'tipo' => $tipo, 'orden' => $i]);
+        }
+    });
+    calcularEncajesDelCv($this->cv);
+
+    expect(app(EncajesDelPostulante::class)->brechas($this->cv->id))->toBe([['competencia' => 'Kubernetes', 'vacantes' => 2]]);
+
+    Livewire::test(Vacantes::class)
+        ->assertSee('Para abrir más puertas')
+        ->assertSee('Kubernetes · 2 vacantes');
 });

@@ -192,6 +192,8 @@ class Vacantes extends Component
             'calculando' => $calculando,
             'pendientes' => max(0, $coberturas->count() - $resumenes->intersectByKeys($coberturas)->count()),
             'recomendadas' => $recomendadas,
+            // Solo en la primera página sin filtros, como las recomendadas.
+            'brechas' => $texto === null || $this->hayFiltros() || $filas->currentPage() > 1 ? [] : $encajes->brechas($cv->id),
         ]);
     }
 

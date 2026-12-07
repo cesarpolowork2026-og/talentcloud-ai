@@ -41,6 +41,23 @@
                 </div>
             </section>
         @endif
+
+        {{-- Qué le abriría más puertas: lo que más se repite entre lo que le falta en las vacantes donde ya encaja en parte. --}}
+        @if ($brechas !== [])
+            <section class="card mb-6 !bg-white" aria-labelledby="brechas-titulo">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="brechas-titulo" class="m-0 text-16">Para abrir más puertas</h2>
+                    <x-ui.ia-sello>Según tu CV</x-ui.ia-sello>
+                </div>
+                <p class="m-0 text-14 text-neutral-800">Estas competencias se piden en varias vacantes donde ya encajas en parte y la IA no las encontró en tu CV:</p>
+                <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+                    @foreach ($brechas as $brecha)
+                        <li><x-ui.tag tone="ia">{{ $brecha['competencia'] }} · {{ $brecha['vacantes'] }} vacantes</x-ui.tag></li>
+                    @endforeach
+                </ul>
+                <p class="m-0 text-13 text-neutral-700">Si ya las tienes, menciónalas en tu CV con un ejemplo concreto; si no, son buenas candidatas para aprender. <a href="{{ route('postulante.postulaciones') }}" wire:navigate>Actualizar mi CV</a></p>
+            </section>
+        @endif
     @endif
 
     <x-ui.listado-controles
