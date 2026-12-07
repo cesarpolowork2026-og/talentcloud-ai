@@ -69,4 +69,6 @@
             </ul>
         @endif
     </section>
+
+    <x-vacantes.compartir :vacante="$vacante" class="border-t border-divider pt-4" />
 </div>

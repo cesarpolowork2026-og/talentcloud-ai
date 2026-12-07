@@ -443,3 +443,11 @@ it('sugiere preguntas de entrevista según el análisis: primero lo dudoso u obl
 
     expect(strpos($html, 'Proyectos con Spring'))->toBeLessThan(strpos($html, 'problema difícil que resolviste con Docker'));
 });
+
+it('una vacante abierta se comparte por WhatsApp o copiando su enlace público', function () {
+    $enlace = route('empleos.show', $this->backend->id);
+
+    Livewire::test(DetalleVacante::class, ['id' => $this->backend->id])
+        ->assertSee('https://wa.me/?text='.rawurlencode('Mira esta vacante: Desarrollador Backend en Nimbus Corp '.$enlace), false)
+        ->assertSee('Copiar enlace');
+});

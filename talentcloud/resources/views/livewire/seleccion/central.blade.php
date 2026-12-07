@@ -42,6 +42,7 @@
                 </x-ui.seg>
             </div>
             <x-ui.checkbox wire:model.live="soloObligatorios" id="seleccion-obligatorios" name="soloObligatorios">Solo quienes cubren los obligatorios</x-ui.checkbox>
+            <x-ui.checkbox wire:model.live="aCiegas" id="seleccion-ciegas" name="aCiegas">Revisión a ciegas (ocultar nombres)</x-ui.checkbox>
             @if ($vista === 'ranking')
                 <x-ui.checkbox wire:model.live="verDescartados" id="seleccion-descartados" name="verDescartados">Incluir descartados</x-ui.checkbox>
             @endif
@@ -154,7 +155,7 @@
                             :columnas="$columnasDelMapa"
                             :filas="$paraElMapa->map(fn ($p) => [
                                 'clave' => $p->id,
-                                'titulo' => (string) $p->candidato?->nombre,
+                                'titulo' => $this->nombreVisible($p),
                                 'subtitulo' => $p->candidato?->titular,
                                 'url' => $p->match_detalle ? route('matching.show', $p) : route('candidatos.show', $p->candidato_id),
                                 'porcentaje' => $p->matchPorcentaje(),
@@ -172,7 +173,7 @@
                         <tr wire:key="ranking-{{ $postulacion->id }}">
                             <td class="text-neutral-700">{{ $ranking->firstItem() + $loop->index }}</td>
                             <td>
-                                <a href="{{ $postulacion->match_detalle ? route('matching.show', $postulacion) : route('candidatos.show', $postulacion->candidato_id) }}" wire:navigate class="font-semibold">{{ $postulacion->candidato?->nombre }}</a>
+                                <a href="{{ $postulacion->match_detalle ? route('matching.show', $postulacion) : route('candidatos.show', $postulacion->candidato_id) }}" wire:navigate class="font-semibold">{{ $this->nombreVisible($postulacion) }}</a>
                                 <div class="text-13 text-neutral-700">{{ $postulacion->candidato?->titular }}</div>
                                 @if ($postulacion->cumple_filtro === false)
                                     <x-ui.tag tone="aviso" class="mt-1">No cumple el filtro</x-ui.tag>
@@ -181,7 +182,7 @@
                             <td class="min-w-[130px]">
                                 @if ($postulacion->matchPorcentaje() !== null)
                                     <div class="mb-1 text-14 font-semibold">{{ $postulacion->matchPorcentaje() }}%</div>
-                                    <x-ui.progress :value="$postulacion->matchPorcentaje()" :label="'Coincidencia de '.$postulacion->candidato?->nombre.': '.$postulacion->matchPorcentaje().'%'" />
+                                    <x-ui.progress :value="$postulacion->matchPorcentaje()" :label="'Coincidencia de '.$this->nombreVisible($postulacion).': '.$postulacion->matchPorcentaje().'%'" />
                                 @else
                                     <span class="text-13 text-neutral-700">Sin calcular</span>
                                 @endif
@@ -263,7 +264,7 @@
                                 @if ($editable && $etapa !== EtapaPostulacion::Descartado)
                                     <button
                                         type="button"
-                                        aria-label="Descartar a {{ $postulacion->candidato?->nombre }}"
+                                        aria-label="Descartar a {{ $this->nombreVisible($postulacion) }}"
                                         wire:click.stop="confirmarDescarte({{ $postulacion->id }})"
                                         class="absolute right-[2px] top-[2px] grid h-6 w-6 place-items-center text-16 leading-none text-neutral-600 hover:text-accent-2-700"
                                     >×</button>
@@ -271,13 +272,13 @@
                                 {{-- El nombre es el botón de la tarjeta (teclado y lectores de pantalla); la tarjeta
                                      también se abre con un clic en cualquier parte. Sin botones anidados. --}}
                                 <div class="flex items-center gap-2 pr-4">
-                                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent-100 text-12 font-semibold text-accent-800" aria-hidden="true">{{ mb_strtoupper(mb_substr((string) $postulacion->candidato?->nombre, 0, 1)) }}</span>
+                                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent-100 text-12 font-semibold text-accent-800" aria-hidden="true">{{ $aCiegas ? '#' : mb_strtoupper(mb_substr((string) $postulacion->candidato?->nombre, 0, 1)) }}</span>
                                     <button
                                         type="button"
                                         wire:click.stop="abrir({{ $postulacion->id }})"
-                                        aria-label="{{ $postulacion->candidato?->nombre }}, {{ $etapa->etiqueta() }}"
+                                        aria-label="{{ $this->nombreVisible($postulacion) }}, {{ $etapa->etiqueta() }}"
                                         class="block min-w-0 text-left text-14 font-semibold leading-tight text-ink"
-                                    >{{ $postulacion->candidato?->nombre }}</button>
+                                    >{{ $this->nombreVisible($postulacion) }}</button>
                                 </div>
                                 @if (($postulacion->esNueva() || $postulacion->cumple_filtro === false) && ! $postulacion->estaRetirada())
                                     <div class="flex flex-wrap gap-1">
@@ -348,7 +349,7 @@
         @endif
 
         {{-- Detalle de la tarjeta (prototipo: openCard) + "Mover a…" --}}
-        <x-ui.dialog wire:model="mostrarDetalle" :title="$seleccionada?->candidato?->nombre" max-width="480px">
+        <x-ui.dialog wire:model="mostrarDetalle" :title="$this->nombreVisible($seleccionada)" max-width="480px">
             @if ($seleccionada)
                 <p class="m-0 whitespace-pre-line">{{ $seleccionada->candidato?->titular ?? 'Candidato' }}{{ $seleccionada->matchPorcentaje() !== null ? ' · '.$seleccionada->matchPorcentaje().'% de coincidencia con la vacante.' : '.' }}
 Columna: {{ $seleccionada->etapa->etiqueta() }}.@if ($seleccionada->estaRetirada())
@@ -406,7 +407,7 @@ Retiró su postulación el {{ App\Support\Formato::fechaCorta($seleccionada->ret
         </x-ui.dialog>
 
         {{-- Descartar (textos del prototipo) --}}
-        @php($aDescartar = $seleccionada?->candidato?->nombre ?? '')
+        @php($aDescartar = $this->nombreVisible($seleccionada))
         <x-ui.confirm wire:model="mostrarDescarte" :title="'Descartar a '.$aDescartar" action-label="Descartar" action="descartar">
             El candidato se moverá fuera del proceso de esta vacante. Esta acción no elimina su perfil ni su CV.
             <div class="field mt-4">

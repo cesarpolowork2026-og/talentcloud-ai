@@ -79,6 +79,22 @@ class Central extends Component
     #[Url(as: 'obligatorios', except: false)]
     public bool $soloObligatorios = false;
 
+    /**
+     * Revisión a ciegas: en esta pantalla cada persona se ve como «Candidato #N» (el número de su postulación), para
+     * revisar por lo que cumple y no por su nombre. Solo cambia lo que se muestra.
+     */
+    #[Url(as: 'ciegas', except: false)]
+    public bool $aCiegas = false;
+
+    public function nombreVisible(?Postulacion $postulacion): string
+    {
+        if ($postulacion === null) {
+            return '';
+        }
+
+        return $this->aCiegas ? 'Candidato #'.$postulacion->id : (string) $postulacion->candidato?->nombre;
+    }
+
     /** Ranking: incluir a quienes ya están descartados. */
     #[Url(as: 'descartados', except: false)]
     public bool $verDescartados = false;

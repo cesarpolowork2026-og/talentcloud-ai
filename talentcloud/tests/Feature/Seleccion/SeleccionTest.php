@@ -634,3 +634,14 @@ it('no deja agregar desde Redescubrir a alguien de otra empresa', function () {
         ->call('agregar', $ajeno->candidato_id)
         ->assertForbidden();
 });
+
+it('la revisión a ciegas oculta los nombres en el tablero y en el ranking', function () {
+    foreach (['tablero', 'ranking'] as $vista) {
+        Livewire::test(Central::class, ['vacante' => $this->backend])
+            ->set('vista', $vista)
+            ->assertSee('Elena Ruiz')
+            ->set('aCiegas', true)
+            ->assertDontSee('Elena Ruiz')
+            ->assertSee('Candidato #'.$this->elena->id);
+    }
+});

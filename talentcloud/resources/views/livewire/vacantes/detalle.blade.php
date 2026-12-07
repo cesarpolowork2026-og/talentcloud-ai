@@ -27,6 +27,10 @@
     <div class="mb-6 flex flex-wrap items-center gap-2 text-15 text-neutral-700">
         <x-ui.estado :valor="$vacante->estado" />
         <span>{{ $vacante->empresa?->nombre }} · {{ $vacante->lugarYModalidad() }} · {{ $vacante->postulaciones_count }} {{ $vacante->postulaciones_count === 1 ? 'candidato' : 'candidatos' }}</span>
+        @if ($vacante->estado === EstadoVacante::Abierta)
+            {{-- Publicada: tiene página en la bolsa pública de empleos y se puede difundir. --}}
+            <x-vacantes.compartir :vacante="$vacante" class="sm:ml-auto" />
+        @endif
     </div>
 
     @error('estado')
