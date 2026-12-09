@@ -378,3 +378,32 @@ it('con la agenda vacía, «Mi día» sugiere a quién entrevistar: cumplen lo o
         ->assertSee('Elena Ruiz')
         ->assertSee('Encaje 80 %');
 });
+
+it('la cuenta de empresa que no terminó de ponerse en marcha ve sus pasos; al terminarlos dejan de mostrarse', function () {
+    $this->nimbus->forceFill(['onboarding' => ['perfil' => true, 'vacante' => false, 'invitar' => false]])->save();
+
+    Livewire::test(Panel::class)
+        ->assertSee('Pon en marcha tu cuenta')
+        ->assertSee('1 de 3 pasos listos.')
+        ->assertSee('Crear vacante');
+
+    $this->nimbus->forceFill(['onboarding' => ['perfil' => true, 'vacante' => true, 'invitar' => true]])->save();
+    actuarComo($this->cuenta->fresh());
+
+    Livewire::test(Panel::class)->assertDontSee('Pon en marcha tu cuenta');
+
+    // El reclutador no administra la cuenta: no ve los pasos aunque falten.
+    $this->nimbus->forceFill(['onboarding' => null])->save();
+    actuarComo($this->marta->fresh());
+
+    Livewire::test(Panel::class)->assertDontSee('Pon en marcha tu cuenta');
+});
+
+it('sin vacantes abiertas no dice «Todo al día»: invita a publicar la primera', function () {
+    Postulacion::query()->delete();
+    Vacante::query()->update(['estado' => EstadoVacante::Cerrada]);
+
+    Livewire::test(Panel::class)
+        ->assertSee('Aún no tienes vacantes abiertas')
+        ->assertDontSee('Todo al día');
+});

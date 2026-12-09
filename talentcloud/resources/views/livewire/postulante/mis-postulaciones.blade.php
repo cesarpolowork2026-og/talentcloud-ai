@@ -40,8 +40,8 @@
                 <x-ui.button variant="primary" class="mt-4" :href="route('postulante.vacantes')" wire:navigate>Ver vacantes abiertas</x-ui.button>
             </x-ui.empty-state>
         @elseif ($postulaciones->isEmpty())
-            <x-ui.empty-state ilustracion="sin-postulaciones" titulo="Todavía no tienes postulaciones" message="Sube tu CV una sola vez y postula en un clic a las vacantes que te interesen.">
-                <x-ui.button variant="primary" class="mt-4" :href="route('postulante.vacantes')" wire:navigate>Ver vacantes abiertas</x-ui.button>
+            <x-ui.empty-state ilustracion="sin-postulaciones" titulo="Todavía no tienes postulaciones" :message="$sinCv ? 'Empieza por subir tu CV en «Mi currículo»: con él verás dónde encajas y postularás en un clic.' : 'Postula en un clic a las vacantes que te interesen: tu CV ya está listo.'">
+                <x-ui.button :variant="$sinCv ? 'secondary' : 'primary'" class="mt-4" :href="route('postulante.vacantes')" wire:navigate>Ver vacantes abiertas</x-ui.button>
             </x-ui.empty-state>
         @else
             {{-- Desde 768 px, la tabla; en el teléfono una tarjeta por postulación (la tabla recortaba la columna Fecha). --}}

@@ -72,14 +72,15 @@ class DetalleVacante extends Component
     {
         $this->authorize('postular', Vacante::class);
 
+        $this->resetErrorBag(['postulacion', 'respuestas']);
         $this->mostrarConfirmacion = false;
 
         try {
             $postularme->ejecutar($this->usuario(), $this->vacanteId, $this->respuestas);
         } catch (OperacionNoPermitida $e) {
-            $this->addError('postulacion', $e->getMessage());
-            // Faltan respuestas: el diálogo sigue abierto para completarlas.
+            // Faltan respuestas: el diálogo sigue abierto y el aviso va dentro; cualquier otro motivo, en la página.
             $this->mostrarConfirmacion = $e->campo === 'respuestas';
+            $this->addError($this->mostrarConfirmacion ? 'respuestas' : 'postulacion', $e->getMessage());
 
             return;
         }

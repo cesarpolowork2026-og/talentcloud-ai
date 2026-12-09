@@ -38,6 +38,45 @@ class ProgresoOnboarding
     }
 
     /**
+     * Los pasos del checklist con su acción y si ya se hicieron (la bienvenida y el dashboard muestran los mismos).
+     *
+     * @return list<array{clave: string, titulo: string, descripcion: string, accion: string, url: string, urlHecho: string, hecho: bool}>
+     */
+    public function pasos(Empresa $empresa): array
+    {
+        $estado = $this->estado($empresa);
+
+        $pasos = [
+            [
+                'clave' => 'perfil',
+                'titulo' => 'Completa el perfil de tu empresa',
+                'descripcion' => 'Datos básicos y usuarios internos.',
+                'accion' => 'Completar',
+                'url' => route('mi-empresa', ['abrir' => 'datos']),
+                'urlHecho' => route('mi-empresa'),
+            ],
+            [
+                'clave' => 'vacante',
+                'titulo' => 'Publica tu primera vacante',
+                'descripcion' => 'Define el puesto y las competencias requeridas.',
+                'accion' => 'Crear vacante',
+                'url' => route('vacantes.index', ['nueva' => 1]),
+                'urlHecho' => route('vacantes.index'),
+            ],
+            [
+                'clave' => 'invitar',
+                'titulo' => 'Invita a tu equipo de reclutamiento',
+                'descripcion' => 'Los reclutadores gestionan vacantes y candidatos.',
+                'accion' => 'Invitar',
+                'url' => route('mi-empresa', ['abrir' => 'invitar']),
+                'urlHecho' => route('mi-empresa'),
+            ],
+        ];
+
+        return array_map(fn (array $paso) => [...$paso, 'hecho' => $estado[$paso['clave']]], $pasos);
+    }
+
+    /**
      * @return array<string, bool> paso => completado, en el orden del checklist
      */
     public function estado(Empresa $empresa): array

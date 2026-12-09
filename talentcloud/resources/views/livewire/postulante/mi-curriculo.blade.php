@@ -30,7 +30,8 @@
             <a href="{{ route('cvs.descargar', $cv) }}" class="self-start text-13">Descargar mi CV</a>
         @endif
 
-        <x-ui.button block class="mt-3" wire:click="$set('mostrarSubida', true)">{{ $cv ? 'Subir nuevo CV' : 'Subir CV' }}</x-ui.button>
+        {{-- Sin CV es el primer paso de todo: va como acción principal. --}}
+        <x-ui.button block :variant="$cv ? 'secondary' : 'primary'" class="mt-3" wire:click="$set('mostrarSubida', true)">{{ $cv ? 'Subir nuevo CV' : 'Subir CV' }}</x-ui.button>
     </x-ui.card>
     @endif
 

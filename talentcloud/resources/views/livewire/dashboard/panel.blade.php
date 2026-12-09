@@ -198,6 +198,10 @@
         <x-dashboard.mi-dia :dia="$miDia" />
     @else
 
+    @if ($primerosPasos)
+        <x-dashboard.primeros-pasos :pasos="$primerosPasos" />
+    @endif
+
     {{-- Indicadores: lo que hay que mirar primero. --}}
     <div class="mb-6 grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
         <x-ui.stat label="Vacantes activas" :value="$resumen->vacantesActivas" />
@@ -216,7 +220,17 @@
         <section aria-labelledby="atencion-titulo" class="flex flex-col">
             <h2 id="atencion-titulo" class="mb-3 text-16">Requiere tu atención</h2>
             <x-ui.card class="flex-1 !gap-0 !p-0">
-                @if ($resumen->atencion === [])
+                @if ($resumen->atencion === [] && $resumen->vacantesActivas === 0)
+                    {{-- Sin vacantes no hay nada «al día»: se dice qué hacer primero. --}}
+                    <div class="grid flex-1 place-content-center justify-items-center gap-2 px-4 py-8 text-center">
+                        <x-ui.icon name="briefcase" :size="36" class="text-accent-700" />
+                        <p class="m-0 font-heading text-18 font-semibold">Aún no tienes vacantes abiertas</p>
+                        <p class="m-0 max-w-[44ch] text-14 text-neutral-700">Cuando publiques una, aquí aparecerá lo que pide una acción: postulaciones por revisar y entrevistas por confirmar.</p>
+                        @can('create', App\Models\Vacante::class)
+                            <x-ui.button variant="primary" :href="route('vacantes.index', ['nueva' => 1])" wire:navigate class="mt-2">Publicar una vacante</x-ui.button>
+                        @endcan
+                    </div>
+                @elseif ($resumen->atencion === [])
                     <div class="grid flex-1 place-content-center justify-items-center gap-2 px-4 py-8 text-center">
                         <x-ui.icon name="seal-check" :size="36" class="text-accent-700" />
                         <p class="m-0 font-heading text-18 font-semibold">Todo al día</p>

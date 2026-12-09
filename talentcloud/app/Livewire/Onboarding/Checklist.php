@@ -38,38 +38,7 @@ class Checklist extends Component
     public function render(ProgresoOnboarding $progreso): View
     {
         $empresa = $this->empresa();
-        $estado = $progreso->estado($empresa);
-
-        $pasos = [
-            [
-                'clave' => 'perfil',
-                'titulo' => 'Completa el perfil de tu empresa',
-                'descripcion' => 'Datos básicos y usuarios internos.',
-                'accion' => 'Completar',
-                'url' => route('mi-empresa', ['abrir' => 'datos']),
-                'urlHecho' => route('mi-empresa'),
-            ],
-            [
-                'clave' => 'vacante',
-                'titulo' => 'Publica tu primera vacante',
-                'descripcion' => 'Define el puesto y las competencias requeridas.',
-                'accion' => 'Crear vacante',
-                'url' => route('vacantes.index', ['nueva' => 1]),
-                'urlHecho' => route('vacantes.index'),
-            ],
-            [
-                'clave' => 'invitar',
-                'titulo' => 'Invita a tu equipo de reclutamiento',
-                'descripcion' => 'Los reclutadores gestionan vacantes y candidatos.',
-                'accion' => 'Invitar',
-                'url' => route('mi-empresa', ['abrir' => 'invitar']),
-                'urlHecho' => route('mi-empresa'),
-            ],
-        ];
-
-        foreach ($pasos as &$paso) {
-            $paso['hecho'] = $estado[$paso['clave']];
-        }
+        $pasos = $progreso->pasos($empresa);
 
         return view('livewire.onboarding.checklist', [
             'empresa' => $empresa,

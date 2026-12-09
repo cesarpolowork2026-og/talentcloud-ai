@@ -175,6 +175,8 @@ class MisPostulaciones extends Component
                 'finalizadas' => $estados->reject(fn (EstadoDeMiPostulacion $e) => $e->puedeRetirarse())->count(),
             ],
             'paraTi' => $this->vacantesParaTi($encajes),
+            // Solo cuando la lista está vacía: sin CV, el primer paso es subirlo (no ir a ver vacantes).
+            'sinCv' => $postulaciones->isEmpty() && ! $this->verQuitadas && ! $usuario->candidato?->cvActual()->exists(),
         ]);
     }
 

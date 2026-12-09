@@ -17,6 +17,7 @@ use App\Services\Dashboard\EmbudoDeSeleccion;
 use App\Services\Dashboard\MiDiaDelReclutadorService;
 use App\Services\Dashboard\TendenciaDePostulaciones;
 use App\Services\Empresas\LimitesDelPlan;
+use App\Services\Empresas\ProgresoOnboarding;
 use App\Services\Plataforma\PanelDePlataforma;
 use App\Services\Vacantes\BuscadorDeVacantes;
 use App\Support\CacheDeResumenes;
@@ -101,7 +102,7 @@ class Panel extends Component
         return $this->partesDeModelos($modelos);
     }
 
-    public function render(DashboardService $dashboard, EmbudoDeSeleccion $embudo, VacanteRepository $vacantes, PanelDePlataforma $panel, LimitesDelPlan $limites, TendenciaDePostulaciones $tendencia, MiDiaDelReclutadorService $miDia): View
+    public function render(DashboardService $dashboard, EmbudoDeSeleccion $embudo, VacanteRepository $vacantes, PanelDePlataforma $panel, LimitesDelPlan $limites, TendenciaDePostulaciones $tendencia, MiDiaDelReclutadorService $miDia, ProgresoOnboarding $onboarding): View
     {
         // Un periodo que llegue por la dirección y no sea uno de los ofrecidos se trata como el de 30 días.
         $periodo = $this->periodoValido();
@@ -126,6 +127,10 @@ class Panel extends Component
             // El plan es de la empresa: el admin SaaS ve la plataforma entera y no tiene uno propio.
             'uso' => $esAdmin || $esReclutador || $usuario->empresa === null ? null : CacheDeResumenes::recordar('uso-del-plan-'.$usuario->empresa->planVigente()->value, fn () => $limites->uso($usuario->empresa), 30),
             'empresa' => $esAdmin ? null : $usuario->empresa,
+            // La cuenta de empresa que aún no termina de ponerse en marcha ve sus pasos (sin consultas: van en la fila de la empresa).
+            'primerosPasos' => ! $esAdmin && ! $esReclutador && $usuario->empresa !== null && ! $onboarding->terminado($usuario->empresa)
+                ? $onboarding->pasos($usuario->empresa)
+                : null,
             'diasDelAhorro' => DashboardService::DIAS_DEL_AHORRO,
             'diasSinRevisar' => DashboardService::DIAS_SIN_REVISAR,
             'titulo' => $esAdmin ? 'Panel de la plataforma' : 'Dashboard',

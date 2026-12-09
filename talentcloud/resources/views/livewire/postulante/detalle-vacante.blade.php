@@ -100,7 +100,7 @@
                     @endforeach
                 </fieldset>
             @endif
-            @error('postulacion')
+            @error('respuestas')
                 <p class="field-error m-0" role="alert">{{ $message }}</p>
             @enderror
             <x-slot:actions>
