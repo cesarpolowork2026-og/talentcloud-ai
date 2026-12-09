@@ -74,7 +74,7 @@ const estilo = (loc, prop) => loc.evaluate((el, p) => getComputedStyle(el)[p], p
 
   await paso('C1 al buscar, la lista se atenúa, aparece la barra superior y todo vuelve al terminar', pagina, async () => {
     await pagina.goto(BASE + '/candidatos', { waitUntil: 'load' });
-    await pagina.getByPlaceholder('Buscar candidato…').fill('Elena');
+    await pagina.getByPlaceholder('Nombre, correo o competencia…').fill('Elena');
     await pagina.waitForSelector('.tc-actualizando', { timeout: 3000 });
     await pagina.waitForSelector('html[data-ocupado]', { timeout: 3000 });
     const op = await estilo(pagina.locator('.tc-actualizando').first(), 'opacity');

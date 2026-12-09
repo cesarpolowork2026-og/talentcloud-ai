@@ -107,11 +107,6 @@
             </section>
         @endif
 
-        @if ($editable && $vacante->estado === \App\Enums\EstadoVacante::Abierta && trim($buscarPostulante) === '')
-            <livewire:seleccion.redescubrir :vacante-id="$vacante->id" :key="'redescubrir-'.$vacante->id" />
-            <livewire:seleccion.buscar-talento :vacante-id="$vacante->id" :key="'talento-'.$vacante->id" />
-        @endif
-
         {{-- Encontrar a un postulante sin recorrer columnas largas: filtra todas las etapas por nombre o correo. --}}
         <div class="mb-4 flex flex-wrap items-center gap-3">
             <label for="buscar-postulante" class="sr-only">Buscar postulante en esta vacante</label>
@@ -346,6 +341,14 @@
         </div>
         </div>
         </x-ui.actualizable>
+        @endif
+
+        {{-- Sugerencias debajo del trabajo: se cargan después y, arriba, empujarían el tablero bajo el puntero. --}}
+        @if ($editable && $vacante->estado === \App\Enums\EstadoVacante::Abierta && trim($buscarPostulante) === '')
+            <div class="mt-5">
+                <livewire:seleccion.redescubrir :vacante-id="$vacante->id" :key="'redescubrir-'.$vacante->id" />
+                <livewire:seleccion.buscar-talento :vacante-id="$vacante->id" :key="'talento-'.$vacante->id" />
+            </div>
         @endif
 
         {{-- Detalle de la tarjeta (prototipo: openCard) + "Mover a…" --}}

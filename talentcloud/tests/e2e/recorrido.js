@@ -93,17 +93,31 @@ async function sinDesborde(pagina, url) {
   });
 
   // Unidad I sin IA: no hay ranking ni matching; el tablero muestra el análisis básico de requisitos.
-  await paso('E8 selección: análisis básico «Cubre X de Y requisitos» y sin ranking por IA', pagina, async () => {
+  await paso('E8 selección: el ranking ordena por encaje y muestra la cobertura de requisitos por persona', pagina, async () => {
     await pagina.goto(BASE + '/seleccion/7?vista=ranking', { waitUntil: 'load' });
-    await pagina.getByText(/Cubre \d+ de \d+/).first().waitFor({ timeout: 8000 });
-    afirmar((await pagina.getByText(/Ordenado por encaje/).count()) === 0, 'aparece el ranking por IA');
+    await pagina.getByText(/Cobertura de requisitos/i).first().waitFor({ timeout: 8000 });
+    await pagina.getByText(/Ordenado por encaje/).first().waitFor({ timeout: 8000 });
   });
 
-  await paso('E9 un enlace antiguo /matching/{id} lleva a la ficha de la postulación', pagina, async () => {
-    const id = await pagina.locator('[wire\\:key^="postulacion-"]').first().getAttribute('wire:key');
-    await pagina.goto(BASE + '/matching/' + id.replace('postulacion-', ''), { waitUntil: 'load' });
-    afirmar(/\/postulaciones\/\d+/.test(pagina.url()), 'no llevó a la ficha: ' + pagina.url());
+  await paso('E9 /matching/{id} es el detalle explicable de la postulación, con sus notas', pagina, async () => {
+    await pagina.goto(BASE + '/seleccion/7', { waitUntil: 'load' });
+    const id = await pagina.locator('[data-postulacion]').first().getAttribute('data-postulacion');
+    await pagina.goto(BASE + '/matching/' + id, { waitUntil: 'load' });
+    await pagina.getByText('Evidencia por requisito').first().waitFor({ timeout: 8000 });
     await pagina.getByText('Notas del equipo').first().waitFor({ timeout: 8000 });
+  });
+
+  await paso('E9b preguntas de filtro: Marco aparece marcado «No cumple el filtro», sin descartarlo', pagina, async () => {
+    await pagina.goto(BASE + '/seleccion/7', { waitUntil: 'load' });
+    await tarjeta(pagina, 'Marco Díaz').waitFor({ timeout: 8000 });
+    afirmar((await pagina.getByText('No cumple el filtro').count()) > 0, 'no aparece la marca del filtro');
+  });
+
+  await paso('E9c revisión a ciegas: el tablero no muestra nombres', pagina, async () => {
+    await pagina.goto(BASE + '/seleccion/7?ciegas=1', { waitUntil: 'load' });
+    await pagina.locator('[data-postulacion]').first().waitFor({ timeout: 8000 });
+    const texto = await pagina.locator('main').innerText();
+    afirmar(!texto.includes('Marco Díaz') && !texto.includes('Elena Ruiz'), 'se ven nombres en la revisión a ciegas');
   });
 
   await paso('E10 programar una entrevista para Marco desde su tarjeta', pagina, async () => {
@@ -185,6 +199,13 @@ async function sinDesborde(pagina, url) {
     const ics = fs.readFileSync(ruta, 'utf-8');
     afirmar(ics.includes('Nimbus Corp') && ics.includes('meet.example.com'), 'faltan vacante/empresa/enlace en el .ics');
     afirmar(!/NOTA INTERNA|Notas:|Entrevistador/.test(ics), 'el .ics del postulante filtra información interna');
+  });
+
+  await paso('P2b «Mi perfil»: Marco aceptó que las empresas lo encuentren (casilla marcada)', pagina, async () => {
+    await pagina.goto(BASE + '/profile', { waitUntil: 'load' });
+    const casilla = pagina.locator('#buscable');
+    await casilla.waitFor({ state: 'attached', timeout: 8000 });
+    afirmar(await casilla.isChecked(), 'la casilla «buscable» no está marcada');
   });
 
   await paso('P3 vacantes publicadas', pagina, async () => {

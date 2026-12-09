@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\DTO\EvaluacionData;
+use App\DTO\FichaDelPostulante;
 use App\DTO\NuevaEntrevistaData;
 use App\DTO\NuevoCandidatoData;
 use App\DTO\RegistroPostulanteData;
@@ -14,6 +15,7 @@ use App\Enums\EtapaPostulacion;
 use App\Enums\FuenteCompetencia;
 use App\Enums\Modalidad;
 use App\Enums\ModalidadEntrevista;
+use App\Enums\MotivoDescarte;
 use App\Enums\PlanEmpresa;
 use App\Enums\Rol;
 use App\Enums\TipoRequisito;
@@ -30,6 +32,7 @@ use App\Models\Requisito;
 use App\Models\User;
 use App\Models\Vacante;
 use App\Services\Candidatos\RegistrarCandidato;
+use App\Services\Cuenta\ActualizarPerfil;
 use App\Services\Cvs\SubirCv;
 use App\Services\Empresas\CambiarEstadoEmpresa;
 use App\Services\Entrevistas\CambiarEstadoEntrevista;
@@ -40,6 +43,7 @@ use App\Services\Postulaciones\PostularCandidato;
 use App\Services\Postulaciones\PostularmeAVacante;
 use App\Services\Registro\RegistrarPostulante;
 use App\Services\Vacantes\CambiarEstadoVacante;
+use App\Services\Vacantes\PreguntasDeFiltro;
 use App\Tenancy\TenantContext;
 use Database\Seeders\Demo\CondicionesDeDemostracion;
 use Database\Seeders\Demo\CvsDeDemostracion;
@@ -189,6 +193,9 @@ class DemoSeeder extends Seeder
         $marcoUsuario = $this->registrarPostulante('Marco Díaz', 'marco@correo.com', 'Desarrollador Backend');
         $this->a(39, '18:05', $marcoUsuario);
         app(SubirCv::class)->ejecutar($marcoUsuario->candidato, $this->archivoCv('marco@correo.com'), $marcoUsuario);
+        // En «Mi perfil» acepta que las empresas lo encuentren («Buscar talento», anónimo).
+        $this->a(39, '18:10', $marcoUsuario);
+        app(ActualizarPerfil::class)->ejecutar($marcoUsuario, $marcoUsuario->name, $marcoUsuario->email, true, new FichaDelPostulante('Desarrollador Backend', '+51 946 718 230', true));
 
         $this->a(38, '10:00', $marcoUsuario);
         $marcoDevops = app(PostularmeAVacante::class)->ejecutar($marcoUsuario, $devops->id);
@@ -207,6 +214,13 @@ class DemoSeeder extends Seeder
                 ['Kubernetes', TipoRequisito::Deseable, 2, null],
                 ['Certificación AWS', TipoRequisito::Deseable, 2, null],
             ]);
+
+        // Preguntas de filtro (sí/no) para quien postule por su cuenta: marcan, nunca descartan.
+        $this->a(32, '09:45', $marta);
+        app(PreguntasDeFiltro::class)->guardar($backend, [
+            ['texto' => '¿Puedes trabajar en horario de Lima (GMT-5)?', 'esperada' => true],
+            ['texto' => '¿Tienes al menos 2 años de experiencia con Java?', 'esperada' => true],
+        ]);
 
         $this->a(31, '10:00', $marta);
         $elena = $this->registrarCandidato($marta, $backend, 'Elena Ruiz', 'elena.ruiz@correo.com', 'Desarrolladora Backend', ['Java', 'Spring Boot', 'PostgreSQL']);
@@ -286,7 +300,7 @@ class DemoSeeder extends Seeder
 
         // Marco postula por su cuenta a Desarrollador Backend.
         $this->a(12, '10:00', $marcoUsuario);
-        app(PostularmeAVacante::class)->ejecutar($marcoUsuario, $backend->id);
+        app(PostularmeAVacante::class)->ejecutar($marcoUsuario, $backend->id, [true, false]);
         // Al revisar su CV, Marta le anota las competencias que le interesan a Nimbus Corp.
         $this->a(11, '09:30', $marta);
         $this->competenciasManuales($marcoUsuario->candidato()->firstOrFail(), ['Java', 'MySQL'], $marta->empresa);
@@ -486,10 +500,38 @@ class DemoSeeder extends Seeder
         return UploadedFile::fake()->createWithContent($datos['archivo'], $contenido);
     }
 
-    /** Mueve la postulación al final de la columna de destino, como al arrastrarla. */
+    /**
+     * Motivo que la empresa elige al descartar (el postulante lo ve como retroalimentación). Opcional, como en la
+     * aplicación: a Pablo (CV ilegible) se le descarta sin motivo.
+     */
+    private const MOTIVOS_DE_DESCARTE = [
+        'wilmer.ccori@correo.com' => MotivoDescarte::Experiencia,
+        'rosa.condori@correo.com' => MotivoDescarte::OtroPerfil,
+        'bruno.medina@correo.com' => MotivoDescarte::Requisitos,
+        'renzo.paredes@correo.com' => MotivoDescarte::Requisitos,
+        'diego.salazar@correo.com' => MotivoDescarte::Experiencia,
+        'joaquin.lara@correo.com' => MotivoDescarte::Requisitos,
+        'fiorella.campos@correo.com' => MotivoDescarte::OtroPerfil,
+        'andrea.villanueva@correo.com' => MotivoDescarte::OtroPerfil,
+        'hector.ramirez@correo.com' => MotivoDescarte::Experiencia,
+        'ariana.soto@correo.com' => MotivoDescarte::Requisitos,
+        'kevin.morales@correo.com' => MotivoDescarte::Requisitos,
+        'jessica.huaroto@correo.com' => MotivoDescarte::PuestoCubierto,
+        'jeanpierre.soto@correo.com' => MotivoDescarte::Experiencia,
+        'raul.inga@correo.com' => MotivoDescarte::Experiencia,
+    ];
+
+    /** Mueve la postulación al final de la columna de destino, como al arrastrarla (o «Descartar» con su motivo). */
     private function mover(Postulacion $postulacion, EtapaPostulacion $destino, User $quien): void
     {
-        $postulacion = Postulacion::findOrFail($postulacion->id);
+        $postulacion = Postulacion::with('candidato')->findOrFail($postulacion->id);
+
+        if ($destino === EtapaPostulacion::Descartado) {
+            app(MoverPostulacion::class)->descartar($postulacion, $quien, self::MOTIVOS_DE_DESCARTE[$postulacion->candidato->email] ?? null);
+
+            return;
+        }
+
         $alFinal = Postulacion::where('vacante_id', $postulacion->vacante_id)->where('etapa', $destino)->count();
 
         app(MoverPostulacion::class)->ejecutar($postulacion, $destino, $alFinal, $quien);

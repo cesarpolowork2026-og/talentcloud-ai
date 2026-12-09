@@ -79,6 +79,12 @@ Inglés — básico
 
 Habilidades
 Trabajo en equipo, manejo de caja, Microsoft Office.
+
+Disponibilidad
+Inmediata; fines de semana y feriados.
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'milagros.huaman@correo.com' => ['archivo' => 'CV_MilagrosHuaman.pdf', 'texto' => <<<'TXT'
 Milagros Huamán Ríos
@@ -93,6 +99,10 @@ Asesora Comercial — Servicios Integrales del Sur S.A.C. | Ene 2023 – Actuali
 • Prospecto y cierro contratos de limpieza industrial con pymes mediante venta consultiva.
 • Participo en la negociación de renovaciones anuales; en 2025 renovamos el 85 % de la cartera.
 • Elaboro propuestas económicas y presentaciones para comités de compra.
+• Visito a clientes en Lima Este y Lima Sur para resolver incidencias del servicio.
+
+Asistente Comercial — Servicios Integrales del Sur S.A.C. | Mar 2022 – Dic 2022
+• Apoyo en cotizaciones y en el seguimiento de clientes de la cartera.
 
 Formación académica
 Bachiller en Marketing — Universidad de San Martín de Porres | 2017 – 2022
@@ -105,6 +115,9 @@ Inglés — intermedio
 
 Herramientas
 Excel, PowerPoint, Google Workspace
+
+Disponibilidad
+Inmediata.
 
 Referencias
 Disponibles a solicitud.
@@ -124,6 +137,7 @@ Experiencia laboral
 Practicante Comercial — Importadora del Pacífico S.A.C. | Mar 2024 – Mar 2025
 • Elaboré cotizaciones y reportes de ventas semanales con Excel avanzado.
 • Apoyé a los ejecutivos en la preparación de visitas y en el seguimiento de pedidos.
+• Actualicé la base de datos de clientes y sus contactos de compras.
 
 Cursos y certificaciones
 Excel avanzado para negocios — Cibertec (2023)
@@ -131,8 +145,17 @@ Excel avanzado para negocios — Cibertec (2023)
 Idiomas
 Inglés — intermedio
 
+Habilidades personales
+Puntualidad, ganas de aprender y facilidad para el trato con clientes.
+
 Intereses
 CRM (interés en aprender Salesforce) y ventas a empresas.
+
+Disponibilidad
+Inmediata.
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'andrea.villanueva@correo.com' => ['archivo' => 'CV_AndreaVillanueva.pdf', 'texto' => <<<'TXT'
 Andrea Villanueva Torres
@@ -245,6 +268,10 @@ Diseñadora Gráfica — Freelance | Feb 2023 – Actualidad
 • Diseño de piezas para campañas de marketing digital en Figma e Illustrator.
 • Apoyo en la publicación de anuncios en redes sociales de mis clientes.
 • Manuales de marca para ocho emprendimientos.
+• Diseño de empaques y etiquetas para productos artesanales de exportación.
+
+Diseñadora Practicante — Imprenta Gráfica San Miguel | Mar 2022 – Dic 2022
+• Preparación de artes finales para impresión offset y digital.
 
 Formación académica
 Profesional técnica en Diseño Gráfico — Instituto Toulouse Lautrec | 2019 – 2022
@@ -252,8 +279,17 @@ Profesional técnica en Diseño Gráfico — Instituto Toulouse Lautrec | 2019 �
 Idiomas
 Inglés — básico
 
+Cursos y certificaciones
+Branding para pequeñas marcas — Domestika (2023)
+
 Herramientas
 Figma, Adobe Illustrator, Adobe Photoshop, Canva
+
+Portafolio
+behance.net/fiorellacampos
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'joaquin.lara@correo.com' => ['archivo' => 'CV_JoaquinLara.pdf', 'texto' => <<<'TXT'
 Joaquín Lara Benavides
@@ -268,6 +304,10 @@ Asistente de Marketing — Bebidas del Norte S.A.C. | Feb 2022 – Actualidad
 • Coordino activaciones BTL en supermercados y ferias de Trujillo, Chiclayo y Piura.
 • Gestiono proveedores de material impreso y exhibidores para las campañas.
 • Controlo el presupuesto de las activaciones en hojas de cálculo.
+• Elaboro informes de resultados de cada activación con fotos y ventas del periodo.
+
+Promotor de Marca — Bebidas del Norte S.A.C. | Mar 2021 – Ene 2022
+• Degustaciones en supermercados y mercados de Trujillo.
 
 Formación académica
 Bachiller en Administración y Marketing — Universidad Privada Antenor Orrego | 2016 – 2021
@@ -277,6 +317,12 @@ Inglés — básico
 
 Habilidades
 Activaciones BTL, coordinación con proveedores, licencia de conducir A-I.
+
+Disponibilidad
+Inmediata; disponibilidad para viajar por el norte del país.
+
+Referencias
+Disponibles a solicitud.
 TXT],
 
         // — Brío Retail · Jefe de Tienda —
@@ -326,6 +372,11 @@ Subgerente de Tienda — Mini Market 24 S.A.C. | Mar 2022 – Actualidad
 • Gestión de equipos de turno (6 personas) y armado de horarios semanales.
 • Conteos de inventarios y pedidos semanales a proveedores.
 • Atención al cliente en horas punta y solución de reclamos en tienda.
+• Arqueos de caja, depósitos diarios y control de la caja chica.
+• Apertura y cierre de tienda según el checklist de la cadena.
+
+Cajera — Mini Market 24 S.A.C. | Ene 2021 – Feb 2022
+• Cobro, recargas y pagos de servicios; cuadre al cierre del turno.
 
 Formación académica
 Profesional técnica en Administración — Instituto Superior Tecnológico Arequipa | 2018 – 2021
@@ -335,6 +386,12 @@ Inglés — básico
 
 Habilidades
 Gestión de equipos, inventarios, atención al cliente, Excel intermedio.
+
+Disponibilidad
+Inmediata; turnos rotativos.
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'hector.ramirez@correo.com' => ['archivo' => 'CV_HectorRamirez.docx', 'texto' => <<<'TXT'
 Héctor Ramírez Quispe
@@ -347,12 +404,31 @@ Cajero con 2 años de experiencia en supermercados. Responsable, puntual y con b
 Experiencia laboral
 Cajero — Supermercados Sur S.A. | Jun 2024 – Actualidad
 • Atención al cliente en caja y cuadre de efectivo al cierre del turno sin diferencias.
+• Cobro con efectivo, tarjetas, Yape y Plin; emisión de boletas y facturas electrónicas.
+• Apertura y cierre de caja con arqueo firmado por el supervisor.
+• Apoyo en reposición de góndolas en temporada alta (Navidad y campaña escolar).
+
+Repartidor de volantes y promotor — Agencia Activa Sur | Ene 2024 – May 2024
+• Entrega de material publicitario en centros comerciales de Arequipa.
 
 Formación académica
 Secundaria completa — I.E. Independencia Americana | 2019 – 2023
 
 Cursos y certificaciones
 Excel básico — SENATI (2024)
+Prevención de billetes falsos — Banco Central de Reserva del Perú (2025)
+
+Idiomas
+Español — nativo
+
+Habilidades personales
+Responsabilidad, puntualidad y buen trato al público.
+
+Disponibilidad
+Inmediata; turnos rotativos y fines de semana.
+
+Referencias
+Disponibles a solicitud.
 TXT],
 
         // — Brío Retail · Desarrollador Frontend —
@@ -402,6 +478,10 @@ Desarrollador Frontend — Delivery Ya S.A.C. | Abr 2023 – Actualidad
 • Desarrollé las pantallas del panel de pedidos con React.js y JavaScript.
 • Integré APIs REST del equipo backend y manejo el repositorio en GitHub con Git.
 • En 2025 corregí 120 incidencias reportadas por los restaurantes aliados.
+• Participo en las reuniones diarias del equipo y en la estimación de tareas.
+
+Practicante de Desarrollo — Agencia Web Lima | Mar 2022 – Mar 2023
+• Maquetación de sitios web responsivos para clientes de la agencia.
 
 Formación académica
 Computación e Informática — Instituto Cibertec | 2019 – 2022
@@ -412,8 +492,14 @@ Inglés — intermedio
 Habilidades
 React, JavaScript, HTML, CSS, Git
 
+Cursos y certificaciones
+React desde cero — Platzi (2023)
+
 Intereses
 TypeScript (interés en aprender).
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'nicolas.benites@correo.com' => ['archivo' => 'CV_NicolasBenites.pdf', 'texto' => <<<'TXT'
 Nicolás Benites Arce
@@ -427,6 +513,8 @@ Experiencia laboral
 Desarrollador Full Stack — Software Contable S.A.C. | May 2022 – Actualidad
 • Desarrollé los módulos de facturación electrónica con Laravel y vistas con JavaScript.
 • Mantengo el código en Git y despliego en servidores Linux.
+• Atiendo los requerimientos de los contadores usuarios y priorizo las incidencias.
+• Documenté el proceso de respaldo de la base de datos de clientes.
 
 Desarrollador Web — Freelance | Ene 2022 – Abr 2022
 • Sitios en WordPress para negocios locales.
@@ -437,8 +525,14 @@ Bachiller en Ingeniería de Sistemas — Universidad Nacional Federico Villarrea
 Idiomas
 Inglés — intermedio
 
+Cursos y certificaciones
+Laravel desde cero — Platzi (2022)
+
 Habilidades
 PHP, Laravel, JavaScript, MySQL, Git, Linux
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'ariana.soto@correo.com' => ['archivo' => 'CV_ArianaSoto.docx', 'texto' => <<<'TXT'
 Ariana Soto Delgado
@@ -452,6 +546,7 @@ Experiencia laboral
 Diseñadora UI — Fintech Monedero S.A.C. | Ago 2022 – Actualidad
 • Diseñé el sistema de diseño de la app en Figma (más de 150 componentes).
 • Prototipos de alta fidelidad para las pruebas con usuarios del equipo de producto.
+• Documentación de componentes y especificaciones para el equipo de desarrollo.
 
 Diseñadora Gráfica Junior — Estudio Kuntur | Ene 2022 – Jul 2022
 • Piezas para redes sociales y presentaciones.
@@ -465,8 +560,14 @@ Inglés — avanzado
 Herramientas
 Figma, FigJam, Adobe XD, Maze
 
+Cursos y certificaciones
+Diseño de interfaces móviles — Domestika (2023)
+
 Intereses
 React (nociones) para colaborar mejor con el equipo de desarrollo.
+
+Referencias
+Disponibles a solicitud.
 TXT],
 
         // — Ruta Sur Logística · Jefe de Almacén —
@@ -519,9 +620,12 @@ Supervisora de Almacén — Repuestos del Centro S.A.C. | Feb 2022 – Actualida
 • Conteos de inventarios mensuales y control de ingresos y salidas.
 • Coordinación de un equipo de cinco operarios.
 • Reportes de existencias en Excel para el área de compras.
+• Control de la documentación de ingresos y salidas para auditoría.
+• Capacitación al personal nuevo en las normas de seguridad del almacén.
 
 Asistente de Almacén — Repuestos del Centro S.A.C. | Mar 2021 – Ene 2022
 • Recepción de mercadería y registro de guías de remisión.
+• Ubicación de repuestos por código y familia en el almacén.
 
 Formación académica
 Profesional técnica en Administración Logística — Instituto IDAT | 2018 – 2021
@@ -529,8 +633,17 @@ Profesional técnica en Administración Logística — Instituto IDAT | 2018 –
 Cursos y certificaciones
 Metodología 5S — SENATI (2023)
 
+Idiomas
+Español — nativo
+
 Habilidades
 Inventarios, Excel, orden y limpieza (5S).
+
+Disponibilidad
+Inmediata.
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'wilmer.ccori@correo.com' => ['archivo' => 'CV_WilmerCcori.pdf', 'texto' => <<<'TXT'
 Wilmer Ccori Huamán
@@ -544,6 +657,12 @@ Experiencia laboral
 Operario de Almacén — Bodegas del Sur S.A.C. | Ene 2023 – Actualidad
 • Picking y despacho de pedidos para bodegas de Lima Sur.
 • Manejo de montacargas con licencia vigente.
+• Carga y descarga de camiones, paletizado y embalaje de pedidos.
+• Revisión preoperativa del montacargas al inicio de cada turno.
+• Cumplimiento de las normas de seguridad: cero accidentes en 2025.
+
+Ayudante de Carga — Transportes Lurín | Mar 2021 – Dic 2022
+• Estiba y desestiba de mercadería en rutas de Lima Sur.
 
 Formación académica
 Secundaria completa — I.E. Fe y Alegría N.º 17 | 2015 – 2019
@@ -553,6 +672,18 @@ Operador de montacargas — SENATI (2023)
 
 Habilidades
 Montacargas, picking, trabajo en equipo.
+
+Idiomas
+Español — nativo
+
+Habilidades personales
+Responsabilidad, puntualidad y cuidado de la seguridad.
+
+Disponibilidad
+Inmediata; turnos rotativos y de noche.
+
+Referencias
+Disponibles a solicitud.
 TXT],
 
         // — Ruta Sur Logística · Analista de Logística —
@@ -599,12 +730,33 @@ Experiencia laboral
 Asistente de Compras — Plásticos Unidos S.A.C. | Feb 2023 – Actualidad
 • Cotizaciones con proveedores nacionales y órdenes de compra en Excel.
 • Seguimiento de entregas y conformidad de facturas.
+• Actualización del registro de proveedores homologados y sus certificados.
+• Comparativos de precios para la compra mensual de resinas y pigmentos.
+• Coordinación con almacén y producción para priorizar los pedidos urgentes.
+
+Practicante de Logística — Plásticos Unidos S.A.C. | Mar 2022 – Ene 2023
+• Archivo de órdenes de compra y guías de remisión.
 
 Formación académica
 Bachiller en Administración — Universidad Tecnológica del Perú | 2017 – 2022
 
+Cursos y certificaciones
+Gestión de compras y proveedores — Cámara de Comercio de Lima (2023)
+
+Idiomas
+Español — nativo
+
 Habilidades
 Excel, negociación con proveedores, Microsoft Office.
+
+Habilidades personales
+Organización, seguimiento y trato cordial con proveedores.
+
+Disponibilidad
+Inmediata.
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'lorena.paz@correo.com' => ['archivo' => 'CV_LorenaPaz.docx', 'texto' => <<<'TXT'
 Lorena Paz Gutiérrez
@@ -619,6 +771,10 @@ Analista de Operaciones — Courier Rápido S.A.C. | Feb 2023 – Actualidad
 • Optimicé rutas de reparto con consultas SQL sobre el historial de entregas: 12 % menos kilómetros por pedido.
 • Reportes diarios de cumplimiento en Excel avanzado para la gerencia de operaciones.
 • Coordino a 25 repartidores tercerizados en Lima Moderna.
+• Seguimiento de incidencias de entrega con el área de reclamos.
+
+Practicante de Operaciones — Courier Rápido S.A.C. | Mar 2022 – Ene 2023
+• Consolidación de reportes de entregas y seguimiento de devoluciones.
 
 Formación académica
 Bachiller en Ingeniería Industrial — Universidad Nacional Mayor de San Marcos | 2017 – 2022
@@ -626,8 +782,17 @@ Bachiller en Ingeniería Industrial — Universidad Nacional Mayor de San Marcos
 Idiomas
 Inglés — intermedio
 
+Cursos y certificaciones
+SQL para análisis de datos — Data Academy Perú (2023)
+
 Herramientas
 SQL, Excel avanzado, Google Sheets, Tableau
+
+Disponibilidad
+Inmediata.
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'oscar.vilca@correo.com' => ['archivo' => 'CV_OscarVilca.pdf', 'texto' => <<<'TXT'
 Óscar Vilca Ramos
@@ -642,12 +807,27 @@ Coordinador de Transporte — Transportes Andinos S.A.C. | Mar 2020 – Actualid
 • Programación de la distribución a 15 ciudades y control de la flota tercerizada (22 unidades).
 • Indicadores de entregas a tiempo en Excel: en 2024 pasamos de 88 % a 95 %.
 • Negociación de tarifas con transportistas.
+• Seguimiento GPS de las unidades y atención de incidencias en ruta.
+• Control de guías de remisión, actas de entrega y devoluciones.
+
+Asistente de Despacho — Distribuidora Huancayo S.A. | Ene 2018 – Feb 2020
+• Programación diaria de despachos a la sierra central y control de documentos.
 
 Formación académica
 Bachiller en Administración — Universidad Nacional del Centro del Perú | 2013 – 2018
 
+Cursos y certificaciones
+Gestión del transporte de carga — ADEX (2022)
+Manejo defensivo — Touring y Automóvil Club del Perú (2021)
+
+Idiomas
+Español — nativo
+
 Habilidades
 Distribución, gestión de transportistas, Excel, licencia de conducir A-IIb.
+
+Disponibilidad
+Inmediata; disponibilidad para viajar a provincias.
 
 Referencias
 Disponibles a solicitud.
@@ -697,6 +877,12 @@ Experiencia laboral
 Enfermera — Clínica Infantil Los Olivos | Feb 2022 – Actualidad
 • Atención en hospitalización pediátrica y cuidado de pacientes en aislamiento.
 • Educación a padres sobre cuidados en casa al alta.
+• Administración de medicamentos por vía endovenosa con cálculo de dosis pediátricas.
+• Valoración del dolor y del estado nutricional con escalas pediátricas.
+• Registro de notas de enfermería y entrega de turno.
+
+Enfermera de Consultorio — Centro de Salud Sangarará | Ene 2021 – Ene 2022
+• Control de crecimiento y desarrollo e inmunizaciones del niño sano.
 
 Formación académica
 Licenciada en Enfermería — Universidad Peruana Cayetano Heredia | 2015 – 2020
@@ -706,7 +892,16 @@ Cursos y certificaciones
 RCP pediátrico — Sociedad Peruana de Pediatría (2024)
 
 Idiomas
-Inglés — básico
+Español — nativo · Inglés — básico
+
+Habilidades personales
+Paciencia, empatía con las familias y trabajo en equipo.
+
+Disponibilidad
+Inmediata; turnos rotativos.
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'kevin.morales@correo.com' => ['archivo' => 'CV_KevinMorales.docx', 'texto' => <<<'TXT'
 Kevin Morales Ticona
@@ -720,12 +915,31 @@ Experiencia laboral
 Técnico en Enfermería — Policlínico Vida | Mar 2021 – Actualidad
 • Atención de pacientes en tópico, toma de signos vitales y apoyo en procedimientos menores.
 • Control del material estéril y del botiquín de emergencias.
+• Preparación del paciente y del material para curaciones y retiro de puntos.
+• Registro de atenciones en el sistema del policlínico.
+• Orientación a pacientes y familiares sobre citas y resultados.
+
+Técnico en Enfermería — Clínica Señor de los Milagros | Ene 2020 – Feb 2021
+• Apoyo en el área de internamiento: higiene, confort y movilización de pacientes.
 
 Formación académica
 Técnico en Enfermería — Instituto Daniel Alcides Carrión | 2018 – 2020
 
+Cursos y certificaciones
+Primeros auxilios — Cruz Roja Peruana (2023)
+Bioseguridad y manejo de residuos sólidos hospitalarios — DIGESA (2024)
+
+Idiomas
+Español — nativo
+
 Habilidades
 Signos vitales, inyectables, trato amable.
+
+Disponibilidad
+Inmediata; turnos rotativos.
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'pamela.rojas@correo.com' => ['archivo' => 'CV_PamelaRojas.pdf', 'texto' => <<<'TXT'
 Pamela Rojas Espinoza
@@ -743,12 +957,24 @@ Experiencia laboral
 Interna de Enfermería — Hospital Nacional Dos de Mayo | Ene 2024 – Dic 2024
 • Rotación por hospitalización, emergencia y centro quirúrgico.
 • Cuidado del paciente bajo supervisión de la enfermera jefa.
+• Valoración de enfermería, notas SOAPIE y administración de tratamientos.
+• Participación en campañas de vacunación y educación sanitaria en la comunidad.
+• Presentación de un caso clínico sobre prevención de úlceras por presión.
 
 Cursos y certificaciones
 BLS Provider — American Heart Association (2025)
 
 Idiomas
-Inglés — intermedio
+Español — nativo · Inglés — intermedio
+
+Habilidades personales
+Ganas de aprender, responsabilidad y trato cercano con el paciente.
+
+Disponibilidad
+Inmediata; turnos rotativos y guardias.
+
+Referencias
+Disponibles a solicitud.
 TXT],
 
         // — Nuna Salud · Asistente de Recursos Humanos —
@@ -795,12 +1021,34 @@ Experiencia laboral
 Asistente Administrativo — Consultora Contable Lima S.A.C. | Ene 2024 – Actualidad
 • Apoyo en el cálculo de la nómina de los clientes y archivo de legajos.
 • Atención de llamadas y correspondencia.
+• Control de la agenda de los socios y coordinación de reuniones con clientes.
+• Registro de facturas de proveedores y seguimiento de pagos pendientes.
+• Organización del archivo físico y digital por cliente y periodo.
+
+Auxiliar de Oficina — Notaría Rosales | Mar 2023 – Dic 2023
+• Recepción de documentos, atención en mesa de partes y archivo.
 
 Formación académica
 Profesional técnico en Administración — Instituto Superior Tecnológico Lima | 2020 – 2023
 
+Cursos y certificaciones
+Asistente de gerencia — Instituto San Ignacio de Loyola (2023)
+Redacción de documentos comerciales — Cibertec (2022)
+
+Idiomas
+Español — nativo
+
 Habilidades
 Archivo, Excel, Microsoft Office.
+
+Habilidades personales
+Organización, discreción y buena disposición.
+
+Disponibilidad
+Inmediata.
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'mariana.alarcon@correo.com' => ['archivo' => 'CV_MarianaAlarcon.docx', 'texto' => <<<'TXT'
 Mariana Alarcón Pérez
@@ -817,12 +1065,23 @@ Experiencia laboral
 Practicante de Recursos Humanos — Retail Express S.A.C. | Mar 2025 – Actualidad
 • Apoyo en el reclutamiento: publicación de avisos, filtro de CV y coordinación de entrevistas.
 • Aplicación de pruebas psicométricas a postulantes de tienda.
+• Elaboración de informes de evaluación para los jefes de tienda.
+• Apoyo en la inducción del personal nuevo.
+
+Voluntaria — Programa de orientación vocacional de la universidad | 2023 – 2024
+• Talleres de orientación vocacional para estudiantes de secundaria.
 
 Idiomas
 Inglés — intermedio
 
 Habilidades
 Selección de personal, entrevistas por competencias, comunicación.
+
+Disponibilidad
+Prácticas profesionales a tiempo completo desde marzo.
+
+Referencias
+Disponibles a solicitud.
 TXT],
 
         // — Nuna Salud · Contador General —
@@ -874,6 +1133,12 @@ Contadora — Comercial Pacífico S.A.C. | Feb 2021 – Actualidad
 • Contabilidad general y declaraciones tributarias mensuales.
 • Conciliaciones bancarias y de proveedores con Excel avanzado.
 • Coordinación con el estudio externo para el cierre anual.
+• Control de cuentas por cobrar y por pagar, y reporte semanal de flujo de caja.
+• Atención de requerimientos de información de SUNAT.
+• Registro de activos fijos y cálculo de depreciaciones.
+
+Asistente Contable — Distribuidora Lima Norte | Mar 2019 – Ene 2021
+• Registro de compras, ventas y caja; conciliaciones de bancos.
 
 Formación académica
 Contadora Pública — Universidad de San Martín de Porres | 2014 – 2019
@@ -886,6 +1151,15 @@ Inglés — básico
 
 Intereses
 NIIF (nociones, curso por empezar).
+
+Habilidades personales
+Orden, confidencialidad y cumplimiento de plazos.
+
+Disponibilidad
+Con 15 días de preaviso.
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'raul.inga@correo.com' => ['archivo' => 'CV_RaulInga.pdf', 'texto' => <<<'TXT'
 Raúl Inga Ponce
@@ -899,12 +1173,34 @@ Experiencia laboral
 Asistente Contable — Ferretería El Constructor S.A.C. | Mar 2023 – Actualidad
 • Registro de comprobantes de compras y ventas y apoyo en la contabilidad general.
 • Archivo y control de la documentación contable.
+• Preparación de la información para las declaraciones mensuales del IGV y la renta.
+• Conciliación de cuentas por pagar con los estados de cuenta de proveedores.
+• Emisión de comprobantes electrónicos desde el sistema de la ferretería.
+
+Practicante Contable — Estudio Contable Mantaro | Mar 2022 – Feb 2023
+• Registro de compras y ventas de pequeños negocios del valle del Mantaro.
 
 Formación académica
 Bachiller en Contabilidad — Universidad Continental | 2018 – 2023
 
+Cursos y certificaciones
+Contabilidad computarizada con Concar — Instituto Continental (2022)
+Comprobantes de pago electrónicos — Instituto Pacífico (2024)
+
+Idiomas
+Español — nativo
+
 Habilidades
 Registro de comprobantes, Excel, Concar.
+
+Habilidades personales
+Orden, confidencialidad y puntualidad.
+
+Disponibilidad
+Inmediata.
+
+Referencias
+Disponibles a solicitud.
 TXT],
 
         // — Altura Café · Barista —
@@ -922,6 +1218,11 @@ Barista — Café de la Plaza | Mar 2023 – Actualidad
 • Atención al cliente nacional y extranjero, en español e inglés.
 • Aplicación de buenas prácticas de manufactura (BPM) en la barra y control de temperaturas.
 • Calibración diaria del molino y la máquina.
+• Apertura y cierre de la cafetería, control de caja y del stock de la barra.
+• Capacitación de dos baristas nuevos en extracción y texturizado de leche.
+
+Ayudante de Cafetería — Panadería Qosqo | Feb 2021 – Feb 2023
+• Preparación de bebidas calientes, jugos y sándwiches; atención en mostrador.
 
 Formación académica
 Secundaria completa — I.E. Ciencias | 2016 – 2020
@@ -931,7 +1232,16 @@ Barismo profesional — Escuela de Café del Cusco (2022)
 Manipulación de alimentos — Municipalidad del Cusco (2025)
 
 Idiomas
-Inglés — intermedio, Quechua — nativo
+Español — nativo · Quechua — nativo · Inglés — intermedio
+
+Habilidades personales
+Amabilidad, orden en la barra y trabajo en equipo.
+
+Disponibilidad
+Inmediata; fines de semana y feriados.
+
+Referencias
+Disponibles a solicitud.
 TXT],
         'thiago.huillca@correo.com' => ['archivo' => 'CV_ThiagoHuillca.pdf', 'texto' => <<<'TXT'
 Thiago Huillca Quispe
@@ -944,15 +1254,35 @@ Mozo con 2 años de experiencia en restaurantes turísticos del centro históric
 Experiencia laboral
 Mozo — Restaurante Inti S.A.C. | Feb 2024 – Actualidad
 • Atención al cliente en salón y toma de pedidos para grupos de turistas.
+• Recomendación de platos de la carta y maridaje con pisco y vinos peruanos.
+• Cobro con POS y cuadre de propinas al cierre del turno.
+• Montaje del salón para eventos privados de hasta 80 personas.
+
+Ayudante de Salón — Hostal Plaza San Blas | Mar 2023 – Ene 2024
+• Servicio de desayunos tipo buffet y reposición de la barra fría.
+• Apoyo en la recepción de reservas por teléfono.
 
 Formación académica
 Secundaria completa — I.E. Clorinda Matto de Turner | 2018 – 2022
 
+Cursos y certificaciones
+Servicio de mesa y bar — Cenfotur Cusco (2023)
+Primeros auxilios — Cruz Roja Peruana (2024)
+
 Idiomas
-Inglés — básico
+Español — nativo · Quechua — intermedio · Inglés — básico
+
+Habilidades personales
+Amabilidad, rapidez en horas punta y trabajo en equipo.
 
 Intereses
 Barismo (interés en aprender).
+
+Disponibilidad
+Inmediata; turnos de noche, fines de semana y feriados.
+
+Referencias
+Disponibles a solicitud.
 TXT],
     ];
 }

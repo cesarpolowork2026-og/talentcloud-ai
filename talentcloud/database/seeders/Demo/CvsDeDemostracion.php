@@ -104,15 +104,26 @@ Desarrollador Junior — Soluciones Web S.A.C. | Abr 2025 – Actualidad
 
 Practicante de Sistemas — Municipalidad Distrital de Ate | Mar 2024 – Dic 2024
 • Reportes con SQL y automatización de tareas repetitivas con scripts.
+• Soporte a usuarios de las áreas de rentas y tesorería.
 
 Formación académica
 Profesional técnico en Computación e Informática — Instituto Tecnológico IDAT | 2021 – 2024
 
+Cursos y certificaciones
+Programación orientada a objetos — Platzi (2024)
+Fundamentos de bases de datos — IDAT (2023)
+
 Idiomas
-Inglés — intermedio
+Español — nativo · Inglés — intermedio
 
 Habilidades
 Java, MySQL, SQL, Git, Scrum
+
+Disponibilidad
+Inmediata.
+
+Referencias
+Disponibles a solicitud.
 TXT,
         ],
         'ivan.torres@correo.com' => [
@@ -133,9 +144,13 @@ Product Designer — Estudio Norte S.L. | Ene 2022 – Actualidad
 
 UX Designer — Agencia Pixel S.L. | Sep 2021 – Dic 2021
 • Wireframes, prototipos y pruebas A/B para comercio electrónico.
+• Talleres de ideación con clientes del sector moda y alimentación.
 
 Formación académica
 Grado en Diseño Multimedia y Gráfico — ESNE, Madrid | 2016 – 2020
+
+Cursos y certificaciones
+Accesibilidad en interfaces digitales — Domestika (2023)
 
 Idiomas
 Español — nativo, Inglés — avanzado (C1)

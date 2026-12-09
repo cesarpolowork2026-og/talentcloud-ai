@@ -5,7 +5,7 @@ namespace Database\Seeders\Demo\Volumen;
 use Illuminate\Support\Carbon;
 
 /**
- * Personas ficticias con un CV al estilo del de César Polo, para sembrar cientos
+ * Personas ficticias con un CV completo como los reales (ver RedaccionDeCv), para sembrar cientos
  * de postulaciones por vacante. Es reproducible: la misma semilla da las mismas
  * personas. Cada una tiene un perfil de su familia profesional con competencias
  * del catálogo, así el análisis de requisitos da resultados distintos sin porcentajes escritos
@@ -32,21 +32,6 @@ final class GeneradorDePersonas
     private const UNIVERSIDADES = ['Universidad Nacional del Santa', 'Universidad Nacional Mayor de San Marcos', 'Pontificia Universidad Católica del Perú', 'Universidad de Lima',
         'Universidad Nacional de Ingeniería', 'Universidad Peruana de Ciencias Aplicadas', 'Universidad Privada del Norte', 'Universidad César Vallejo',
         'Universidad San Ignacio de Loyola', 'Universidad Continental', 'Universidad Nacional de Trujillo', 'Universidad Católica San Pablo'];
-
-    private const EMPRESAS_PREVIAS = ['Tecnologías Andinas S.A.C.', 'Grupo Pacífico', 'Inversiones del Norte', 'Servicios Integrales Lima', 'Corporación Altiplano', 'Distribuidora Sol',
-        'Consultores Kuntur', 'Innova Perú', 'Operadora Costa Verde', 'Soluciones Inca', 'Grupo Mirador', 'Comercial Los Andes', 'Alianza Estratégica S.A.', 'Red Pacífico',
-        'Industrias Tambo', 'Nuevo Horizonte S.A.C.', 'Servicios del Sur', 'Agencia Nazca', 'Textiles Chavín', 'Clínica San Gabriel', 'Café Montaña', 'Logística Rápida del Perú'];
-
-    /** Acciones y resultados que dan forma a los logros (la competencia se menciona por su nombre). */
-    private const ACCIONES = [
-        'Utilicé {c} para optimizar los procesos del área y reducir tiempos de respuesta.',
-        'Apliqué {c} en proyectos de cara al cliente, con seguimiento semanal de resultados.',
-        'Implementé mejoras con {c} que redujeron en {n}% los errores y reprocesos.',
-        'Lideré la adopción de {c} en el equipo, documentando buenas prácticas.',
-        'Trabajé con {c} para entregar reportes y soluciones dentro de los plazos acordados.',
-        'Coordiné actividades basadas en {c}, logrando un incremento de {n}% en la productividad.',
-        'Capacité a nuevos integrantes en {c} y apoyé la mejora continua del proceso.',
-    ];
 
     /**
      * Familias profesionales. `perfiles`: titular, cargos de la trayectoria, carrera y competencias del
@@ -168,7 +153,7 @@ final class GeneradorDePersonas
         $telefono = '+51 9'.mt_rand(10, 99).' '.mt_rand(100, 999).' '.mt_rand(100, 999);
         $anios = mt_rand(1, 9);
 
-        $texto = $this->texto($completo, $perfil, $conocidas, $ciudad, $telefono, $email, $anios);
+        $texto = $this->texto($completo, $perfil, $conocidas, $ciudad, $telefono, $email, $anios, $familia);
 
         return [
             'nombre' => $completo,
@@ -207,40 +192,76 @@ final class GeneradorDePersonas
     }
 
     /**
+     * Un CV con la estructura de uno real: datos de contacto, perfil, experiencia con funciones y logros concretos,
+     * formación, cursos, idiomas, habilidades y disponibilidad. Tres formatos distintos (como los de personas distintas).
+     *
      * @param  Perfil  $perfil
      * @param  list<string>  $conocidas
      */
-    private function texto(string $nombre, array $perfil, array $conocidas, string $ciudad, string $telefono, string $email, int $anios): string
+    private function texto(string $nombre, array $perfil, array $conocidas, string $ciudad, string $telefono, string $email, int $anios, string $familia): string
     {
+        $formato = mt_rand(0, 2);
+        $titulo = fn (string $t) => match ($formato) {
+            0 => mb_strtoupper($t),
+            1 => $t,
+            default => mb_strtoupper($t).':',
+        };
+        $viñeta = $formato === 2 ? '- ' : '• ';
+
         $lineas = [
-            mb_strtoupper($nombre),
-            $perfil['carrera'],
-            "{$ciudad}, Perú | {$telefono} | {$email} | linkedin.com/in/".$this->slug($nombre),
+            $formato === 1 ? $nombre : mb_strtoupper($nombre),
+            $perfil['titular'],
+            "{$ciudad}, Perú | {$telefono} | {$email}".($familia === 'tech' || $familia === 'diseno' ? ' | linkedin.com/in/'.$this->slug($nombre) : ''),
             '',
-            'PERFIL PROFESIONAL',
-            $this->perfil($perfil, $conocidas, $anios),
+            $titulo('Perfil profesional'),
+            $this->perfil($perfil, $conocidas, $anios, $familia),
             '',
-            'EXPERIENCIA PROFESIONAL',
+            $titulo($formato === 1 ? 'Experiencia laboral' : 'Experiencia profesional'),
         ];
 
         // Trayectoria hacia atrás desde hoy: el último puesto puede seguir vigente.
         $fin = $this->hoy->copy()->subMonths(mt_rand(0, 4));
-        $vigente = mt_rand(1, 10) <= 4;
-        $restante = max(12, $anios * 12);
-        $puestos = min(3, max(1, intdiv($restante, 14)));
+        $vigente = mt_rand(1, 10) <= 5;
+        $restante = max(10, $anios * 12);
+        $puestos = min(3, max(1, intdiv($restante, 16) + 1));
+        $empleadores = RedaccionDeCv::EMPLEADORES[$familia];
+        shuffle($empleadores);
+        $funciones = RedaccionDeCv::FUNCIONES[$perfil['titular']] ?? [];
+        shuffle($funciones);
+
+        // Cada competencia se cuenta en algún puesto (las más fuertes, en el más reciente).
+        $porPuesto = array_fill(0, $puestos, []);
+        foreach ($conocidas as $i => $competencia) {
+            $porPuesto[$i % $puestos][] = $competencia;
+        }
 
         for ($i = 0; $i < $puestos; $i++) {
             $meses = $i === $puestos - 1 ? max(4, $restante) : max(6, intdiv($restante, $puestos - $i) + mt_rand(-3, 4));
             $inicio = $fin->copy()->subMonths($meses);
             $cargo = $perfil['cargos'][min($i, count($perfil['cargos']) - 1)];
-            $empresa = self::EMPRESAS_PREVIAS[mt_rand(0, count(self::EMPRESAS_PREVIAS) - 1)];
-            $hasta = $i === 0 && $vigente ? 'Actual' : $this->mes($fin);
+            $empresa = $empleadores[$i % count($empleadores)];
+            $hasta = $i === 0 && $vigente ? 'Actualidad' : $this->mes($fin);
+            $periodo = "{$this->mes($inicio)} – {$hasta}";
 
-            $lineas[] = "{$cargo} | {$empresa} {$this->mes($inicio)} – {$hasta} (".$this->duracion($meses).')';
-
-            foreach ($this->logros($conocidas) as $logro) {
-                $lineas[] = $logro;
+            $lineas[] = match ($formato) {
+                0 => "{$cargo} | {$empresa}",
+                1 => "{$cargo} — {$empresa} | {$periodo}",
+                default => "{$empresa}",
+            };
+            if ($formato === 0) {
+                $lineas[] = $periodo.' ('.$this->duracion($meses).')';
+            } elseif ($formato === 2) {
+                $lineas[] = "{$cargo} ({$periodo})";
             }
+
+            // Una función distinta por puesto (si hay más puestos que funciones, el más antiguo va solo con logros).
+            if (isset($funciones[$i])) {
+                $lineas[] = $viñeta.$funciones[$i];
+            }
+            foreach (array_slice($porPuesto[$i], 0, 4) as $competencia) {
+                $lineas[] = $viñeta.$this->logro($competencia);
+            }
+            $lineas[] = '';
 
             $fin = $inicio->copy()->subMonths(mt_rand(0, 2));
             $restante -= $meses;
@@ -249,27 +270,50 @@ final class GeneradorDePersonas
             }
         }
 
+        $lineas[] = $titulo('Formación académica');
+        $egreso = (int) $this->hoy->format('Y') - $anios - mt_rand(0, 2);
+        $tecnica = (bool) preg_match('/^(Técnico|Computación|Gestión|Gastronomía|Hotelería)/u', $perfil['carrera']);
+        if ($tecnica) {
+            $institutos = RedaccionDeCv::INSTITUTOS[$familia];
+            $lineas[] = 'Profesional técnico en '.preg_replace('/^Técnico en /u', '', $perfil['carrera']).' — '.$institutos[mt_rand(0, count($institutos) - 1)].' | '.($egreso - 3).' – '.$egreso;
+        } else {
+            $grado = ['Bachiller en', 'Título profesional en', 'Estudios completos de'][mt_rand(0, 2)];
+            $lineas[] = "{$grado} {$perfil['carrera']} — ".self::UNIVERSIDADES[mt_rand(0, count(self::UNIVERSIDADES) - 1)].' | '.($egreso - 5).' – '.$egreso;
+        }
         $lineas[] = '';
-        $lineas[] = 'PROYECTOS PERSONALES';
-        $lineas[] = $this->proyecto($perfil, $conocidas);
+
+        $cursos = RedaccionDeCv::CURSOS[$familia];
+        shuffle($cursos);
+        $lineas[] = $titulo('Cursos y certificaciones');
+        foreach (array_slice($cursos, 0, mt_rand(2, 3)) as [$curso, $institucion]) {
+            $lineas[] = $viñeta."{$curso} — {$institucion} (".((int) $this->hoy->format('Y') - mt_rand(0, 4)).')';
+        }
         $lineas[] = '';
-        $lineas[] = 'EDUCACIÓN';
-        $lineas[] = $perfil['carrera'];
-        $egreso = (int) $this->hoy->format('Y') - mt_rand(0, 8);
-        $lineas[] = self::UNIVERSIDADES[mt_rand(0, count(self::UNIVERSIDADES) - 1)].' | '.($egreso - 5).' • '.$egreso;
+
+        $lineas[] = $titulo('Idiomas');
+        $lineas[] = $viñeta.'Español — nativo';
         if (in_array('Inglés', $conocidas, true)) {
-            $lineas[] = 'Inglés — Nivel '.['Básico (A2)', 'Intermedio (B1)', 'Intermedio alto (B2)', 'Avanzado (C1)'][mt_rand(0, 3)];
+            $lineas[] = $viñeta.'Inglés — '.['intermedio (B1)', 'intermedio alto (B2)', 'avanzado (C1)'][mt_rand(0, 2)];
         }
         $lineas[] = '';
-        $lineas[] = 'HABILIDADES TÉCNICAS';
-        foreach (array_chunk($conocidas, 3) as $grupo) {
-            $lineas[] = implode(', ', $grupo).'.';
-        }
+
+        $lineas[] = $titulo('Habilidades');
+        $herramientas = $perfil['herramientas'];
+        shuffle($herramientas);
+        $lineas[] = implode(', ', array_merge($conocidas, array_slice($herramientas, 0, mt_rand(2, count($herramientas))))).'.';
+        $blandas = RedaccionDeCv::BLANDAS;
+        shuffle($blandas);
+        $lineas[] = 'Habilidades personales: '.mb_strtolower(implode(', ', array_slice($blandas, 0, 3))).'.';
         $lineas[] = '';
-        $lineas[] = 'HERRAMIENTAS Y TECNOLOGÍAS';
-        $extras = $perfil['herramientas'];
-        shuffle($extras);
-        $lineas[] = implode(' • ', array_merge($conocidas, array_slice($extras, 0, mt_rand(2, count($extras)))));
+
+        $lineas[] = $titulo('Disponibilidad');
+        $lineas[] = match ($familia) {
+            'salud', 'gastronomia', 'logistica' => ['Inmediata. Disponibilidad para turnos rotativos y fines de semana.', 'Inmediata, en turnos de mañana o tarde.'][mt_rand(0, 1)],
+            'comercial' => 'Inmediata, incluidos fines de semana y feriados.',
+            default => ['Inmediata.', 'Con 15 días de preaviso.', 'Inmediata; acepto trabajo remoto o híbrido.'][mt_rand(0, 2)],
+        };
+        $lineas[] = '';
+        $lineas[] = $formato === 1 ? 'Referencias disponibles a solicitud.' : 'Referencias: a solicitud.';
 
         return implode("\n", $lineas);
     }
@@ -278,41 +322,36 @@ final class GeneradorDePersonas
      * @param  Perfil  $perfil
      * @param  list<string>  $conocidas
      */
-    private function perfil(array $perfil, array $conocidas, int $anios): string
+    private function perfil(array $perfil, array $conocidas, int $anios, string $familia): string
     {
-        $principales = implode(', ', array_slice($conocidas, 0, 3));
+        $principales = array_map(fn (string $c) => $this->enFrase($c), array_slice($conocidas, 0, 3));
+        $lista = count($principales) > 1
+            ? implode(', ', array_slice($principales, 0, -1)).' y '.end($principales)
+            : (string) ($principales[0] ?? '');
+        $objetivos = RedaccionDeCv::OBJETIVOS[$familia];
+        $experiencia = $anios === 1 ? 'un año' : "{$anios} años";
 
-        return "{$perfil['titular']} con {$anios} ".($anios === 1 ? 'año' : 'años')." de experiencia y orientación a resultados. Domino {$principales}"
-            .' y busco aportar valor desde el primer día en un equipo que valore la mejora continua, la responsabilidad y el trabajo colaborativo.';
+        return match (mt_rand(0, 2)) {
+            0 => "{$perfil['titular']} con {$experiencia} de experiencia. Mis fortalezas son {$lista}. ".$objetivos[mt_rand(0, count($objetivos) - 1)],
+            1 => "Profesional de {$perfil['carrera']} con {$experiencia} como ".mb_strtolower($perfil['cargos'][0]).". Experiencia práctica en {$lista}. ".$objetivos[mt_rand(0, count($objetivos) - 1)],
+            default => "Cuento con {$experiencia} de experiencia en puestos de ".mb_strtolower($perfil['titular']).", con resultados medibles en {$lista}. ".$objetivos[mt_rand(0, count($objetivos) - 1)],
+        };
     }
 
-    /**
-     * @param  list<string>  $conocidas
-     * @return list<string>
-     */
-    private function logros(array $conocidas): array
+    /** Un logro concreto con la competencia (los del catálogo tienen redacción propia). */
+    private function logro(string $competencia): string
     {
-        $elegidas = $conocidas;
-        shuffle($elegidas);
-        $logros = [];
+        $opciones = RedaccionDeCv::LOGROS[$competencia] ?? ["Apliqué {$competencia} en las tareas diarias del puesto, con buenos resultados."];
 
-        foreach (array_slice($elegidas, 0, mt_rand(2, 3)) as $competencia) {
-            $plantilla = self::ACCIONES[mt_rand(0, count(self::ACCIONES) - 1)];
-            $logros[] = str_replace(['{c}', '{n}'], [$competencia, (string) mt_rand(12, 45)], $plantilla);
-        }
+        $texto = str_replace(['{n}', '{m}', '{e}', '{t}'], [(string) mt_rand(12, 45), (string) mt_rand(3, 60), (string) mt_rand(3, 12), (string) (mt_rand(12, 90) * 10)], $opciones[mt_rand(0, count($opciones) - 1)]);
 
-        return $logros;
+        // Dentro de la frase, un sustantivo común va en minúscula («buena comunicación»); al inicio, no.
+        return str_starts_with($texto, $competencia) ? $texto : str_replace($competencia, $this->enFrase($competencia), $texto);
     }
 
-    /**
-     * @param  Perfil  $perfil
-     * @param  list<string>  $conocidas
-     */
-    private function proyecto(array $perfil, array $conocidas): string
+    private function enFrase(string $competencia): string
     {
-        $uso = $conocidas[mt_rand(0, count($conocidas) - 1)];
-
-        return ['Proyecto de fin de carrera', 'Proyecto personal', 'Voluntariado profesional'][mt_rand(0, 2)]." — aplicación práctica de {$uso} en un caso real de {$perfil['carrera']}.";
+        return in_array($competencia, RedaccionDeCv::COMUNES, true) ? mb_strtolower($competencia) : $competencia;
     }
 
     private function mes(Carbon $fecha): string

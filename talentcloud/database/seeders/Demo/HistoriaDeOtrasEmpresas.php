@@ -22,6 +22,7 @@ use App\Services\Postulaciones\PostularmeAVacante;
 use App\Services\Postulaciones\RetirarPostulacion;
 use App\Services\Registro\RegistrarEmpresa;
 use App\Services\Vacantes\CambiarEstadoVacante;
+use App\Services\Vacantes\PreguntasDeFiltro;
 use Illuminate\Support\Carbon;
 use LogicException;
 
@@ -344,17 +345,25 @@ trait HistoriaDeOtrasEmpresas
                 ['Atención al cliente', TipoRequisito::Obligatorio, 4, null],
                 ['Manipulación de alimentos', TipoRequisito::Obligatorio, 3, null],
             ]));
-        $this->postulantePostula(3, 'lucero', 'Lucero Mamani', 'lucero.mamani@correo.com', 'Barista', 'barista');
-        $this->postulantePostula(2, 'thiago', 'Thiago Huillca', 'thiago.huillca@correo.com', 'Mozo', 'barista');
+        $this->en(4, '09:00', 'gabriela', fn () => app(PreguntasDeFiltro::class)->guardar($this->vacantes['barista'], [
+            ['texto' => '¿Puedes trabajar fines de semana y feriados?', 'esperada' => true],
+            ['texto' => '¿Tienes experiencia preparando espresso en máquina?', 'esperada' => true],
+        ]));
+        $this->postulantePostula(3, 'lucero', 'Lucero Mamani', 'lucero.mamani@correo.com', 'Barista', 'barista', [true, true]);
+        $this->postulantePostula(2, 'thiago', 'Thiago Huillca', 'thiago.huillca@correo.com', 'Mozo', 'barista', [true, false]);
         $this->en(1, '08:15', 'gabriela', fn () => $this->mover($this->postulaciones['lucero'], EtapaPostulacion::EnRevision, $this->gente['gabriela']));
     }
 
-    /** Una persona crea su cuenta de postulante, sube su CV y postula por su cuenta (por la tarde). */
-    private function postulantePostula(int $haceDias, string $clave, string $nombre, string $email, string $titular, string $vacante): void
+    /**
+     * Una persona crea su cuenta de postulante, sube su CV y postula por su cuenta (por la tarde).
+     *
+     * @param  list<bool>  $respuestas  a las preguntas de filtro de la vacante
+     */
+    private function postulantePostula(int $haceDias, string $clave, string $nombre, string $email, string $titular, string $vacante, array $respuestas = []): void
     {
         $this->en($haceDias, '19:10', null, fn () => $this->gente[$clave] = $this->registrarPostulante($nombre, $email, $titular));
         $this->en($haceDias, '19:15', $clave, fn () => app(SubirCv::class)->ejecutar($this->gente[$clave]->candidato()->firstOrFail(), $this->archivoCv($email), $this->gente[$clave]));
-        $this->en($haceDias, '19:30', $clave, fn () => $this->postulaciones[$clave] = app(PostularmeAVacante::class)->ejecutar($this->gente[$clave], $this->vacantes[$vacante]->id));
+        $this->en($haceDias, '19:30', $clave, fn () => $this->postulaciones[$clave] = app(PostularmeAVacante::class)->ejecutar($this->gente[$clave], $this->vacantes[$vacante]->id, $respuestas));
     }
 
     /** @param  array<string, EtapaPostulacion>  $destinos  clave de la postulación => etapa */
