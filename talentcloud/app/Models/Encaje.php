@@ -48,6 +48,15 @@ class Encaje extends Model
     }
 
     /**
+     * Tiene un porcentaje calculado. A diferencia de calculado(), no exige el detalle por requisito: sirve con los
+     * resúmenes ligeros (EncajesDelPostulante::resumenes) con que se ordenan y filtran todas las vacantes.
+     */
+    public function tienePuntaje(): bool
+    {
+        return $this->calculado_at !== null && $this->puntaje !== null;
+    }
+
+    /**
      * Lo calculó el servicio de IA. Si no respondió, el encaje sale del análisis básico (motor «fake»): entonces la
      * pantalla no lo presenta como IA.
      */
@@ -68,7 +77,7 @@ class Encaje extends Model
 
     public function cumpleObligatorios(): bool
     {
-        return $this->calculado() && (int) $this->obligatorios_faltantes === 0;
+        return $this->tienePuntaje() && (int) $this->obligatorios_faltantes === 0;
     }
 
     /** Nivel en palabras, para no leer el porcentaje como una nota: alto (≥ 70), medio (≥ 40) o bajo. */

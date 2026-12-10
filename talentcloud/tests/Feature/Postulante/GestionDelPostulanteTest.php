@@ -232,6 +232,16 @@ it('muestra el encaje de su CV con cada vacante y recomienda solo donde encaja',
         ->assertDontSee('Según lo que nombra tu CV');
 });
 
+it('con el encaje calculado, ordena por su porcentaje y no por el del análisis básico', function () {
+    calcularEncajesDe($this->cv);
+    // El análisis básico pone primero la de backend; el encaje calculado dice lo contrario.
+    Encaje::where('vacante_id', $this->cocina->id)->update(['puntaje' => 95, 'obligatorios_faltantes' => 0]);
+    Encaje::where('vacante_id', $this->backend->id)->update(['puntaje' => 10, 'obligatorios_faltantes' => 0]);
+
+    $html = Livewire::test(Vacantes::class)->set('ordenar', 'compatibles')->html();
+    expect(strpos($html, 'Cocinero de Línea'))->toBeLessThan(strpos($html, 'Desarrollador Backend'));
+});
+
 it('ordena por compatibilidad y filtra las que su CV cumple en lo obligatorio', function () {
     // Por fecha, la de cocina (más reciente) va primero; por compatibilidad, la de backend.
     $porEncaje = Livewire::test(Vacantes::class)->set('ordenar', 'compatibles');

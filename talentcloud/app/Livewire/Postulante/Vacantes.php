@@ -157,8 +157,7 @@ class Vacantes extends Component
             ->when($this->soloCompatibles && $texto !== null, fn (Builder $q) => $q->whereIn('vacantes.id', $coberturas
                 ->filter(fn (CoberturaDeRequisitos $c, int $id) => $this->cumpleObligatorios($c, $resumenes->get($id)))->keys()->all() ?: [0]));
 
-        // Por encaje, las que ya postuló van al final: el orden sirve para elegir dónde postular.
-        $ordenCompatible = $puntajes->sortDesc()->sortBy(fn (float $p, int $id) => array_key_exists($id, $postuladas) ? 1 : 0)->keys();
+        $ordenCompatible = $puntajes->sortDesc()->keys();
 
         match (true) {
             $this->ordenar === 'compatibles' && $ordenCompatible->isNotEmpty() => $consulta->orderByRaw(
@@ -249,7 +248,7 @@ class Vacantes extends Component
 
     private function cumpleObligatorios(CoberturaDeRequisitos $cobertura, ?Encaje $encaje): bool
     {
-        if ($encaje?->calculado()) {
+        if ($encaje?->tienePuntaje()) {
             return (int) $encaje->requisitos_total > 0 && $encaje->cumpleObligatorios();
         }
 
@@ -263,7 +262,7 @@ class Vacantes extends Component
             return 0;
         }
 
-        $porcentaje = $encaje?->calculado() ? (float) $encaje->puntaje : (float) ($cobertura->porcentaje() ?? 0);
+        $porcentaje = $encaje?->tienePuntaje() ? (float) $encaje->puntaje : (float) ($cobertura->porcentaje() ?? 0);
 
         return ($this->cumpleObligatorios($cobertura, $encaje) ? 1000 : 0) + $porcentaje + $cobertura->cubiertos() / 100;
     }
