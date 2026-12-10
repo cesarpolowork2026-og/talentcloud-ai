@@ -97,10 +97,26 @@ class Encaje extends Model
             $this->nivel() === null => null,
             $this->nivel() === 'alto' => 'Encaje alto',
             $this->nivel() === 'medio' => 'Encaje medio',
+            (int) $this->requisitos_cubiertos > 0 && $enParte > 0 => "Cumples {$this->requisitos_cubiertos} de {$total} requisitos y {$enParte} en parte",
             (int) $this->requisitos_cubiertos > 0 => "Cumples {$this->requisitos_cubiertos} de {$total} requisitos",
             $enParte > 0 => "Cumples en parte {$enParte} de {$total} requisitos",
             default => 'Poco en común con tu CV',
         };
+    }
+
+    /**
+     * Obligatorios que el CV menciona pero sin cubrirlos del todo (nivel «Revisar»: p. ej. menos años de los pedidos).
+     * Con alguno así no se dice «Cumples lo obligatorio», aunque ninguno falte.
+     *
+     * @param  Collection<int, Requisito>  $requisitos  los de la vacante (con tipo)
+     */
+    public function obligatoriosEnParte(Collection $requisitos): int
+    {
+        $obligatorios = $requisitos->filter(fn (Requisito $r) => $r->tipo === TipoRequisito::Obligatorio)->keyBy('id');
+
+        return collect($this->resultado()->requisitos ?? [])
+            ->filter(fn ($r) => $r->nivel === NivelCoincidencia::Revisar && $obligatorios->has($r->requisitoId))
+            ->count();
     }
 
     /**

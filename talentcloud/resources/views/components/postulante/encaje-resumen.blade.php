@@ -11,17 +11,19 @@
     @php
         $pct = $encaje->porcentaje();
         $faltan = $encaje->noEncontradas($requisitos, soloObligatorias: true);
+        $enParte = $encaje->obligatoriosEnParte($requisitos);
         $conIa = $encaje->conIa();
+        // Color en línea: la regla .barra-encaje > span fija un fondo que una clase utilitaria no alcanza a cambiar.
         $relleno = match (true) {
-            $encaje->nivel() === 'alto' => $conIa ? 'bg-ia-700' : 'bg-accent-700',
-            $encaje->nivel() === 'medio' => $conIa ? 'bg-ia-500' : 'bg-accent-500',
-            default => 'bg-neutral-500',
+            $encaje->nivel() === 'alto' => $conIa ? 'var(--color-ia-700)' : 'var(--color-accent-700)',
+            $encaje->nivel() === 'medio' => $conIa ? 'var(--color-ia-500)' : 'var(--color-accent-500)',
+            default => 'var(--color-neutral-500)',
         };
     @endphp
     <div {{ $attributes->class(['encaje-aparece grid gap-2']) }}>
         <div class="flex items-center gap-3">
             <div class="barra-encaje flex-1" role="img" aria-label="Encaje con tu CV: {{ $pct }} %">
-                <span class="{{ $relleno }}" style="width: {{ $pct }}%"></span>
+                <span style="background: {{ $relleno }}; width: {{ $pct }}%"></span>
             </div>
             <span @class(['tabular text-15 font-semibold', 'text-ia-800' => $conIa, 'text-neutral-900' => ! $conIa])>{{ $pct }} %</span>
             @if ($sello && $conIa)
@@ -32,8 +34,10 @@
         </div>
         <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-13">
             <span class="font-semibold text-neutral-900">{{ $encaje->etiquetaDelNivel() }}</span>
-            @if ($faltan === [])
+            @if ($faltan === [] && $enParte === 0)
                 <x-ui.tag tone="exito">Cumples lo obligatorio</x-ui.tag>
+            @elseif ($faltan === [])
+                <x-ui.tag tone="aviso">Lo obligatorio, en parte</x-ui.tag>
             @endif
         </p>
         @if ($faltantes && $faltan !== [])

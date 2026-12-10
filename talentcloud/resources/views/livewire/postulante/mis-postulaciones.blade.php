@@ -118,7 +118,7 @@
                                 <a href="{{ route('postulante.vacantes.show', $vacante->id) }}" wire:navigate class="font-semibold text-neutral-900 hover:text-accent-700">{{ $vacante->titulo }}</a>
                                 <span class="text-13 text-neutral-700">{{ $vacante->empresa?->nombre }} · {{ $vacante->lugarYModalidad() }}</span>
                                 <div class="flex items-center gap-2">
-                                    <div class="barra-encaje flex-1" role="img" aria-label="Encaje con tu CV: {{ $vacante->encaje->porcentaje() }} %"><span class="{{ $vacante->encaje->conIa() ? ($vacante->encaje->nivel() === 'alto' ? 'bg-ia-700' : 'bg-ia-500') : 'bg-accent-700' }}" style="width: {{ $vacante->encaje->porcentaje() }}%"></span></div>
+                                    <div class="barra-encaje flex-1" role="img" aria-label="Encaje con tu CV: {{ $vacante->encaje->porcentaje() }} %"><span style="background: {{ $vacante->encaje->conIa() ? ($vacante->encaje->nivel() === 'alto' ? 'var(--color-ia-700)' : 'var(--color-ia-500)') : 'var(--color-accent-700)' }}; width: {{ $vacante->encaje->porcentaje() }}%"></span></div>
                                     <span @class(['tabular text-13 font-semibold', 'text-ia-800' => $vacante->encaje->conIa(), 'text-neutral-900' => ! $vacante->encaje->conIa()])>{{ $vacante->encaje->porcentaje() }} %</span>
                                 </div>
                             </li>

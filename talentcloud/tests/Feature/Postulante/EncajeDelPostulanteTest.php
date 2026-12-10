@@ -197,3 +197,31 @@ it('muestra las competencias que más se repiten entre lo que le falta («Para a
         ->assertSee('Para abrir más puertas')
         ->assertSee('Kubernetes · 2 vacantes');
 });
+
+it('no dice «Cumples lo obligatorio» si la IA deja un obligatorio en «Revisar» (p. ej. menos años de los pedidos)', function () {
+    $requisitos = Requisito::sinFiltroDeEmpresa()->where('vacante_id', $this->vacante->id)->with('competencia')->orderBy('orden')->get();
+    [$java, $kubernetes, $docker] = $requisitos->all();
+    $encaje = function (string $nivelKubernetes) use ($java, $kubernetes, $docker) {
+        return new Encaje([
+            'puntaje' => 30, 'motor' => MotorMatching::Http, 'calculado_at' => now(), 'requisitos_total' => 3,
+            'requisitos_cubiertos' => 1, 'obligatorios_faltantes' => 0,
+            'detalle' => ['version' => 1, 'score' => 30, 'motor' => 'http', 'resumen' => null, 'requisitos' => [
+                ['requisito_id' => $java->id, 'competencia' => 'Java', 'porcentaje' => 100, 'nivel' => 'coincide', 'evidencia' => 'Java', 'motivo' => null],
+                ['requisito_id' => $kubernetes->id, 'competencia' => 'Kubernetes', 'porcentaje' => 60, 'nivel' => $nivelKubernetes, 'evidencia' => 'Kubernetes', 'motivo' => 'El CV acredita 0,5 años; se piden 2.'],
+                ['requisito_id' => $docker->id, 'competencia' => 'Docker', 'porcentaje' => 0, 'nivel' => 'no_encontrado', 'evidencia' => null, 'motivo' => null],
+            ]],
+        ]);
+    };
+
+    $enParte = $encaje('revisar');
+    expect($enParte->obligatoriosEnParte($requisitos))->toBe(1)
+        ->and($enParte->etiquetaDelNivel())->toBe('Cumples 1 de 3 requisitos y 1 en parte');
+    $this->blade('<x-postulante.encaje-resumen :encaje="$e" :requisitos="$r" />', ['e' => $enParte, 'r' => $requisitos])
+        ->assertSee('Lo obligatorio, en parte')
+        ->assertDontSee('Cumples lo obligatorio')
+        ->assertSee('IA');
+
+    $this->blade('<x-postulante.encaje-resumen :encaje="$e" :requisitos="$r" />', ['e' => $encaje('coincide'), 'r' => $requisitos])
+        ->assertSee('Cumples lo obligatorio')
+        ->assertDontSee('Lo obligatorio, en parte');
+});
