@@ -1,6 +1,8 @@
 {{--
     Resumen del encaje del CV del postulante con una vacante, en positivo y en pocas palabras.
-    encaje: App\Models\Encaje calculado por la IA (o null). cobertura: análisis básico (mientras la IA no termina).
+    encaje: App\Models\Encaje calculado (o null). cobertura: análisis básico (mientras la IA no termina).
+    Violeta y sello «IA» solo si lo calculó el servicio de IA; si respondió el análisis básico de respaldo, se dice así.
+    Mientras se calcula, una barra con brillo ocupa el lugar del porcentaje, que entra con un fundido al terminar.
     requisitos: los de la vacante (para nombrar lo que falta). Nunca impide postular: orienta.
 --}}
 @props(['encaje' => null, 'cobertura' => null, 'requisitos', 'sello' => true, 'faltantes' => true])
@@ -9,20 +11,23 @@
     @php
         $pct = $encaje->porcentaje();
         $faltan = $encaje->noEncontradas($requisitos, soloObligatorias: true);
-        $relleno = match ($encaje->nivel()) {
-            'alto' => 'bg-ia-700',
-            'medio' => 'bg-ia-500',
+        $conIa = $encaje->conIa();
+        $relleno = match (true) {
+            $encaje->nivel() === 'alto' => $conIa ? 'bg-ia-700' : 'bg-accent-700',
+            $encaje->nivel() === 'medio' => $conIa ? 'bg-ia-500' : 'bg-accent-500',
             default => 'bg-neutral-500',
         };
     @endphp
-    <div {{ $attributes->class(['grid gap-2']) }}>
+    <div {{ $attributes->class(['encaje-aparece grid gap-2']) }}>
         <div class="flex items-center gap-3">
             <div class="barra-encaje flex-1" role="img" aria-label="Encaje con tu CV: {{ $pct }} %">
                 <span class="{{ $relleno }}" style="width: {{ $pct }}%"></span>
             </div>
-            <span class="tabular text-15 font-semibold text-ia-800">{{ $pct }} %</span>
-            @if ($sello)
+            <span @class(['tabular text-15 font-semibold', 'text-ia-800' => $conIa, 'text-neutral-900' => ! $conIa])>{{ $pct }} %</span>
+            @if ($sello && $conIa)
                 <x-ui.ia-sello />
+            @elseif ($sello)
+                <span class="text-12 text-neutral-700" title="El servicio de IA no respondió: este encaje cuenta lo que tu CV nombra">Análisis básico</span>
             @endif
         </div>
         <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-13">
@@ -43,8 +48,9 @@
             @endif
             <span class="text-neutral-800">Tu CV nombra {{ $cobertura->cubiertos() }} de {{ $cobertura->total() }} {{ $cobertura->total() === 1 ? 'requisito' : 'requisitos' }}</span>
         </p>
-        <p class="m-0 flex items-center gap-1 text-12 text-ia-800">
-            <x-ui.icon name="sparkle" :size="14" /> La IA está calculando tu encaje…
-        </p>
+        <div class="mt-1 flex items-center gap-2">
+            <div class="barra-encaje barra-calculando flex-1" aria-hidden="true"></div>
+            <span class="flex shrink-0 items-center gap-1 text-12 text-ia-800"><x-ui.icon name="sparkle" :size="14" /> Calculando encaje…</span>
+        </div>
     </div>
 @endif

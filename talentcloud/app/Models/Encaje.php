@@ -47,6 +47,15 @@ class Encaje extends Model
         return $this->calculado_at !== null && $this->detalle !== null;
     }
 
+    /**
+     * Lo calculó el servicio de IA. Si no respondió, el encaje sale del análisis básico (motor «fake»): entonces la
+     * pantalla no lo presenta como IA.
+     */
+    public function conIa(): bool
+    {
+        return $this->motor === MotorMatching::Http;
+    }
+
     public function resultado(): ?MatchResult
     {
         return $this->detalle === null ? null : MatchResult::desdeArreglo($this->detalle);

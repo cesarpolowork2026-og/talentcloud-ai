@@ -190,6 +190,7 @@ class Vacantes extends Component
             'coberturas' => $coberturas,
             'encajes' => $texto === null ? collect() : $encajes->conDetalle($cv->id, $aLaVista),
             'calculando' => $calculando,
+            'totalEncajes' => $coberturas->count(),
             'pendientes' => max(0, $coberturas->count() - $resumenes->intersectByKeys($coberturas)->count()),
             'recomendadas' => $recomendadas,
             // Solo en la primera página sin filtros, como las recomendadas.

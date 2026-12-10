@@ -382,6 +382,16 @@
   /* Barra de encaje (porcentaje): pista neutra y relleno del tono que corresponda. Siempre con la cifra en texto al lado. */
   .barra-encaje { position: relative; height: 8px; border-radius: 2px; background: var(--color-neutral-200); overflow: hidden; }
   .barra-encaje > span { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--color-accent-700); }
+  /* TalentCloud: encaje que la IA aún calcula: la pista lleva un brillo violeta que la recorre (sin movimiento si se pide). */
+  .barra-calculando::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--color-ia-300), transparent); animation: barra-calculando 1.4s ease-in-out infinite; }
+  @keyframes barra-calculando { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  /* El resultado entra con un fundido corto cuando reemplaza a la barra de carga. */
+  .encaje-aparece { animation: encaje-aparece 240ms ease-out; }
+  @keyframes encaje-aparece { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .barra-calculando::after { animation: none; inset: 0 auto 0 30%; }
+    .encaje-aparece { animation: none; }
+  }
 }
 
 /* TalentCloud: el campo de contraseña ya trae su botón para mostrarla; Edge e Internet Explorer añaden el suyo al escribir. */

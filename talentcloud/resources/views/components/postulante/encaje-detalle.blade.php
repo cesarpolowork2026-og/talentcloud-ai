@@ -10,7 +10,11 @@
 <section {{ $attributes->class(['ia-bloque']) }} aria-labelledby="encaje-titulo">
     <div class="flex items-start justify-between gap-3">
         <h2 id="encaje-titulo" class="ia-bloque-titulo m-0 text-16">Tu CV frente a esta vacante</h2>
-        <x-ui.ia-sello />
+        @if ($encaje?->calculado() && ! $encaje->conIa())
+            <span class="text-12 text-neutral-700" title="El servicio de IA no respondió: este análisis cuenta lo que tu CV nombra">Análisis básico</span>
+        @else
+            <x-ui.ia-sello />
+        @endif
     </div>
 
     @if ($encaje?->calculado() && (int) $encaje->requisitos_total > 0)
@@ -50,10 +54,13 @@
             @endforeach
         </ul>
     @elseif ($calculando)
-        <p class="m-0 flex items-center gap-2 text-14 text-neutral-800" role="status">
-            <x-ui.icon name="sparkle" :size="16" class="text-ia-700" />
-            La IA está leyendo tu CV para compararlo con cada requisito. Tarda unos segundos; la página se actualiza sola.
-        </p>
+        <div class="grid gap-2" role="status">
+            <p class="m-0 flex items-center gap-2 text-14 text-neutral-800">
+                <x-ui.icon name="sparkle" :size="16" class="text-ia-700" />
+                La IA está leyendo tu CV para compararlo con cada requisito. Tarda unos segundos; la página se actualiza sola.
+            </p>
+            <div class="barra-encaje barra-calculando" aria-hidden="true"></div>
+        </div>
     @else
         <p class="m-0 text-14 text-neutral-800">Con tu CV, la IA te dirá qué requisitos cumples (con la frase de tu CV que lo respalda) y qué conviene destacar antes de postular.</p>
     @endif

@@ -17,10 +17,17 @@
         </div>
     @else
         @if ($calculando)
-            <p class="ia-bloque mb-5 !flex-row items-center !gap-2 text-14 text-neutral-800" role="status">
-                <x-ui.icon name="sparkle" :size="18" class="text-ia-700" />
-                <span>La IA está comparando tu CV con {{ $pendientes === 1 ? '1 vacante' : $pendientes.' vacantes' }}. Mientras tanto ves lo que tu CV nombra; la página se actualiza sola.</span>
-            </p>
+            {{-- Progreso del cálculo: cuántas vacantes ya comparó, para que se note que avanza (y no que se trabó). --}}
+            @php($listos = max(0, $totalEncajes - $pendientes))
+            <div class="ia-bloque mb-5 !gap-2" role="status">
+                <p class="m-0 flex items-center gap-2 text-14 text-neutral-800">
+                    <x-ui.icon name="sparkle" :size="18" class="shrink-0 text-ia-700" />
+                    <span>La IA ya comparó tu CV con <strong class="tabular">{{ $listos }} de {{ $totalEncajes }}</strong> vacantes. Mientras tanto ves lo que tu CV nombra; la página se actualiza sola.</span>
+                </p>
+                <div class="barra-encaje barra-calculando" aria-hidden="true">
+                    <span style="background: var(--color-ia-500); width: {{ $totalEncajes > 0 ? round($listos * 100 / $totalEncajes) : 0 }}%"></span>
+                </div>
+            </div>
         @endif
 
         @if ($recomendadas->isNotEmpty())
@@ -30,7 +37,12 @@
                         <h2 id="recomendadas-titulo" class="m-0 text-18">Recomendadas para ti</h2>
                         <p class="m-0 text-13 text-neutral-700">Las vacantes donde mejor encaja tu CV y a las que aún no postulaste.</p>
                     </div>
-                    <x-ui.ia-sello>Elegidas con IA</x-ui.ia-sello>
+                    {{-- «Elegidas con IA» solo cuando la IA calculó las tres; antes se eligen por lo que nombra el CV. --}}
+                    @if ($recomendadas->every(fn ($v) => ($encajes[$v->id] ?? null)?->conIa()))
+                        <x-ui.ia-sello>Elegidas con IA</x-ui.ia-sello>
+                    @else
+                        <span class="text-12 text-neutral-700">Según lo que nombra tu CV</span>
+                    @endif
                 </div>
                 <div class="grid gap-4" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));">
                     @foreach ($recomendadas as $vacante)
@@ -47,9 +59,9 @@
             <section class="card mb-6 !bg-white" aria-labelledby="brechas-titulo">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 id="brechas-titulo" class="m-0 text-16">Para abrir más puertas</h2>
-                    <x-ui.ia-sello>Según tu CV</x-ui.ia-sello>
+                    <span class="text-12 text-neutral-700">Según tu CV</span>
                 </div>
-                <p class="m-0 text-14 text-neutral-800">Estas competencias se piden en varias vacantes donde ya encajas en parte y la IA no las encontró en tu CV:</p>
+                <p class="m-0 text-14 text-neutral-800">Estas competencias se piden en varias vacantes donde ya encajas en parte y no aparecen en tu CV:</p>
                 <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
                     @foreach ($brechas as $brecha)
                         <li><x-ui.tag tone="ia">{{ $brecha['competencia'] }} · {{ $brecha['vacantes'] }} vacantes</x-ui.tag></li>

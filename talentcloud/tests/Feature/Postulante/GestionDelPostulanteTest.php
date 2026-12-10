@@ -18,6 +18,7 @@ use App\Models\Candidato;
 use App\Models\Competencia;
 use App\Models\Cv;
 use App\Models\Empresa;
+use App\Models\Encaje;
 use App\Models\Postulacion;
 use App\Models\Requisito;
 use App\Models\User;
@@ -203,7 +204,9 @@ it('muestra el encaje de su CV con cada vacante y recomienda solo donde encaja',
         ->assertSee('Tu CV nombra lo obligatorio')
         ->assertSee('Tu CV nombra 2 de 2 requisitos')
         ->assertSee('Tu CV nombra 0 de 1 requisito')
-        ->assertSee('La IA está comparando tu CV con 2 vacantes');
+        ->assertSeeHtml('La IA ya comparó tu CV con <strong class="tabular">0 de 2</strong> vacantes')
+        ->assertSee('Calculando encaje…')
+        ->assertSee('Según lo que nombra tu CV');
     Queue::assertPushed(CalcularEncajes::class, fn (CalcularEncajes $job) => $job->cvId === $this->cv->id);
     calcularEncajesDe($this->cv);
 
@@ -214,7 +217,19 @@ it('muestra el encaje de su CV con cada vacante y recomienda solo donde encaja',
         ->assertSee('Encaje alto')
         ->assertSee('Cumples lo obligatorio')
         ->assertSee('Para encajar mejor: Manipulación de alimentos')
-        ->assertDontSee('La IA está comparando');
+        ->assertDontSee('La IA ya comparó')
+        ->assertDontSee('Calculando encaje…')
+        // Lo calculó el análisis básico de respaldo (la IA no respondió): no se presenta como IA.
+        ->assertSee('Análisis básico')
+        ->assertSee('Según lo que nombra tu CV')
+        ->assertDontSee('Elegidas con IA');
+
+    // Calculado por el servicio de IA: violeta y sello.
+    Encaje::query()->update(['motor' => MotorMatching::Http->value]);
+    Livewire::test(Vacantes::class)
+        ->assertSee('Elegidas con IA')
+        ->assertDontSee('Análisis básico')
+        ->assertDontSee('Según lo que nombra tu CV');
 });
 
 it('ordena por compatibilidad y filtra las que su CV cumple en lo obligatorio', function () {
