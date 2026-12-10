@@ -83,27 +83,55 @@
         </p>
     </div>
 
-    <x-ui.listado-controles
-        placeholder="Puesto, empresa o ciudad…"
-        :estados="$modalidades"
-        :estado-actual="$estado"
-        etiqueta-estados="Filtrar por modalidad"
-    />
+    {{-- Filtros en un solo panel: buscar y ordenar arriba; modalidad, lugar, jornada y «cumplo lo obligatorio» abajo, cada uno con su etiqueta visible. --}}
+    <section class="filtros-panel mb-5" aria-label="Buscar y filtrar vacantes">
+        <div class="flex flex-wrap items-end gap-3">
+            <div class="flex min-w-[240px] flex-1 flex-col gap-1">
+                <label for="vacantes-buscar" class="filtros-etiqueta">Buscar</label>
+                <div class="relative">
+                    <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-600" aria-hidden="true"><x-ui.icon name="magnifying-glass" :size="18" /></span>
+                    <x-ui.input type="search" id="vacantes-buscar" class="w-full pl-10" placeholder="Puesto, empresa o ciudad…" wire:model.live.debounce.300ms="busqueda" />
+                </div>
+            </div>
+            <div class="flex flex-col gap-1">
+                <label for="vacantes-ordenar" class="filtros-etiqueta">Ordenar por</label>
+                <x-ui.select wire:model.live="ordenar" id="vacantes-ordenar" class="w-auto" :options="$conCv ? $ordenes : array_diff_key($ordenes, ['compatibles' => true])" />
+            </div>
+        </div>
 
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-        <label class="sr-only" for="vacantes-ordenar">Ordenar por</label>
-        <x-ui.select wire:model.live="ordenar" id="vacantes-ordenar" class="w-auto" :options="$conCv ? $ordenes : array_diff_key($ordenes, ['compatibles' => true])" />
-        <label class="sr-only" for="vacantes-lugar">Lugar</label>
-        <x-ui.select wire:model.live="lugar" id="vacantes-lugar" class="w-auto" :options="$lugares" placeholder="Cualquier lugar" />
-        <label class="sr-only" for="vacantes-jornada">Jornada</label>
-        <x-ui.select wire:model.live="jornada" id="vacantes-jornada" class="w-auto" :options="$jornadas" placeholder="Cualquier jornada" />
-        @if ($conCv)
-            <x-ui.checkbox wire:model.live="soloCompatibles" id="vacantes-compatibles">Solo donde cumplo lo obligatorio</x-ui.checkbox>
-        @endif
-        @if ($this->hayFiltros())
-            <button type="button" wire:click="limpiarFiltros" class="text-14 text-neutral-700 underline hover:text-accent-700">Quitar filtros</button>
-        @endif
-    </div>
+        <div class="mt-4 flex flex-wrap items-end gap-x-5 gap-y-3 border-t border-neutral-200 pt-4">
+            <fieldset class="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+                <legend class="filtros-etiqueta mb-1 p-0">Modalidad</legend>
+                <div class="seg">
+                    @foreach (['' => 'Todas'] + $modalidades as $valor => $etiqueta)
+                        <label class="seg-opt">
+                            <input type="radio" name="vacantes-modalidad" value="{{ $valor }}" wire:model.live="estado">{{ $etiqueta }}
+                        </label>
+                    @endforeach
+                </div>
+            </fieldset>
+            <div class="flex flex-col gap-1">
+                <label for="vacantes-lugar" class="filtros-etiqueta">Lugar</label>
+                <x-ui.select wire:model.live="lugar" id="vacantes-lugar" class="w-auto" :options="$lugares" placeholder="Cualquier lugar" />
+            </div>
+            <div class="flex flex-col gap-1">
+                <label for="vacantes-jornada" class="filtros-etiqueta">Jornada</label>
+                <x-ui.select wire:model.live="jornada" id="vacantes-jornada" class="w-auto" :options="$jornadas" placeholder="Cualquier jornada" />
+            </div>
+            @if ($conCv)
+                <label class="filtro-interruptor" for="vacantes-compatibles">
+                    <input type="checkbox" role="switch" id="vacantes-compatibles" wire:model.live="soloCompatibles">
+                    <span class="filtro-interruptor-pista" aria-hidden="true"></span>
+                    <span>Solo donde cumplo lo obligatorio</span>
+                </label>
+            @endif
+            @if ($this->hayFiltros())
+                <button type="button" wire:click="limpiarFiltros" class="ml-auto inline-flex items-center gap-1 self-center text-14 text-neutral-700 underline hover:text-accent-700">
+                    <x-ui.icon name="x" :size="14" /> Quitar filtros
+                </button>
+            @endif
+        </div>
+    </section>
 
     <x-ui.actualizable target="busqueda,filtrarEstado,ordenar,lugar,jornada,soloCompatibles,limpiarFiltros,gotoPage,nextPage,previousPage">
         @if ($filas->isEmpty())

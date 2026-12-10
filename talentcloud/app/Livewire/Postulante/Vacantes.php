@@ -96,6 +96,11 @@ class Vacantes extends Component
         $this->resetPage();
     }
 
+    public function updatedEstado(): void
+    {
+        $this->resetPage();
+    }
+
     public function updatedLugar(): void
     {
         $this->resetPage();

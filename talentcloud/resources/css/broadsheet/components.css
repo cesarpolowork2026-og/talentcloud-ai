@@ -399,3 +399,34 @@ input::-ms-reveal,
 input::-ms-clear {
   display: none;
 }
+
+/* TalentCloud: panel de filtros de un listado (Vacantes del postulante). Etiquetas visibles y
+   pequeñas sobre cada control; el interruptor es una casilla nativa (role=switch) con su pista. */
+@layer components {
+  .filtros-panel {
+    background: var(--color-surface); border: 1px solid var(--color-neutral-200);
+    border-radius: var(--radius-md); box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 0.05));
+    padding: var(--space-4);
+  }
+  .filtros-etiqueta { font-size: 12px; font-weight: 600; color: var(--color-neutral-700); letter-spacing: 0.01em; }
+  .filtro-interruptor {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 38px;
+    font-size: 14px; color: var(--color-neutral-900); cursor: pointer; user-select: none;
+  }
+  .filtro-interruptor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .filtro-interruptor-pista {
+    position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px;
+    background: var(--color-neutral-400); transition: background-color 140ms ease;
+  }
+  .filtro-interruptor-pista::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+    border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transition: transform 140ms ease;
+  }
+  .filtro-interruptor:has(input:checked) .filtro-interruptor-pista { background: var(--color-accent-700); }
+  .filtro-interruptor:has(input:checked) .filtro-interruptor-pista::after { transform: translateX(14px); }
+  .filtro-interruptor:has(input:focus-visible) .filtro-interruptor-pista { outline: 2px solid var(--color-accent-700); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    .filtro-interruptor-pista, .filtro-interruptor-pista::after { transition: none; }
+  }
+}
