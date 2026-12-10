@@ -157,7 +157,8 @@ class Vacantes extends Component
             ->when($this->soloCompatibles && $texto !== null, fn (Builder $q) => $q->whereIn('vacantes.id', $coberturas
                 ->filter(fn (CoberturaDeRequisitos $c, int $id) => $this->cumpleObligatorios($c, $resumenes->get($id)))->keys()->all() ?: [0]));
 
-        $ordenCompatible = $puntajes->sortDesc()->keys();
+        // Por encaje, las que ya postuló van al final: el orden sirve para elegir dónde postular.
+        $ordenCompatible = $puntajes->sortDesc()->sortBy(fn (float $p, int $id) => array_key_exists($id, $postuladas) ? 1 : 0)->keys();
 
         match (true) {
             $this->ordenar === 'compatibles' && $ordenCompatible->isNotEmpty() => $consulta->orderByRaw(
@@ -170,7 +171,8 @@ class Vacantes extends Component
         $filas = $this->listar($consulta);
 
         // Hasta tres recomendaciones (solo sin filtros, en la primera página): las de mejor encaje a las que aún no postuló.
-        $recomendadas = $texto === null || $this->hayFiltros() || $filas->currentPage() > 1
+        // Ordenada por encaje, la lista ya empieza por ellas: repetirlas arriba sería duplicar las mismas tarjetas.
+        $recomendadas = $texto === null || $this->hayFiltros() || $filas->currentPage() > 1 || $this->ordenar === 'compatibles'
             ? collect()
             : $this->recomendadas($vacantes, $puntajes, $coberturas, $resumenes, $postuladas);
 

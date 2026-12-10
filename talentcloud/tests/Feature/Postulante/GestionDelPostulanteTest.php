@@ -234,8 +234,11 @@ it('muestra el encaje de su CV con cada vacante y recomienda solo donde encaja',
 
 it('ordena por compatibilidad y filtra las que su CV cumple en lo obligatorio', function () {
     // Por fecha, la de cocina (más reciente) va primero; por compatibilidad, la de backend.
-    $html = Livewire::test(Vacantes::class)->set('ordenar', 'compatibles')->html();
+    $porEncaje = Livewire::test(Vacantes::class)->set('ordenar', 'compatibles');
+    $html = $porEncaje->html();
     expect(strpos($html, 'Desarrollador Backend'))->toBeLessThan(strpos($html, 'Cocinero de Línea'));
+    // La lista ya empieza por las de mejor encaje: no se repiten arriba como recomendadas.
+    $porEncaje->assertDontSee('Recomendadas para ti')->assertSee('Todas las vacantes');
 
     Livewire::test(Vacantes::class)->set('soloCompatibles', true)
         ->assertSee('Desarrollador Backend')

@@ -22,7 +22,7 @@
             <div class="ia-bloque mb-5 !gap-2" role="status">
                 <p class="m-0 flex items-center gap-2 text-14 text-neutral-800">
                     <x-ui.icon name="sparkle" :size="18" class="shrink-0 text-ia-700" />
-                    <span>La IA ya comparó tu CV con <strong class="tabular">{{ $listos }} de {{ $totalEncajes }}</strong> vacantes. Mientras tanto ves lo que tu CV nombra; la página se actualiza sola.</span>
+                    <span>La IA ya comparó tu CV con <strong class="tabular">{{ $listos }} de {{ $totalEncajes }}</strong> vacantes. Mientras tanto, cada tarjeta muestra qué requisitos menciona tu CV; la página se actualiza sola.</span>
                 </p>
                 <div class="barra-encaje barra-calculando" aria-hidden="true">
                     <span style="background: var(--color-ia-500); width: {{ $totalEncajes > 0 ? round($listos * 100 / $totalEncajes) : 0 }}%"></span>
@@ -72,6 +72,17 @@
         @endif
     @endif
 
+    {{-- La lista completa es otra sección: título propio y una línea que la separa de las sugerencias de arriba. --}}
+    <div @class(['mb-4', 'mt-8 border-t border-neutral-200 pt-6' => $conCv && ($recomendadas->isNotEmpty() || $brechas !== [])])>
+        <h2 id="todas-titulo" class="m-0 text-18">Todas las vacantes</h2>
+        <p class="m-0 text-13 text-neutral-700" role="status">
+            {{ $filas->total() }} {{ $filas->total() === 1 ? 'vacante abierta' : 'vacantes abiertas' }}{{ $this->hayFiltros() ? ' con esos filtros' : '' }}.
+            @if ($conCv)
+                El encaje es una guía para elegir: nunca te impide postular y la empresa revisa cada postulación.
+            @endif
+        </p>
+    </div>
+
     <x-ui.listado-controles
         placeholder="Puesto, empresa o ciudad…"
         :estados="$modalidades"
@@ -93,13 +104,6 @@
             <button type="button" wire:click="limpiarFiltros" class="text-14 text-neutral-700 underline hover:text-accent-700">Quitar filtros</button>
         @endif
     </div>
-
-    <p class="-mt-1 mb-4 text-13 text-neutral-700" role="status">
-        {{ $filas->total() }} {{ $filas->total() === 1 ? 'vacante abierta' : 'vacantes abiertas' }}{{ $this->hayFiltros() ? ' con esos filtros' : '' }}.
-        @if ($conCv)
-            La IA compara cada requisito con lo que dice tu CV y te muestra la evidencia: es una guía para elegir, nunca te impide postular; la empresa revisa cada postulación y decide.
-        @endif
-    </p>
 
     <x-ui.actualizable target="busqueda,filtrarEstado,ordenar,lugar,jornada,soloCompatibles,limpiarFiltros,gotoPage,nextPage,previousPage">
         @if ($filas->isEmpty())
