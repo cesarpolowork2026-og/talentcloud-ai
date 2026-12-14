@@ -368,7 +368,7 @@ Retiró su postulación el {{ App\Support\Formato::fechaCorta($seleccionada->ret
                     </ul>
                 @endif
                 <p class="m-0 mt-3 text-14">
-                    <a href="{{ route('matching.show', $seleccionada) }}#notas" wire:navigate>Notas del equipo ({{ $seleccionada->notas_count }})</a>
+                    <a href="{{ route('postulaciones.show', $seleccionada) }}#notas" wire:navigate>Notas del equipo ({{ $seleccionada->notas_count }})</a>
                 </p>
 
                 @if ($editable && ! $seleccionada->estaRetirada())

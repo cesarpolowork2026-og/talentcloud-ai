@@ -2,13 +2,16 @@
 
 namespace App\Livewire\Postulaciones;
 
+use App\DTO\ResumenDelCv;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
 use App\Enums\MotivoDescarte;
 use App\Enums\MotorMatching;
+use App\Enums\TipoActividad;
 use App\Livewire\Concerns\PreguntaSiCancelarEntrevistas;
 use App\Livewire\Concerns\SeActualizaSola;
 use App\Matching\MatchResult;
+use App\Models\Actividad;
 use App\Models\Cv;
 use App\Models\Entrevista;
 use App\Models\Evaluacion;
@@ -19,10 +22,13 @@ use App\Services\Entrevistas\PreguntasSugeridas;
 use App\Services\Evaluaciones\GuardarEvaluacion;
 use App\Services\Postulaciones\AnalisisBasicoDeRequisitos;
 use App\Services\Postulaciones\MoverPostulacion;
+use App\Services\Postulaciones\SiguientePasoDeLaPostulacion;
 use App\Services\Vacantes\OperacionNoPermitida;
 use App\Support\BuscadorDeTerminos;
-use App\Tenancy\TenantContext;
+use App\Support\Formato;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -81,6 +87,13 @@ class Detalle extends Component
         $this->dispatch('postulacion-movida', etapa: $destino->etiqueta());
     }
 
+    /** Atajo del «siguiente paso»: mueve a la etapa sugerida con las mismas reglas que «Mover a». */
+    public function moverAEtapa(string $etapa, MoverPostulacion $mover): void
+    {
+        $this->etapaDestino = $etapa;
+        $this->moverA($mover);
+    }
+
     /** Respuesta a «¿Cancelar la entrevista?» al devolver la postulación antes de «Entrevista». */
     public function confirmarRetroceso(bool $cancelar, MoverPostulacion $mover): void
     {
@@ -130,6 +143,39 @@ class Detalle extends Component
         }
 
         $this->dispatch('postulacion-movida', etapa: EtapaPostulacion::Descartado->etiqueta());
+    }
+
+    /**
+     * Historial de la postulación, lo más reciente primero: lo que ya anota la actividad (etapas, entrevistas, notas…)
+     * más cada evaluación con su resultado (la actividad solo registraba las aprobadas).
+     *
+     * @return Collection<int, array{fecha: Carbon, texto: string, actor: string|null, icono: string}>
+     */
+    private function historial(Postulacion $postulacion): Collection
+    {
+        $actividad = Actividad::query()
+            ->where('sujeto_type', $postulacion->getMorphClass())
+            ->where('sujeto_id', $postulacion->id)
+            ->where('tipo', '!=', TipoActividad::EvaluacionAprobada->value)
+            ->with('actor:id,name')
+            ->latest('id')
+            ->limit(40)
+            ->get()
+            ->map(fn (Actividad $a) => [
+                'fecha' => $a->created_at,
+                'texto' => $a->descripcion,
+                'actor' => $a->actor?->name,
+                'icono' => TipoActividad::tryFrom($a->tipo)?->icono() ?? 'circle',
+            ]);
+
+        $evaluaciones = $postulacion->evaluaciones->map(fn (Evaluacion $e) => [
+            'fecha' => $e->created_at,
+            'texto' => 'Evaluación: '.Formato::puntaje($e->puntaje).' · '.$e->estado->etiqueta().'.',
+            'actor' => $e->evaluador?->name,
+            'icono' => 'clipboard-text',
+        ]);
+
+        return $actividad->concat($evaluaciones)->filter(fn (array $f) => $f['fecha'] !== null)->sortByDesc('fecha')->values();
     }
 
     private function postulacion(): Postulacion
@@ -207,7 +253,19 @@ class Detalle extends Component
             ? collect(MatchResult::desdeArreglo($postulacion->match_detalle)->requisitos)->keyBy('requisitoId')
             : collect();
 
+        $entrevistas = $postulacion->entrevistas->sortByDesc('inicia_at');
+        $puedeEvaluar = $this->puedeEvaluar($postulacion);
+        $editable = $postulacion->vacante?->estado !== EstadoVacante::Cerrada
+            && ! $postulacion->estaRetirada()
+            && $this->usuario()->can('update', $postulacion);
+
         return view('livewire.postulaciones.detalle', [
+            // Lo que la IA extrajo del CV enviado (experiencia, cargos, certificaciones y lo que no dice).
+            'resumenDelCv' => $cv ? ResumenDelCv::desde(Cv::query()->find($cv->id, ['id', 'datos_estructurados'])?->datos_estructurados) : null,
+            'siguientePaso' => $editable
+                ? app(SiguientePasoDeLaPostulacion::class)->para($postulacion, $entrevistas, $postulacion->evaluaciones->count(), $puedeEvaluar)
+                : null,
+            'historial' => $this->historial($postulacion),
             'porRequisito' => $porRequisito,
             'conIa' => $postulacion->match_motor === MotorMatching::Http,
             'cv' => $cv,
@@ -221,25 +279,24 @@ class Detalle extends Component
                 ? app(PreguntasSugeridas::class)->para($postulacion, $cobertura)
                 : [],
             // Acciones: el personal de la empresa, con la vacante abierta y la postulación no retirada (el admin SaaS solo supervisa).
-            'editable' => $postulacion->vacante?->estado !== EstadoVacante::Cerrada
-                && ! $postulacion->estaRetirada()
-                && $this->usuario()->can('update', $postulacion),
-            'puedeEvaluar' => $this->puedeEvaluar($postulacion),
+            'editable' => $editable,
+            'puedeEvaluar' => $puedeEvaluar,
             'etapas' => EtapaPostulacion::opciones(),
             'textoDelCv' => $texto,
             'tramosDelCv' => BuscadorDeTerminos::tramos($texto, $terminos),
             'postulacion' => $postulacion,
-            'entrevistas' => $postulacion->entrevistas->sortByDesc('inicia_at'),
+            'entrevistas' => $entrevistas,
             'evaluaciones' => $postulacion->evaluaciones->sortByDesc('created_at'),
             // Vista global (admin SaaS): los procesos del mismo candidato en otras vacantes, de cualquier empresa.
-            'otrosProcesos' => app(TenantContext::class)->esGlobal()
-                ? Postulacion::query()
-                    ->where('candidato_id', $postulacion->candidato_id)
-                    ->whereKeyNot($postulacion->id)
-                    ->with('vacante.empresa:id,nombre')
-                    ->latest()
-                    ->get()
-                : collect(),
+            // Otros procesos de la misma persona: el personal ve los de su empresa (lo hace el filtro por empresa) y el
+            // admin SaaS, los de todas.
+            'otrosProcesos' => Postulacion::query()
+                ->where('candidato_id', $postulacion->candidato_id)
+                ->whereKeyNot($postulacion->id)
+                ->with('vacante.empresa:id,nombre')
+                ->latest()
+                ->limit(10)
+                ->get(),
         ])->title('Postulación · '.$postulacion->candidato?->nombre);
     }
 }

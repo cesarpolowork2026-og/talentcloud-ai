@@ -8,7 +8,9 @@ use App\Enums\TipoActividad;
 use App\Events\CandidatoSePostulo;
 use App\Events\CvAnalizado;
 use App\Events\EntrevistaCancelada;
+use App\Events\EntrevistaConfirmada;
 use App\Events\EntrevistaProgramada;
+use App\Events\EntrevistaRealizada;
 use App\Events\EntrevistaReprogramada;
 use App\Events\EvaluacionAprobada;
 use App\Events\NotaAgregada;
@@ -18,6 +20,7 @@ use App\Events\PostulacionCambioDeEtapa;
 use App\Events\PostulacionCreada;
 use App\Events\PostulacionRetirada;
 use App\Events\VacanteCreada;
+use App\Models\Entrevista;
 use App\Models\Postulacion;
 use App\Models\User;
 use App\Models\Vacante;
@@ -184,6 +187,29 @@ class AnotarActividad
                 $entrevista->postulacion,
                 TipoActividad::EntrevistaCancelada,
                 "Se canceló la entrevista de {$entrevista->postulacion->candidato?->nombre} del ".Formato::fechaHora($entrevista->inicia_at).'.',
+            );
+        }
+    }
+
+    public function handleEntrevistaConfirmada(EntrevistaConfirmada $evento): void
+    {
+        $this->anotarEntrevista($evento->entrevista, TipoActividad::EntrevistaConfirmada, 'Se confirmó');
+    }
+
+    public function handleEntrevistaRealizada(EntrevistaRealizada $evento): void
+    {
+        $this->anotarEntrevista($evento->entrevista, TipoActividad::EntrevistaRealizada, 'Se realizó');
+    }
+
+    private function anotarEntrevista(Entrevista $entrevista, TipoActividad $tipo, string $verbo): void
+    {
+        $entrevista->loadMissing('postulacion.candidato');
+
+        if ($entrevista->postulacion !== null) {
+            $this->anotar(
+                $entrevista->postulacion,
+                $tipo,
+                "{$verbo} la entrevista de {$entrevista->postulacion->candidato?->nombre} del ".Formato::fechaHora($entrevista->inicia_at).'.',
             );
         }
     }

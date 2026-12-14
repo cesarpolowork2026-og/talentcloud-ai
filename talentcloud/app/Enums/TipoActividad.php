@@ -11,6 +11,8 @@ enum TipoActividad: string
     case EntrevistaProgramada = 'entrevista.programada';
     case EntrevistaCancelada = 'entrevista.cancelada';
     case EntrevistaReprogramada = 'entrevista.reprogramada';
+    case EntrevistaConfirmada = 'entrevista.confirmada';
+    case EntrevistaRealizada = 'entrevista.realizada';
     case NotaAgregada = 'postulacion.nota';
     case VacanteCreada = 'vacante.creada';
     case CandidatoSePostulo = 'postulacion.propia';
@@ -27,6 +29,7 @@ enum TipoActividad: string
             self::CvAnalizado => 'file-text',
             self::EvaluacionAprobada => 'seal-check',
             self::EntrevistaProgramada, self::EntrevistaCancelada, self::EntrevistaReprogramada => 'calendar-blank',
+            self::EntrevistaConfirmada, self::EntrevistaRealizada => 'calendar-check',
             self::NotaAgregada => 'note',
             self::VacanteCreada => 'briefcase',
             self::CandidatoSePostulo, self::PostulacionRegistrada, self::PostulacionRetirada => 'user-plus',

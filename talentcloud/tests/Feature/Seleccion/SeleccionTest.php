@@ -573,7 +573,7 @@ it('la migración ordena cada columna de la más reciente a la más antigua', fu
 
 it('desde la ficha se mueve la postulación con las mismas reglas del tablero', function () {
     $ficha = Livewire::test(Detalle::class, ['postulacion' => $this->elena])
-        ->assertSee('Acciones')
+        ->assertSee('Mover a')
         ->assertSee('Programar entrevista')
         ->set('etapaDestino', 'en_revision')
         ->call('moverA')

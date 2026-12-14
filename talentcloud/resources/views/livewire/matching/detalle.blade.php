@@ -228,11 +228,9 @@
         @endif
     @endif
 
+    {{-- Las notas, las entrevistas y el historial viven en un solo lugar: la ficha de la postulación (antes las notas
+         también estaban aquí y había dos páginas casi iguales). Esta página explica cómo se calculó la coincidencia. --}}
     @can('gestionarNotas', $postulacion)
-        <section id="notas" class="mt-8 max-w-[640px]">
-            <h2 class="mb-1 text-16">Notas del equipo</h2>
-            <p class="mb-3 text-13 text-neutral-700">Solo las ve tu equipo: nunca el candidato ni otras empresas.</p>
-            <livewire:postulaciones.notas :postulacion-id="$postulacion->id" :key="'notas-'.$postulacion->id" />
-        </section>
+        <p class="mt-8 max-w-[640px] text-14"><a href="{{ route('postulaciones.show', $postulacion) }}#notas" wire:navigate>Notas del equipo e historial en la ficha de la postulación</a></p>
     @endcan
 </div>
