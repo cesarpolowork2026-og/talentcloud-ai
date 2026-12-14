@@ -10,11 +10,11 @@
         <p><strong>Si eres postulante:</strong></p>
         <ul>
             <li>Datos de tu cuenta: nombre, correo electrónico y contraseña (guardada cifrada, nadie puede leerla).</li>
-            <li>Datos de tu perfil, si los indicas: teléfono y titular profesional.</li>
+            <li>Datos de tu perfil, si los indicas: teléfono, titular profesional, ciudad, unas líneas «Sobre mí», un enlace profesional (LinkedIn o portafolio) y tu foto de perfil. Ninguno es obligatorio ni influye en el análisis de tu CV.</li>
             <li>Tu CV en PDF o Word, su texto y lo que se obtiene de él: competencias, años de experiencia y certificaciones.</li>
             <li>Tus postulaciones: a qué vacante, en qué etapa está cada una y sus entrevistas (fecha, modalidad y lugar o enlace).</li>
         </ul>
-        <p><strong>Si trabajas en una empresa cliente</strong> (cuenta de empresa o reclutador): tu nombre, correo, rol y las acciones que realizas en la plataforma (por ejemplo, «programó una entrevista»).</p>
+        <p><strong>Si trabajas en una empresa cliente</strong> (cuenta de empresa o reclutador): tu nombre, correo, rol, tu cargo y tu foto de perfil si los indicas, y las acciones que realizas en la plataforma (por ejemplo, «programó una entrevista»).</p>
         @if (\App\Pagos\CobroEnLinea::habilitado())
             <p><strong>Si tu empresa paga un plan en línea:</strong> el pago se hace en la página de Stripe, que recibe y guarda los datos de la tarjeta; TalentCloud AI nunca los ve. A Stripe le enviamos el nombre de la empresa y el correo de quien paga, y de Stripe guardamos solo los identificadores del cliente y de la suscripción, el plan, si es mensual o anual, su estado y su fecha de renovación o de término.</p>
         @endif
@@ -46,6 +46,7 @@
         <ul>
             <li><strong>Las empresas a cuyas vacantes postulas</strong>, o que te registraron en un proceso, y solo su personal de selección. Una empresa no ve tus postulaciones a otras empresas.</li>
             <li><strong>Solo si lo activas</strong> en «Mi perfil» («Permitir que las empresas me encuentren»): las empresas con una vacante abierta donde tu CV encaja ven tu titular, el porcentaje de encaje y las competencias que cumples, <strong>sin tu nombre ni tus datos de contacto</strong>, y pueden invitarte a postular. Viene desactivado y lo apagas cuando quieras; verán tu CV solo si decides postular.</li>
+            <li>Tu foto de perfil la ven esas mismas empresas en tu ficha de candidato; nunca en la revisión a ciegas ni en la búsqueda de talento. La del personal de una empresa, solo su equipo.</li>
             <li>Cada empresa escribe sus propias notas internas y evaluaciones de tu proceso; las demás empresas no las ven.</li>
             <li>El equipo de administración de TalentCloud AI, para dar soporte y supervisar la calidad del análisis.</li>
             <li>Nuestros proveedores de infraestructura (alojamiento en Google Cloud y envío de correos), que tratan los datos por nuestro encargo y con sus propias garantías de seguridad. Los servidores pueden estar fuera del Perú.</li>
@@ -66,7 +67,7 @@
         <p>Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición:</p>
         <ul>
             <li><strong>Acceso:</strong> en «Mi perfil», «Descargar mis datos» te entrega tu cuenta, tu CV, las competencias extraídas y tus postulaciones. Las notas internas y evaluaciones las redacta cada empresa como parte de su proceso; para acceder a ellas, escríbenos y lo gestionamos con la empresa.</li>
-            <li><strong>Rectificación:</strong> corrige tu nombre, teléfono o titular en «Mi perfil», y sube un CV nuevo en «Mis postulaciones».</li>
+            <li><strong>Rectificación:</strong> corrige tu nombre y los datos de tu perfil (o quita tu foto) en «Mi perfil», y sube un CV nuevo en «Mis postulaciones».</li>
             <li><strong>Cancelación:</strong> «Eliminar mi cuenta» en «Mi perfil» borra tus datos como se describe en el punto 6.</li>
             <li><strong>Oposición y revocación del consentimiento:</strong> puedes retirar cualquier postulación o eliminar tu cuenta cuando quieras.</li>
             <li><strong>Revisión humana y explicación:</strong> en «Mis postulaciones» ves qué cumplió tu CV frente a cada vacante. Si quieres que una persona revise un resultado de la IA o que te lo expliquemos, escríbenos y lo gestionamos con la empresa.</li>
@@ -76,7 +77,7 @@
         <h2 id="seguridad">8. Seguridad y cookies</h2>
         <ul>
             <li>Los datos de cada empresa están aislados: ninguna ve los de otra.</li>
-            <li>Los CV se guardan en un almacenamiento privado, sin dirección pública, y solo se descargan con permiso.</li>
+            <li>Los CV y las fotos de perfil se guardan en un almacenamiento privado, sin dirección pública, y solo se ven o descargan con permiso. Las fotos se guardan sin sus metadatos (como la ubicación donde se tomaron).</li>
             <li>Las contraseñas se guardan cifradas; limitamos los intentos de inicio de sesión y te avisamos por correo si tu contraseña cambia.</li>
             <li>Solo usamos cookies necesarias: la de tu sesión, la de protección de formularios y, si eliges «Recordarme», la que mantiene tu sesión abierta. No usamos cookies de publicidad ni de analítica.</li>
         </ul>

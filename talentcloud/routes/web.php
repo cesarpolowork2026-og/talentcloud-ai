@@ -6,6 +6,7 @@ use App\Http\Controllers\DescargarCalendarioDeMiEntrevistaController;
 use App\Http\Controllers\DescargarCvController;
 use App\Http\Controllers\DescargarMisDatosController;
 use App\Http\Controllers\DocumentacionDeLaApiController;
+use App\Http\Controllers\FotoDePerfilController;
 use App\Http\Controllers\PostularDesdeEmpleosController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
@@ -133,6 +134,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::get('cvs/{cv}/descargar', DescargarCvController::class)
     ->middleware(['auth', 'verified'])
     ->name('cvs.descargar');
+
+// Foto de perfil: se sirve solo con permiso (UserPolicy::verFoto).
+Route::get('usuarios/{user}/foto', FotoDePerfilController::class)
+    ->middleware(['auth'])
+    ->name('usuarios.foto');
 
 // Mi perfil: todos los roles.
 Route::view('profile', 'profile')

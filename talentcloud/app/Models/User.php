@@ -24,6 +24,8 @@ use Spatie\Permission\Traits\HasRoles;
  *
  * @property int|null $empresa_id
  * @property Carbon|null $desactivado_at
+ * @property string|null $foto_path
+ * @property string|null $cargo
  * @property-read Empresa|null $empresa
  */
 class User extends Authenticatable implements MustVerifyEmail
@@ -46,7 +48,16 @@ class User extends Authenticatable implements MustVerifyEmail
         'email',
         'password',
         'notificaciones_email',
+        'cargo',
     ];
+
+    /** URL de la foto de perfil (con su versión, para que el navegador la pueda guardar) o null si no tiene. */
+    public function urlDeFoto(): ?string
+    {
+        return $this->foto_path === null
+            ? null
+            : route('usuarios.foto', ['user' => $this->id, 'v' => substr(md5($this->foto_path), 0, 10)]);
+    }
 
     /**
      * The attributes that should be hidden for serialization.

@@ -4,10 +4,36 @@ namespace App\Policies;
 
 use App\Enums\Rol;
 use App\Models\User;
+use App\Repositories\Contracts\CandidatoRepository;
 
 /** Gestión de usuarios internos desde "Mi empresa". */
 class UserPolicy
 {
+    public function __construct(private readonly CandidatoRepository $candidatos) {}
+
+    /**
+     * Foto de perfil: la propia; el admin SaaS; los compañeros de la misma empresa; y la de un postulante, el personal
+     * de una empresa que lo ve como candidato (postuló a sus vacantes). Nadie más.
+     */
+    public function verFoto(User $actor, User $dueno): bool
+    {
+        if ($actor->id === $dueno->id || $actor->tieneRol(Rol::Admin)) {
+            return true;
+        }
+
+        if ($actor->empresa_id === null || $actor->tieneRol(Rol::Postulante)) {
+            return false;
+        }
+
+        if ($dueno->empresa_id !== null) {
+            return $dueno->empresa_id === $actor->empresa_id;
+        }
+
+        $candidato = $dueno->candidato;
+
+        return $candidato !== null && $this->candidatos->esVisibleParaEmpresa($candidato, $actor->empresa_id);
+    }
+
     /** «Usuarios» y «Registro de acciones» de la plataforma: solo el admin SaaS. */
     public function viewAny(User $user): bool
     {

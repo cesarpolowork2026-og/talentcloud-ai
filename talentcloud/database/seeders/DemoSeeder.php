@@ -138,10 +138,10 @@ class DemoSeeder extends Seeder
 
         $admin = $this->usuario('Administrador', 'admin@talentcloud.ai', Rol::Admin);
         $this->usuario('Nimbus Corp — Admin', 'admin@nimbus.com', Rol::Empresa, $nimbus);
-        $marta = $this->usuario('Marta Solís', 'marta@nimbus.com', Rol::Reclutador, $nimbus);
-        $diego = $this->usuario('Diego Ferro', 'diego@nimbus.com', Rol::Reclutador, $nimbus);
+        $marta = $this->usuario('Marta Solís', 'marta@nimbus.com', Rol::Reclutador, $nimbus, 'Reclutadora senior');
+        $diego = $this->usuario('Diego Ferro', 'diego@nimbus.com', Rol::Reclutador, $nimbus, 'Reclutador de tecnología');
         $this->usuario('Vela Studio — Admin', 'admin@vela.studio', Rol::Empresa, $vela);
-        $clara = $this->usuario('Clara Vidal', 'clara@vela.studio', Rol::Reclutador, $vela);
+        $clara = $this->usuario('Clara Vidal', 'clara@vela.studio', Rol::Reclutador, $vela, 'Líder de talento');
         $adminOrbita = $this->usuario('Orbita Labs — Admin', 'admin@orbita.dev', Rol::Empresa, $orbita);
 
         if (! Vacante::where('empresa_id', $nimbus->id)->where('titulo', 'Desarrollador Backend')->exists()) {
@@ -195,7 +195,11 @@ class DemoSeeder extends Seeder
         app(SubirCv::class)->ejecutar($marcoUsuario->candidato, $this->archivoCv('marco@correo.com'), $marcoUsuario);
         // En «Mi perfil» acepta que las empresas lo encuentren («Buscar talento», anónimo).
         $this->a(39, '18:10', $marcoUsuario);
-        app(ActualizarPerfil::class)->ejecutar($marcoUsuario, $marcoUsuario->name, $marcoUsuario->email, true, new FichaDelPostulante('Desarrollador Backend', '+51 946 718 230', true));
+        app(ActualizarPerfil::class)->ejecutar($marcoUsuario, $marcoUsuario->name, $marcoUsuario->email, true, new FichaDelPostulante(
+            'Desarrollador Backend', '+51 946 718 230', true,
+            sobreMi: 'Me gusta diseñar APIs que no se caen y dejar el código mejor de lo que lo encontré. Busco un equipo de producto donde pueda crecer hacia arquitectura.',
+            ciudad: 'Lima',
+        ));
 
         $this->a(38, '10:00', $marcoUsuario);
         $marcoDevops = app(PostularmeAVacante::class)->ejecutar($marcoUsuario, $devops->id);
@@ -394,11 +398,12 @@ class DemoSeeder extends Seeder
         return $empresa;
     }
 
-    private function usuario(string $nombre, string $email, Rol $rol, ?Empresa $empresa = null): User
+    private function usuario(string $nombre, string $email, Rol $rol, ?Empresa $empresa = null, ?string $cargo = null): User
     {
         $user = User::firstOrNew(['email' => $email]);
         $user->forceFill([
             'name' => $nombre,
+            'cargo' => $cargo,
             'password' => self::PASSWORD,
             'email_verified_at' => $user->email_verified_at ?? now(),
             'empresa_id' => $empresa?->id,

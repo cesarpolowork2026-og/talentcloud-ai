@@ -24,6 +24,12 @@ new class extends Component
     public string $titular = '';
     public string $telefono = '';
     public bool $buscable = false;
+    public string $sobre_mi = '';
+    public string $ciudad = '';
+    public string $enlace_profesional = '';
+
+    /** Personal de una empresa y admin: su cargo («Reclutadora senior»), que ve su equipo. */
+    public string $cargo = '';
 
     /**
      * Mount the component.
@@ -39,6 +45,10 @@ new class extends Component
         $this->titular = (string) $candidato?->titular;
         $this->telefono = (string) $candidato?->telefono;
         $this->buscable = $candidato?->buscable_desde !== null;
+        $this->sobre_mi = (string) $candidato?->sobre_mi;
+        $this->ciudad = (string) $candidato?->ciudad;
+        $this->enlace_profesional = (string) $candidato?->enlace_profesional;
+        $this->cargo = (string) Auth::user()->cargo;
     }
 
     /**
@@ -58,13 +68,22 @@ new class extends Component
             'notificaciones_email' => ['boolean'],
             'titular' => ['nullable', 'string', 'max:120'],
             'telefono' => ['nullable', 'string', 'max:40', 'regex:/^[0-9+()\s.-]*$/'],
-        ], ['telefono.regex' => 'El teléfono solo puede tener números, espacios y los signos + ( ) . -'], ['titular' => 'titular', 'telefono' => 'teléfono', 'password_actual' => 'contraseña actual']);
+            'sobre_mi' => ['nullable', 'string', 'max:600'],
+            'ciudad' => ['nullable', 'string', 'max:80'],
+            'enlace_profesional' => ['nullable', 'string', 'max:255', 'url:http,https'],
+            'cargo' => ['nullable', 'string', 'max:80'],
+        ], [
+            'telefono.regex' => 'El teléfono solo puede tener números, espacios y los signos + ( ) . -',
+            'enlace_profesional.url' => 'Escribe el enlace completo, por ejemplo https://www.linkedin.com/in/tu-nombre',
+        ], ['titular' => 'titular', 'telefono' => 'teléfono', 'password_actual' => 'contraseña actual', 'sobre_mi' => 'sobre mí', 'enlace_profesional' => 'enlace profesional']);
+
+        $texto = fn (string $campo): ?string => trim((string) ($validated[$campo] ?? '')) ?: null;
 
         $ficha = $user->candidato !== null
-            ? new FichaDelPostulante(trim($validated['titular'] ?? '') ?: null, trim($validated['telefono'] ?? '') ?: null, $this->buscable)
+            ? new FichaDelPostulante($texto('titular'), $texto('telefono'), $this->buscable, $texto('sobre_mi'), $texto('ciudad'), $texto('enlace_profesional'))
             : null;
 
-        $actualizar->ejecutar($user, $validated['name'], $validated['email'], $validated['notificaciones_email'], $ficha);
+        $actualizar->ejecutar($user, $validated['name'], $validated['email'], $validated['notificaciones_email'], $ficha, $texto('cargo'));
 
         $this->reset('password_actual');
         $this->correo_guardado = $user->email;
@@ -91,7 +110,10 @@ new class extends Component
     }
 }; ?>
 
-{{-- Tarjeta de Mi perfil del prototipo: nombre, correo y notificaciones por correo (y, para el postulante, titular y teléfono). --}}
+{{--
+    Tarjeta de Mi perfil del prototipo: nombre, correo y notificaciones por correo; el cargo para el personal y el admin;
+    y, para el postulante, su ficha: titular, teléfono, ciudad, «Sobre mí» y enlace profesional (todo opcional).
+--}}
 <x-ui.card class="!p-6">
     <h2 class="mb-4 text-16">Datos de la cuenta</h2>
 
@@ -115,6 +137,12 @@ new class extends Component
                 @endif
             </x-ui.field>
 
+            @unless ($esPostulante)
+                <x-ui.field label="Cargo (opcional)" for="cargo" error="cargo" hint="Lo ve tu equipo junto a tu nombre.">
+                    <x-ui.input wire:model="cargo" id="cargo" error="cargo" placeholder="Reclutadora senior" maxlength="80" autocomplete="organization-title" />
+                </x-ui.field>
+            @endunless
+
             {{-- Cambiar el correo cambia a dónde llegan los avisos y la recuperación de la cuenta: se pide la contraseña. --}}
             <div x-show="$wire.email.trim().toLowerCase() !== $wire.correo_guardado.toLowerCase()" x-cloak>
                 <x-ui.field label="Contraseña actual" for="password_actual" error="password_actual" hint="La pedimos porque cambiaste el correo. Avisaremos también al correo anterior.">
@@ -129,6 +157,18 @@ new class extends Component
 
                 <x-ui.field label="Teléfono (opcional)" for="telefono" error="telefono">
                     <x-ui.input wire:model="telefono" id="telefono" type="tel" error="telefono" autocomplete="tel" placeholder="+51 999 999 999" maxlength="40" />
+                </x-ui.field>
+
+                <x-ui.field label="Ciudad (opcional)" for="ciudad" error="ciudad" hint="Dónde vives; ayuda a las empresas con puestos presenciales o híbridos.">
+                    <x-ui.input wire:model="ciudad" id="ciudad" error="ciudad" placeholder="Lima" maxlength="80" autocomplete="address-level2" />
+                </x-ui.field>
+
+                <x-ui.field label="Sobre mí (opcional)" for="sobre_mi" error="sobre_mi" hint="Unas líneas en tus palabras: qué buscas y qué te mueve. Tu experiencia y estudios ya salen de tu CV.">
+                    <x-ui.textarea wire:model="sobre_mi" id="sobre_mi" error="sobre_mi" rows="4" maxlength="600" placeholder="Me gusta construir productos que usan miles de personas y busco un equipo donde seguir aprendiendo."></x-ui.textarea>
+                </x-ui.field>
+
+                <x-ui.field label="LinkedIn o portafolio (opcional)" for="enlace_profesional" error="enlace_profesional">
+                    <x-ui.input wire:model="enlace_profesional" id="enlace_profesional" type="url" error="enlace_profesional" placeholder="https://www.linkedin.com/in/tu-nombre" maxlength="255" autocomplete="url" />
                 </x-ui.field>
 
                 <div class="grid gap-1">

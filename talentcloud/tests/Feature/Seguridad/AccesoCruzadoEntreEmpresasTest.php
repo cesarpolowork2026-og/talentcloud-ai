@@ -57,6 +57,14 @@ it('niega por dirección directa cada recurso de otra empresa', function (string
         'candidatos.show' => route('candidatos.show', $this->candidato->id),
         'entrevistas.calendario' => route('entrevistas.calendario', $this->entrevista->id),
         'cvs.descargar' => route('cvs.descargar', $this->cv->id),
+        'usuarios.foto' => (function () {
+            // La foto existe de verdad: un 404 por falta de archivo no probaría nada.
+            Storage::disk('cvs')->put('fotos/nimbus.jpg', 'jpeg');
+            $reclutadora = User::factory()->deEmpresa($this->nimbus)->reclutador()->create();
+            $reclutadora->forceFill(['foto_path' => 'fotos/nimbus.jpg'])->save();
+
+            return route('usuarios.foto', $reclutadora->id);
+        })(),
     };
 
     $respuesta = $this->get($url);
@@ -72,6 +80,7 @@ it('niega por dirección directa cada recurso de otra empresa', function (string
     'candidato' => ['candidatos.show', 'GET'],
     'calendario de la entrevista' => ['entrevistas.calendario', 'GET'],
     'descarga del CV' => ['cvs.descargar', 'GET'],
+    'foto de perfil del personal' => ['usuarios.foto', 'GET'],
 ]);
 
 it('la propia empresa sí accede a esos mismos recursos', function () {

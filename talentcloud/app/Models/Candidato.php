@@ -27,6 +27,9 @@ use Illuminate\Support\Carbon;
  * @property string $nombre
  * @property Carbon|null $consentimiento_at
  * @property Carbon|null $buscable_desde
+ * @property string|null $sobre_mi
+ * @property string|null $ciudad
+ * @property string|null $enlace_profesional
  */
 class Candidato extends Model
 {
@@ -40,6 +43,9 @@ class Candidato extends Model
         'email',
         'telefono',
         'titular',
+        'sobre_mi',
+        'ciudad',
+        'enlace_profesional',
         'consentimiento_at',
         'buscable_desde',
     ];

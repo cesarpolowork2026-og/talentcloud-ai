@@ -1,6 +1,6 @@
 {{--
     "Mi perfil" del prototipo: datos de la cuenta, contraseña y (solo postulantes) sus datos y la eliminación de la cuenta.
-    Una tarjeta de resumen arriba (quién eres y dónde) y los formularios en dos columnas desde 768 px, al ancho del resto
+    Una tarjeta de resumen arriba (foto, quién eres y dónde) y los formularios en dos columnas desde 768 px, al ancho del resto
     de pantallas: antes era una sola columna de 480 px y quedaba medio ancho vacío. En móvil se apilan.
 --}}
 @php
@@ -15,22 +15,8 @@
     <div>
         <x-ui.page-header title="Mi perfil" subtitle="Configuración de tu cuenta." />
 
-        {{-- Resumen: quién es y a qué empresa pertenece (el rol y la empresa no se editan aquí). --}}
-        <x-ui.card class="mb-6 !p-6">
-            <div class="flex flex-wrap items-center gap-4">
-                <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-100 text-24 font-semibold text-accent-700" aria-hidden="true">{{ \App\Support\Navegacion::inicial($usuario) }}</span>
-                <div class="min-w-0 flex-1">
-                    <p class="m-0 truncate font-heading text-20 font-semibold">{{ $usuario->name }}</p>
-                    <p class="m-0 truncate text-14 text-neutral-700">{{ $usuario->email }}</p>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <x-ui.tag tone="accent">{{ $usuario->rol()?->etiquetaPerfil() }}</x-ui.tag>
-                    @if ($usuario->empresa)
-                        <x-ui.tag tone="outline">{{ $usuario->empresa->nombre }}</x-ui.tag>
-                    @endif
-                </div>
-            </div>
-        </x-ui.card>
+        {{-- Resumen con la foto de perfil (quién es y dónde; el rol y la empresa no se editan aquí). --}}
+        <livewire:profile.foto-de-perfil />
 
         <div class="grid items-start gap-6 md:grid-cols-2">
             <livewire:profile.update-profile-information-form />

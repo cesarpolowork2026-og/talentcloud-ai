@@ -38,6 +38,9 @@ class ExportarMisDatos
                 'email' => $user->email,
                 'email_verificado' => $user->email_verified_at !== null,
                 'avisos_por_correo' => $user->notificaciones_email,
+                'cargo' => $user->cargo,
+                // La imagen no va en el JSON: se descarga desde «Mi perfil».
+                'tiene_foto_de_perfil' => $user->foto_path !== null,
                 'creada_el' => $user->created_at?->toIso8601String(),
             ],
         ];
@@ -59,6 +62,9 @@ class ExportarMisDatos
                 'email' => $candidato->email,
                 'telefono' => $candidato->telefono,
                 'titular' => $candidato->titular,
+                'ciudad' => $candidato->ciudad,
+                'sobre_mi' => $candidato->sobre_mi,
+                'enlace_profesional' => $candidato->enlace_profesional,
                 'consentimiento_el' => $candidato->consentimiento_at?->toIso8601String(),
                 'visible_para_empresas_desde' => $candidato->buscable_desde?->toIso8601String(),
             ],

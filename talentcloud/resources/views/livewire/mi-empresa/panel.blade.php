@@ -24,11 +24,16 @@
                 @foreach ($usuarios as $usuario)
                     <tr wire:key="usuario-{{ $usuario->id }}">
                         <td>
-                            {{ $usuario->name }}
-                            @if ($usuario->id === auth()->id())
-                                <span class="text-13 text-neutral-600">(tú)</span>
-                            @endif
-                            <span class="block text-13 text-neutral-600">{{ $usuario->email }}</span>
+                            <div class="flex items-center gap-3">
+                                <x-ui.avatar :usuario="$usuario" :inicial="mb_strtoupper(mb_substr($usuario->name, 0, 1))" :tam="32" class="text-13" />
+                                <div class="min-w-0">
+                                    {{ $usuario->name }}
+                                    @if ($usuario->id === auth()->id())
+                                        <span class="text-13 text-neutral-600">(tú)</span>
+                                    @endif
+                                    <span class="block text-13 text-neutral-600">{{ $usuario->cargo ? $usuario->cargo.' · ' : '' }}{{ $usuario->email }}</span>
+                                </div>
+                            </div>
                         </td>
                         <td>{{ $usuario->rol()?->etiquetaEnEmpresa() }}</td>
                         <td>

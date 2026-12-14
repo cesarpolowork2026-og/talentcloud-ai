@@ -30,7 +30,7 @@
                 <tr wire:key="usuario-{{ $usuario->id }}">
                     <td>
                         {{ $usuario->name }}
-                        <span class="block text-13 text-neutral-700">{{ $usuario->email }}</span>
+                        <span class="block text-13 text-neutral-700">{{ $usuario->cargo ? $usuario->cargo.' · ' : '' }}{{ $usuario->email }}</span>
                     </td>
                     <td>{{ $usuario->rol()?->etiqueta() ?? '—' }}</td>
                     <td>{{ $usuario->empresa?->nombre ?? '—' }}</td>

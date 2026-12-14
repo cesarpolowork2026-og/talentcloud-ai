@@ -170,6 +170,29 @@
             </section>
         </div>
 
+        {{-- Lo que la persona cuenta de sí en «Mi perfil» (opcional): foto, ciudad, «Sobre mí» y enlace profesional. --}}
+        @php($enlaceProfesional = \App\Support\EnlaceExterno::seguro($candidato->enlace_profesional))
+        @if ($candidato->user?->foto_path || $candidato->sobre_mi || $candidato->ciudad || $enlaceProfesional)
+            <x-ui.card kicker="Sobre la persona" elev="sm">
+                <div class="flex items-center gap-3">
+                    <x-ui.avatar :usuario="$candidato->user" :inicial="mb_strtoupper(mb_substr($candidato->nombre, 0, 1))" :tam="56" class="text-20" />
+                    <div class="min-w-0">
+                        <p class="m-0 truncate font-semibold">{{ $candidato->nombre }}</p>
+                        @if ($candidato->ciudad)
+                            <p class="m-0 flex items-center gap-1 text-13 text-neutral-700"><x-ui.icon name="map-pin" /> {{ $candidato->ciudad }}</p>
+                        @endif
+                    </div>
+                </div>
+                @if ($candidato->sobre_mi)
+                    <p class="card-body m-0 whitespace-pre-line">{{ $candidato->sobre_mi }}</p>
+                @endif
+                @if ($enlaceProfesional)
+                    <p class="m-0 text-14"><a href="{{ $enlaceProfesional }}" target="_blank" rel="noopener noreferrer nofollow" class="break-all">{{ \Illuminate\Support\Str::limit(preg_replace('#^https?://(www\.)?#', '', $enlaceProfesional), 60) }}</a></p>
+                @endif
+                <p class="m-0 text-13 text-neutral-700">Lo escribió la persona en su perfil. El matching usa solo su CV.</p>
+            </x-ui.card>
+        @endif
+
         {{-- Currículo --}}
         @php($cv = $candidato->cvActual)
         {{-- Mientras el CV se procesa en la cola, se consulta su estado cada 4 s. --}}

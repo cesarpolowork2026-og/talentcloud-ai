@@ -12,6 +12,16 @@ return [
     ],
 
     /*
+    | Fotos de perfil (datos personales): el mismo disco privado de los CV salvo que se indique otro. Se guardan
+    | recortadas a un cuadrado de `lado` px y vueltas a codificar (sin metadatos como la ubicación GPS).
+    */
+    'fotos' => [
+        'disco' => env('FOTOS_DISK', env('CV_DISK', 'cvs')),
+        'max_kb' => (int) env('FOTOS_MAX_KB', 4096),
+        'lado' => 256,
+    ],
+
+    /*
     | Servicio de IA (talentcloud-ai, FastAPI). Deshabilitado, los CV se
     | procesan igual (texto extraído) y el matching usa el motor "fake".
     */

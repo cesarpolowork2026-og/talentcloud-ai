@@ -6,6 +6,7 @@ use App\Support\Navegacion;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Volt\Component;
 
 new class extends Component
@@ -21,6 +22,10 @@ new class extends Component
     public string $firmaNotificaciones = '';
 
     public string $pintadaA = '';
+
+    /** «Mi perfil» cambió la foto: la barra se vuelve a pintar con la nueva. */
+    #[On('foto-actualizada')]
+    public function fotoActualizada(): void {}
 
     public function mount(): void
     {
@@ -127,6 +132,7 @@ new class extends Component
                 fn (array $enlace) => $enlace['href'] !== null,
             )),
             'inicial' => Navegacion::inicial($user),
+            'yo' => $user,
             'etiquetaPerfil' => Navegacion::etiquetaPerfil($user),
             'notificaciones' => $recientes,
             // Con una de las 5 recientes sin leer ya se sabe; solo si las 5 están leídas puede haber otra más antigua.
@@ -263,7 +269,7 @@ new class extends Component
                 x-on:click="perfil = ! perfil; notificaciones = false"
                 class="barra-control flex items-center gap-2 text-13"
             >
-                <span class="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-accent-100 text-12 font-semibold text-accent-700" aria-hidden="true">{{ $inicial }}</span>
+                <x-ui.avatar :usuario="$yo" :inicial="$inicial" :tam="26" class="text-12" />
                 <span class="hidden sm:inline">{{ $etiquetaPerfil }}</span>
                 <span class="sr-only sm:hidden">Menú de perfil</span>
             </button>

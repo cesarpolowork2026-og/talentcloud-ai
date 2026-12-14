@@ -174,6 +174,7 @@ class Detalle extends Component
     public function render(): View
     {
         $candidato = $this->candidato()->load([
+            'user:id,foto_path',
             'cvActual' => Cv::ligero(),
             'competencias' => fn ($q) => $q->orderBy('nombre'),
             // Solo las postulaciones de la empresa del contexto (admin: todas).
