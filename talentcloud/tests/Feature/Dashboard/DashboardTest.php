@@ -222,7 +222,7 @@ it('al reclutador le muestra «Mi día» y no las métricas de gerencia ni el pl
         ->assertDontSee('Evolución de postulaciones')
         ->assertDontSee('Embudo de selección')
         ->assertDontSee('Tiempo medio hasta contratar')
-        ->assertDontSee('Origen de las postulaciones');
+        ->assertDontSee('Fuentes de las postulaciones');
 });
 
 it('la cuenta de empresa conserva su dashboard de gerencia', function () {

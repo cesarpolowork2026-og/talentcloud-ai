@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Vacante;
 use App\Repositories\Contracts\EntrevistaRepository;
 use App\Repositories\Contracts\VacanteRepository;
+use App\Services\Dashboard\CargaPorResponsable;
 use App\Services\Dashboard\DashboardService;
 use App\Services\Dashboard\EmbudoDeSeleccion;
 use App\Services\Dashboard\MiDiaDelReclutadorService;
@@ -38,7 +39,7 @@ use Livewire\Component;
  * (empresas, planes, ingresos), el crecimiento y el estado del sistema; no
  * calcula nada de la parte de selección, que es de cada empresa.
  */
-#[Title('Dashboard')]
+#[Title('Inicio')]
 class Panel extends Component
 {
     use SeActualizaSola;
@@ -147,6 +148,8 @@ class Panel extends Component
             'miDia' => $esReclutador ? $miDia->calcular($usuario) : null,
             'tendencia' => $esAdmin || $esReclutador ? null : $tendencia->calcular($periodo),
             'embudo' => $esAdmin || $esReclutador ? null : $embudo->calcular($vacanteDelEmbudo?->id, $periodo),
+            // Carga del equipo: solo la cuenta de empresa, que reparte las vacantes.
+            'carga' => $esAdmin || $esReclutador ? [] : app(CargaPorResponsable::class)->calcular(),
             'etiquetaDeLaVacanteDelEmbudo' => $vacanteDelEmbudo ? Formato::vacante($vacanteDelEmbudo->loadMissing('empresa:id,nombre')) : '',
             // El plan es de la empresa: el admin SaaS ve la plataforma entera y no tiene uno propio.
             'uso' => $esAdmin || $esReclutador || $usuario->empresa === null ? null : CacheDeResumenes::recordar('uso-del-plan-'.$usuario->empresa->planVigente()->value, fn () => $limites->uso($usuario->empresa), 30),
@@ -157,7 +160,7 @@ class Panel extends Component
                 : null,
             'diasDelAhorro' => DashboardService::DIAS_DEL_AHORRO,
             'diasSinRevisar' => DashboardService::DIAS_SIN_REVISAR,
-            'titulo' => $esAdmin ? 'Panel de la plataforma' : 'Dashboard',
+            'titulo' => $esAdmin ? 'Panel de la plataforma' : 'Inicio',
             'subtitulo' => $esAdmin
                 ? 'Tus empresas cliente, los ingresos estimados, el crecimiento y el estado del sistema.'
                 : ($esReclutador
@@ -166,6 +169,6 @@ class Panel extends Component
             'seleccionada' => $this->vacanteSeleccionada && $this->mostrarVistaPrevia
                 ? $vacantes->buscar($this->vacanteSeleccionada)?->load('empresa')->loadCount('postulaciones')
                 : null,
-        ])->title($esAdmin ? 'Panel' : 'Dashboard');
+        ])->title($esAdmin ? 'Panel' : 'Inicio');
     }
 }

@@ -50,7 +50,7 @@ it('muestra la pantalla Candidatos del prototipo', function () {
         ->assertSee('Nombre, correo o competencia…')
         ->assertSeeInOrder(['Postulación más reciente', 'Nombre', 'Encaje %'])
         ->assertSee('Desarrolladora Backend')
-        ->assertSee('Desarrollador Backend · Postulado')
+        ->assertSeeHtml('Desarrollador Backend · <strong class="font-semibold">Postulado</strong>')
         ->assertSeeHtml('wire:click.stop="verDetalle(')
         ->assertSee('Encaje 88 %');
 });
@@ -68,7 +68,7 @@ it('muestra a cada empresa solo su propia postulación de un candidato compartid
 
     Livewire::test(Listado::class)
         ->assertSee('Marco Díaz')
-        ->assertSee('Product Designer · Postulado')
+        ->assertSeeHtml('Product Designer · <strong class="font-semibold">Postulado</strong>')
         ->assertDontSee('Desarrollador Backend · ')
         ->assertDontSeeHtml('>Elena Ruiz</button>')
         ->assertDontSee('Rosa Paredes');

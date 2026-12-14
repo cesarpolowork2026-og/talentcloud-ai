@@ -4,6 +4,7 @@ namespace App\Livewire\Candidatos;
 
 use App\DTO\NuevoCandidatoData;
 use App\Enums\EstadoVacante;
+use App\Enums\FuentePostulacion;
 use App\Exports\CandidatosExport;
 use App\Livewire\Concerns\SeActualizaSola;
 use App\Livewire\Concerns\WithListado;
@@ -23,6 +24,7 @@ use App\Support\OpcionesPorEmpresa;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Title;
@@ -58,6 +60,9 @@ class Listado extends Component
     public string $titular = '';
 
     public string $vacanteId = '';
+
+    /** De dónde viene (FuentePostulacion manual), si se postula a una vacante. */
+    public string $fuente = '';
 
     /** @var TemporaryUploadedFile|null */
     public $archivoCv = null;
@@ -154,7 +159,7 @@ class Listado extends Component
         $this->authorize('create', Candidato::class);
 
         $this->resetValidation();
-        $this->reset('nombre', 'email', 'telefono', 'titular', 'vacanteId', 'archivoCv', 'autorizado');
+        $this->reset('nombre', 'email', 'telefono', 'titular', 'vacanteId', 'fuente', 'archivoCv', 'autorizado');
         $this->mostrarFormulario = true;
     }
 
@@ -168,6 +173,7 @@ class Listado extends Component
             'telefono' => ['nullable', 'string', 'max:40'],
             'titular' => ['nullable', 'string', 'max:120'],
             'vacanteId' => ['nullable', 'integer'],
+            'fuente' => ['nullable', Rule::in(array_keys(FuentePostulacion::opcionesManuales()))],
             'archivoCv' => ['nullable', 'file', new ArchivoDeCv, 'max:'.config('talentcloud.cvs.max_kb')],
             'autorizado' => ['accepted'],
         ], [
@@ -203,7 +209,7 @@ class Listado extends Component
                 }
 
                 if ($vacante !== null) {
-                    $postular->ejecutar($vacante, $candidato);
+                    $postular->ejecutar($vacante, $candidato, fuente: FuentePostulacion::tryFrom($datos['fuente'] ?? ''));
                 }
             });
         } catch (OperacionNoPermitida $e) {
@@ -213,7 +219,7 @@ class Listado extends Component
         }
 
         $this->mostrarFormulario = false;
-        $this->reset('nombre', 'email', 'telefono', 'titular', 'vacanteId', 'archivoCv', 'autorizado');
+        $this->reset('nombre', 'email', 'telefono', 'titular', 'vacanteId', 'fuente', 'archivoCv', 'autorizado');
     }
 
     /** "Exportar a Excel": lo que se ve, con la búsqueda y los filtros vigentes. */

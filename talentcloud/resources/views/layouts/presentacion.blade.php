@@ -12,7 +12,7 @@
         ['maqueta' => 'candidatos', 'etiqueta' => 'Candidatos y CV', 'titulo' => 'CVs analizados al subirlos.', 'descripcion' => 'La IA extrae competencias, años de experiencia y certificaciones de PDF y Word.'],
         ['maqueta' => 'entrevistas', 'etiqueta' => 'Entrevistas y evaluaciones', 'titulo' => 'Agenda y evaluación por criterios.', 'descripcion' => 'Entrevistas sin choques de horario y puntajes de 0 a 10 por criterio.'],
         ['maqueta' => 'embudo', 'etiqueta' => 'Embudo de selección', 'titulo' => 'Dónde se queda cada postulación.', 'descripcion' => 'El embudo muestra cuántas llegan a cada etapa y qué parte pasa a la siguiente.'],
-        ['maqueta' => 'dashboard', 'etiqueta' => 'Dashboard', 'titulo' => 'El proceso de un vistazo.', 'descripcion' => 'Vacantes activas, entrevistas del día, tendencia de postulaciones y actividad reciente.'],
+        ['maqueta' => 'dashboard', 'etiqueta' => 'Inicio', 'titulo' => 'El proceso de un vistazo.', 'descripcion' => 'Vacantes activas, entrevistas del día, tendencia de postulaciones y actividad reciente.'],
     ];
 
 @endphp

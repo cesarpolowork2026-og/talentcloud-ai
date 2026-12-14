@@ -1,5 +1,5 @@
 {{-- Maqueta: embudo de selección con la conversión entre etapas y el tiempo en cada etapa (datos ficticios fijos). --}}
-<x-presentacion.marco activo="Dashboard">
+<x-presentacion.marco activo="Inicio">
     <p class="mb-1 font-heading text-22 font-semibold">Embudo de selección</p>
     <p class="mb-3 text-12 text-neutral-700">Postulaciones de los últimos 30 días y la etapa más avanzada a la que llegó cada una.</p>
 

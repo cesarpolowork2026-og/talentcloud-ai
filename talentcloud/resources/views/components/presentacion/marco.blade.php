@@ -8,7 +8,7 @@
     <div class="barra flex shrink-0 items-center gap-3 px-5 py-3">
         <x-marca tamano="pequeno" />
         <div class="mx-auto flex gap-3.5 text-11">
-            @foreach (['Dashboard', 'Vacantes', 'Selección', 'Candidatos', 'Entrevistas', 'Evaluaciones'] as $enlace)
+            @foreach (['Inicio', 'Vacantes', 'Selección', 'Candidatos', 'Entrevistas', 'Evaluaciones'] as $enlace)
                 <span @class(['text-accent-300 underline decoration-2 underline-offset-[6px]' => $enlace === $activo])>{{ $enlace }}</span>
             @endforeach
         </div>

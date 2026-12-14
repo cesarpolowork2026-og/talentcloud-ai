@@ -3,8 +3,10 @@
 namespace App\Services\Dashboard;
 
 use App\DTO\EmbudoDeSeleccionData;
+use App\Enums\EstadoEntrevista;
 use App\Enums\EtapaPostulacion;
-use App\Enums\OrigenPostulacion;
+use App\Enums\FuentePostulacion;
+use App\Models\Entrevista;
 use App\Models\Postulacion;
 use App\Models\PostulacionEtapa;
 use App\Support\CacheDeResumenes;
@@ -28,7 +30,7 @@ class EmbudoDeSeleccion
      */
     public function calcular(?int $vacanteId = null, int $dias = self::DIAS): EmbudoDeSeleccionData
     {
-        return CacheDeResumenes::recordar("embudo-{$dias}-".($vacanteId ?? 'todas'), fn () => $this->leer($vacanteId, $dias));
+        return CacheDeResumenes::recordar("embudo-v3-{$dias}-".($vacanteId ?? 'todas'), fn () => $this->leer($vacanteId, $dias));
     }
 
     private function leer(?int $vacanteId, int $dias): EmbudoDeSeleccionData
@@ -42,7 +44,8 @@ class EmbudoDeSeleccion
         $conteos = $this->conteos(clone $postulaciones);
         $total = $conteos['total'];
         $etapas = self::etapasDelEmbudo();
-        $porRango = $this->postulacionesPorRangoAlcanzado(clone $postulaciones);
+        $porFuenteYRango = $this->postulacionesPorRangoAlcanzado(clone $postulaciones);
+        $porRango = $porFuenteYRango->groupBy('rango')->map(fn (Collection $filas) => (int) $filas->sum('total'));
 
         $filas = [];
         $anterior = null;
@@ -58,7 +61,7 @@ class EmbudoDeSeleccion
             $anterior = $alcanzaron;
         }
 
-        [$contrataciones, $diasHastaContratar] = $this->tiempoHastaContratar($desde, $vacanteId);
+        [$contrataciones, $diasHastaContratar, $vacantesCubiertas, $diasParaCubrir] = $this->tiempoHastaContratar($desde, $vacanteId);
         $tiempoPorEtapa = $this->tiempoPorEtapa($desde, $vacanteId);
 
         return new EmbudoDeSeleccionData(
@@ -71,7 +74,10 @@ class EmbudoDeSeleccion
             retiradas: $conteos['retiradas'],
             diasHastaContratar: $diasHastaContratar,
             contrataciones: $contrataciones,
-            porOrigen: $conteos['porOrigen'],
+            vacantesCubiertas: $vacantesCubiertas,
+            diasParaCubrir: $diasParaCubrir,
+            entrevistas: $this->entrevistasDelPeriodo($desde, $vacanteId),
+            porFuente: self::porFuente($porFuenteYRango),
             tiempoPorEtapa: $tiempoPorEtapa,
         );
     }
@@ -82,7 +88,7 @@ class EmbudoDeSeleccion
      * recorrían las postulaciones del periodo cuatro veces).
      *
      * @param  Builder<Postulacion>  $postulaciones
-     * @return array{total: int, descartadas: int, retiradas: int, porOrigen: array<string, int>}
+     * @return array{total: int, descartadas: int, retiradas: int}
      */
     private function conteos(Builder $postulaciones): array
     {
@@ -91,21 +97,12 @@ class EmbudoDeSeleccion
             ->selectRaw('COUNT(*) FILTER (WHERE etapa = ? AND retirada_at IS NULL) AS descartadas', [EtapaPostulacion::Descartado->value])
             ->selectRaw('COUNT(*) FILTER (WHERE retirada_at IS NOT NULL) AS retiradas');
 
-        foreach (OrigenPostulacion::cases() as $i => $origen) {
-            $consulta->selectRaw("COUNT(*) FILTER (WHERE origen = ?) AS origen_{$i}", [$origen->value]);
-        }
-
         $fila = (array) $consulta->first();
-        $porOrigen = [];
-        foreach (OrigenPostulacion::cases() as $i => $origen) {
-            $porOrigen[$origen->value] = (int) $fila["origen_{$i}"];
-        }
 
         return [
             'total' => (int) $fila['total'],
             'descartadas' => (int) $fila['descartadas'],
             'retiradas' => (int) $fila['retiradas'],
-            'porOrigen' => $porOrigen,
         ];
     }
 
@@ -130,7 +127,7 @@ class EmbudoDeSeleccion
      * Cuántas postulaciones tienen como etapa más avanzada cada rango (0 = Postulado).
      *
      * @param  Builder<Postulacion>  $postulaciones
-     * @return Collection<int, int>
+     * @return Collection<int, array{fuente: string|null, rango: int, total: int}> Postulaciones por fuente y etapa más avanzada alcanzada (índice en etapasDelEmbudo)
      */
     private function postulacionesPorRangoAlcanzado(Builder $postulaciones): Collection
     {
@@ -150,10 +147,35 @@ class EmbudoDeSeleccion
         return $postulaciones
             ->leftJoinSub($alcance, 'alcance', 'alcance.postulacion_id', '=', 'postulaciones.id')
             ->toBase()
-            ->selectRaw('COALESCE(alcance.rango, 0) AS rango, COUNT(*) AS total')
-            ->groupByRaw('COALESCE(alcance.rango, 0)')
-            ->pluck('total', 'rango')
-            ->mapWithKeys(fn ($n, $r) => [(int) $r => (int) $n]);
+            ->selectRaw('postulaciones.fuente AS fuente, COALESCE(alcance.rango, 0) AS rango, COUNT(*) AS total')
+            ->groupByRaw('postulaciones.fuente, COALESCE(alcance.rango, 0)')
+            ->get()
+            ->map(fn ($f) => ['fuente' => $f->fuente === null ? null : (string) $f->fuente, 'rango' => (int) $f->rango, 'total' => (int) $f->total]);
+    }
+
+    /**
+     * Efectividad de cada fuente: postulaciones del periodo, cuántas llegaron a entrevista y cuántas a Contratado
+     * (lo alcanzado según el historial, como el embudo). De la que más trae a la que menos; «Sin indicar» al final.
+     *
+     * @param  Collection<int, array{fuente: string|null, rango: int, total: int}>  $filas
+     * @return list<array{fuente: FuentePostulacion|null, total: int, entrevistas: int, contratados: int}>
+     */
+    private static function porFuente(Collection $filas): array
+    {
+        $etapas = self::etapasDelEmbudo();
+        $entrevista = (int) array_search(EtapaPostulacion::Entrevista, $etapas, true);
+        $contratado = (int) array_search(EtapaPostulacion::Contratado, $etapas, true);
+
+        return $filas->groupBy(fn (array $f) => $f['fuente'] ?? '')
+            ->map(fn (Collection $deLaFuente, string $fuente) => [
+                'fuente' => FuentePostulacion::tryFrom($fuente),
+                'total' => (int) $deLaFuente->sum('total'),
+                'entrevistas' => (int) $deLaFuente->where('rango', '>=', $entrevista)->sum('total'),
+                'contratados' => (int) $deLaFuente->where('rango', '>=', $contratado)->sum('total'),
+            ])
+            ->sortBy([fn (array $a) => $a['fuente'] === null ? 1 : 0, fn (array $a) => -$a['total']])
+            ->values()
+            ->all();
     }
 
     /**
@@ -192,28 +214,65 @@ class EmbudoDeSeleccion
     }
 
     /**
-     * Contrataciones del periodo (por la fecha en que pasaron a Contratado) y
-     * los días medios desde la postulación hasta entonces.
+     * Contrataciones del periodo y dos tiempos medios en días: *time to hire* (de la postulación a Contratado) y
+     * *time to fill* (de la publicación de la vacante a su primera contratación del periodo; solo vacantes publicadas).
      *
-     * @return array{0: int, 1: float|null}
+     * @return array{0: int, 1: float|null, 2: int, 3: float|null}
      */
     private function tiempoHastaContratar(Carbon $desde, ?int $vacanteId): array
     {
-        $segundos = PostulacionEtapa::query()
+        $filas = PostulacionEtapa::query()
             ->join('postulaciones', 'postulaciones.id', '=', 'postulacion_etapas.postulacion_id')
+            ->join('vacantes', 'vacantes.id', '=', 'postulaciones.vacante_id')
             ->where('postulacion_etapas.etapa', EtapaPostulacion::Contratado)
             ->where('postulacion_etapas.desde', '>=', $desde)
             ->when($vacanteId !== null, fn (Builder $q) => $q->where('postulaciones.vacante_id', $vacanteId))
             ->toBase()
+            ->selectRaw('MIN(postulaciones.vacante_id) AS vacante_id')
             ->selectRaw('EXTRACT(EPOCH FROM (MIN(postulacion_etapas.desde) - MIN(postulaciones.created_at))) AS segundos')
+            ->selectRaw('EXTRACT(EPOCH FROM (MIN(postulacion_etapas.desde) - MIN(vacantes.publicada_at))) AS desde_publicacion')
             ->groupBy('postulacion_etapas.postulacion_id')
-            ->pluck('segundos')
-            ->map(fn ($s) => max(0.0, (float) $s));
+            ->get();
 
-        if ($segundos->isEmpty()) {
-            return [0, null];
+        if ($filas->isEmpty()) {
+            return [0, null, 0, null];
         }
 
-        return [$segundos->count(), round($segundos->avg() / 86400, 1)];
+        $segundos = $filas->map(fn ($f) => max(0.0, (float) $f->segundos));
+        // Por vacante, su primera contratación del periodo.
+        $paraCubrir = $filas->whereNotNull('desde_publicacion')
+            ->groupBy('vacante_id')
+            ->map(fn (Collection $deLaVacante) => max(0.0, (float) $deLaVacante->min('desde_publicacion')));
+
+        return [
+            $segundos->count(),
+            round($segundos->avg() / 86400, 1),
+            $paraCubrir->count(),
+            $paraCubrir->isEmpty() ? null : round($paraCubrir->avg() / 86400, 1),
+        ];
+    }
+
+    /**
+     * Entrevistas del periodo cuya hora ya pasó: cuántas se programaron, cuántas se realizaron y cuántas se cancelaron.
+     *
+     * @return array{programadas: int, realizadas: int, canceladas: int}
+     */
+    private function entrevistasDelPeriodo(Carbon $desde, ?int $vacanteId): array
+    {
+        $fila = Entrevista::query()
+            ->where('entrevistas.inicia_at', '>=', $desde)
+            ->where('entrevistas.inicia_at', '<=', now())
+            ->when($vacanteId !== null, fn (Builder $q) => $q->whereHas('postulacion', fn (Builder $p) => $p->where('vacante_id', $vacanteId)))
+            ->toBase()
+            ->selectRaw('COUNT(*) AS programadas, COUNT(*) FILTER (WHERE estado = ?) AS realizadas, COUNT(*) FILTER (WHERE estado = ?) AS canceladas', [
+                EstadoEntrevista::Completada->value, EstadoEntrevista::Cancelada->value,
+            ])
+            ->first();
+
+        return [
+            'programadas' => (int) ($fila->programadas ?? 0),
+            'realizadas' => (int) ($fila->realizadas ?? 0),
+            'canceladas' => (int) ($fila->canceladas ?? 0),
+        ];
     }
 }

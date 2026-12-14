@@ -62,7 +62,9 @@ it('no supera el presupuesto de consultas de cada página', function () {
             '/evaluaciones' => 11,
         ],
         // Dashboard de gerencia: atención, ahorro, plan, actividad y el tiempo por etapa suman consultas fijas (ninguna por fila).
-        'admin@nimbus.com' => ['/dashboard' => 22],
+        // +1 (14-12-2026): las entrevistas del periodo (realizadas frente a programadas) y la carga por responsable,
+        // una lectura agregada cada una; la del time to fill va en la misma consulta del tiempo hasta contratar.
+        'admin@nimbus.com' => ['/dashboard' => 23],
         'admin@talentcloud.ai' => ['/dashboard' => 25, '/calidad-ia' => 9, '/candidatos' => 14],
         // Mis postulaciones: +2 por «Vacantes para ti» (sus encajes y las vacantes; el CV y las postulaciones van en subconsultas).
         // Detalle de una vacante: +1 por «te invitó a postular» (una lectura por id, solo si aún no postuló).

@@ -48,7 +48,7 @@ class Navegacion
         }
 
         if ($rol->esPersonalDeSeleccion()) {
-            $enlaces[] = self::enlace('Dashboard', 'dashboard', 'dashboard');
+            $enlaces[] = self::enlace('Inicio', 'dashboard', 'dashboard');
             array_push($enlaces, ...self::pantallasDeSeleccion());
         }
 

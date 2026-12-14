@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EstadoDeMiPostulacion;
 use App\Enums\EstadoEntrevista;
 use App\Enums\EtapaPostulacion;
+use App\Enums\FuentePostulacion;
 use App\Enums\MotivoDescarte;
 use App\Enums\MotorMatching;
 use App\Enums\OrigenPostulacion;
@@ -43,6 +44,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $obligatorios_faltantes Obligatorios que el CV no menciona.
  * @property Carbon|null $etapa_cambiada_at
  * @property OrigenPostulacion $origen
+ * @property FuentePostulacion|null $fuente
  * @property Carbon|null $retirada_at La retiró el propio postulante (no asignable en masa).
  * @property Carbon $created_at
  * @property EstadoDeMiPostulacion|null $estado_avisado Último estado comunicado al postulante (no asignable en masa).
@@ -89,6 +91,7 @@ class Postulacion extends Model
             'orden' => 'integer',
             'etapa_cambiada_at' => 'datetime',
             'origen' => OrigenPostulacion::class,
+            'fuente' => FuentePostulacion::class,
             'retirada_at' => 'datetime',
             'estado_avisado' => EstadoDeMiPostulacion::class,
             'oculta_para_postulante_at' => 'datetime',

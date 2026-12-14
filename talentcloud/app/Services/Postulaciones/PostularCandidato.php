@@ -4,6 +4,7 @@ namespace App\Services\Postulaciones;
 
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
+use App\Enums\FuentePostulacion;
 use App\Enums\OrigenPostulacion;
 use App\Events\PostulacionCreada;
 use App\Models\Candidato;
@@ -24,14 +25,14 @@ class PostularCandidato
     /**
      * @param  array<int, mixed>|null  $respuestas  Respuestas a las preguntas de filtro (solo cuando postula la persona).
      */
-    public function ejecutar(Vacante $vacante, Candidato $candidato, OrigenPostulacion $origen = OrigenPostulacion::Equipo, ?array $respuestas = null): Postulacion
+    public function ejecutar(Vacante $vacante, Candidato $candidato, OrigenPostulacion $origen = OrigenPostulacion::Equipo, ?array $respuestas = null, ?FuentePostulacion $fuente = null): Postulacion
     {
         if ($vacante->estado !== EstadoVacante::Abierta) {
             throw new OperacionNoPermitida('Solo se puede postular a vacantes abiertas.');
         }
 
         try {
-            $postulacion = DB::transaction(fn (): Postulacion => $this->crear($vacante, $candidato, $origen, $respuestas));
+            $postulacion = DB::transaction(fn (): Postulacion => $this->crear($vacante, $candidato, $origen, $respuestas, $fuente));
         } catch (UniqueConstraintViolationException) {
             // Dos envíos simultáneos: el índice único (vacante_id, candidato_id) frenó al segundo.
             throw new OperacionNoPermitida($candidato->nombre.' ya postuló a '.$vacante->titulo.'.');
@@ -43,7 +44,7 @@ class PostularCandidato
     }
 
     /** @param  array<int, mixed>|null  $respuestas */
-    private function crear(Vacante $vacante, Candidato $candidato, OrigenPostulacion $origen, ?array $respuestas): Postulacion
+    private function crear(Vacante $vacante, Candidato $candidato, OrigenPostulacion $origen, ?array $respuestas, ?FuentePostulacion $fuente): Postulacion
     {
         // Se bloquea la fila de la vacante (como al mover una tarjeta): las postulaciones de una vacante se crean
         // de una en una, así no se repite el orden ni se postula a una vacante que se cerró un instante antes.
@@ -80,6 +81,7 @@ class PostularCandidato
             'origen' => $origen,
         ]);
         $postulacion->empresa_id = $vacante->empresa_id;
+        $postulacion->fuente = $origen === OrigenPostulacion::Postulante ? $this->fuentePropia($vacante, $candidato) : $fuente;
 
         // Quien postula por su cuenta responde las preguntas vigentes (leídas de la fila bloqueada); el equipo, no.
         if ($origen === OrigenPostulacion::Postulante && ($filtro = PreguntasDeFiltro::responder($bloqueada->preguntas_filtro, $respuestas ?? [])) !== null) {
@@ -90,5 +92,16 @@ class PostularCandidato
         $postulacion->save();
 
         return $postulacion;
+    }
+
+    /** Quien postula por su cuenta llegó por una invitación de la empresa a esa vacante o por la bolsa de empleos. */
+    private function fuentePropia(Vacante $vacante, Candidato $candidato): FuentePostulacion
+    {
+        $invitado = DB::table('invitaciones_a_postular')
+            ->where('vacante_id', $vacante->id)
+            ->where('candidato_id', $candidato->id)
+            ->exists();
+
+        return $invitado ? FuentePostulacion::Invitacion : FuentePostulacion::BolsaDeEmpleos;
     }
 }

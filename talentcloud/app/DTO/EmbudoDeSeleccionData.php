@@ -3,7 +3,7 @@
 namespace App\DTO;
 
 use App\Enums\EtapaPostulacion;
-use App\Enums\OrigenPostulacion;
+use App\Enums\FuentePostulacion;
 use Carbon\CarbonInterface;
 
 /**
@@ -14,7 +14,7 @@ final readonly class EmbudoDeSeleccionData
 {
     /**
      * @param  list<array{etapa: EtapaPostulacion, total: int, porcentaje: int, conversion: int|null}>  $etapas  Postulaciones que alcanzaron cada etapa (sin Descartado); `conversion` es el % de la etapa anterior que llegó a esta.
-     * @param  array<string, int>  $porOrigen  valor de OrigenPostulacion => postulaciones
+     * @param  list<array{fuente: FuentePostulacion|null, total: int, entrevistas: int, contratados: int}>  $porFuente  Efectividad de cada fuente (null = sin indicar), de la que más trae a la que menos.
      * @param  list<array{etapa: EtapaPostulacion, dias: float, muestras: int}>  $tiempoPorEtapa  Días medios en cada etapa ya terminada (ver EmbudoDeSeleccion::tiempoPorEtapa).
      */
     public function __construct(
@@ -27,9 +27,20 @@ final readonly class EmbudoDeSeleccionData
         public int $retiradas,
         public ?float $diasHastaContratar,
         public int $contrataciones,
-        public array $porOrigen,
+        public array $porFuente,
         public array $tiempoPorEtapa = [],
+        // Time to fill: vacantes con una contratación en el periodo y días medios desde su publicación hasta la primera.
+        public int $vacantesCubiertas = 0,
+        public ?float $diasParaCubrir = null,
+        /** @var array{programadas: int, realizadas: int, canceladas: int} Entrevistas del periodo cuya hora ya pasó. */
+        public array $entrevistas = ['programadas' => 0, 'realizadas' => 0, 'canceladas' => 0],
     ) {}
+
+    /** Qué parte de las postulaciones del periodo retiró el propio candidato (tasa de abandono); null sin postulaciones. */
+    public function tasaDeAbandono(): ?int
+    {
+        return $this->total === 0 ? null : (int) round($this->retiradas * 100 / $this->total);
+    }
 
     /** De cada 100 postulaciones del periodo, cuántas llegaron a la última etapa del embudo (Contratado); null si no hubo ninguna. */
     public function conversionTotal(): ?int
@@ -61,8 +72,15 @@ final readonly class EmbudoDeSeleccionData
         };
     }
 
-    public function postulacionesDe(OrigenPostulacion $origen): int
+    /** ¿Alguna fuente indicada? Si todo está «sin indicar», la tabla de fuentes no dice nada útil. */
+    public function hayFuentes(): bool
     {
-        return $this->porOrigen[$origen->value] ?? 0;
+        foreach ($this->porFuente as $fila) {
+            if ($fila['fuente'] !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

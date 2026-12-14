@@ -1,6 +1,6 @@
 {{-- Maqueta: dashboard con indicadores, vacantes recientes y actividad. --}}
-<x-presentacion.marco activo="Dashboard">
-    <p class="mb-1 font-heading text-22 font-semibold">Dashboard</p>
+<x-presentacion.marco activo="Inicio">
+    <p class="mb-1 font-heading text-22 font-semibold">Inicio</p>
     <p class="mb-4 text-12 text-neutral-700">Resumen de la actividad de selección de Nimbus Corp.</p>
 
     <div class="mb-4 grid grid-cols-4 gap-3">

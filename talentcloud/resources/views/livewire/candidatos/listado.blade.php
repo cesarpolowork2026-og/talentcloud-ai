@@ -44,8 +44,11 @@
                     $conError = $cv?->estado_procesamiento === EstadoProcesamientoCv::Error;
                 @endphp
                 <x-ui.card class="tarjeta-clicable" wire:key="candidato-{{ $candidato->id }}" wire:click="verDetalle({{ $candidato->id }})">
-                    <div class="card-kicker">{{ $candidato->titular ?? 'Candidato' }}</div>
+                    {{-- El nombre primero; el titular del CV debajo, en texto normal (en mayúsculas se confundía con la vacante). --}}
                     <div class="card-title"><x-ui.boton-fila wire:click.stop="verDetalle({{ $candidato->id }})">{{ $candidato->nombre }}</x-ui.boton-fila></div>
+                    @if ($candidato->titular)
+                        <p class="m-0 -mt-1 text-14 text-neutral-700">{{ $candidato->titular }}</p>
+                    @endif
                     @if (\App\Models\Postulacion::esFechaNueva($candidato->getAttribute('ultima_postulacion_at')))
                         <div><x-ui.tag tone="accent">Postulación nueva</x-ui.tag></div>
                     @endif
@@ -54,8 +57,13 @@
                         <x-candidatos.procesos :postulaciones="$candidato->postulaciones" />
                     @else
                         {{-- Vacante y etapa: no todos postularon por su cuenta (a muchos los registró el equipo). --}}
-                        <p class="card-body">
-                            {{ $postulacion?->vacante ? $postulacion->vacante->titulo.' · '.$postulacion->etapaVisible() : 'Sin postulaciones' }}
+                        <p class="card-body m-0 flex items-center gap-1 text-14">
+                            @if ($postulacion?->vacante)
+                                <x-ui.icon name="briefcase" :size="14" class="shrink-0 text-neutral-700" />
+                                <span><span class="sr-only">Postulación a </span>{{ $postulacion->vacante->titulo }} · <strong class="font-semibold">{{ $postulacion->etapaVisible() }}</strong></span>
+                            @else
+                                <span class="text-neutral-700">Sin postulaciones</span>
+                            @endif
                         </p>
                     @endif
 
@@ -141,6 +149,9 @@ Extracto del CV: "{{ \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squ
             </div>
             <x-ui.field label="Postular a (opcional)" for="candidato-vacante" error="vacanteId">
                 <x-ui.buscador id="candidato-vacante" metodo="buscarVacantesAbiertas" modelo="vacanteId" vacio="Sin postular por ahora" placeholder="Sin postular por ahora" error="vacanteId" />
+            </x-ui.field>
+            <x-ui.field label="¿De dónde viene? (opcional)" for="candidato-fuente" error="fuente" hint="Sirve para saber qué fuentes traen mejores candidatos.">
+                <x-ui.select wire:model="fuente" id="candidato-fuente" :options="App\Enums\FuentePostulacion::opcionesManuales()" placeholder="Sin indicar" class="w-full" />
             </x-ui.field>
             <x-ui.field label="CV (PDF o Word, hasta 5 MB)" for="candidato-cv" error="archivoCv">
                 <input type="file" wire:model="archivoCv" id="candidato-cv" accept=".pdf,.docx" class="input">

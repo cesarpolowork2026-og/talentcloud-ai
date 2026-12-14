@@ -431,7 +431,7 @@
                         <p class="m-0 text-14 text-neutral-800">De cada 100 postulaciones del periodo, <span class="font-semibold">{{ $conversion }}</span> {{ in_array($conversion, ['1', 'menos de 1'], true) ? 'llegó' : 'llegaron' }} a {{ $embudo->etapas[array_key_last($embudo->etapas)]['etapa']->etiqueta() }}.</p>
                     @endif
                     <p class="m-0 text-13 text-neutral-700">
-                        {{ $embudo->descartadas }} {{ $embudo->descartadas === 1 ? 'descartada' : 'descartadas' }} por la empresa y {{ $embudo->retiradas }} {{ $embudo->retiradas === 1 ? 'retirada' : 'retiradas' }} por el candidato: cuentan en las etapas a las que llegaron antes.
+                        {{ $embudo->descartadas }} {{ $embudo->descartadas === 1 ? 'descartada' : 'descartadas' }} por la empresa y {{ $embudo->retiradas }} {{ $embudo->retiradas === 1 ? 'retirada' : 'retiradas' }} por el candidato ({{ $embudo->tasaDeAbandono() }} % de abandono): cuentan en las etapas a las que llegaron antes.
                     </p>
                 </x-ui.card>
 
@@ -442,8 +442,18 @@
                         @else
                             <p class="m-0 font-heading text-32 font-semibold">{{ App\Support\Formato::dias($embudo->diasHastaContratar) }}</p>
                             <p class="m-0 text-13 text-neutral-700">Desde la postulación, en {{ $embudo->contrataciones }} {{ $embudo->contrataciones === 1 ? 'contratación' : 'contrataciones' }} del periodo.</p>
+                            @if ($embudo->diasParaCubrir !== null)
+                                <p class="m-0 text-14 text-neutral-800">Para cubrir una vacante: <span class="font-semibold">{{ App\Support\Formato::dias($embudo->diasParaCubrir) }}</span> <span class="text-13 text-neutral-700">desde su publicación hasta la primera contratación ({{ $embudo->vacantesCubiertas }} {{ $embudo->vacantesCubiertas === 1 ? 'vacante' : 'vacantes' }}).</span></p>
+                            @endif
                         @endif
                     </x-ui.card>
+                    @if ($embudo->entrevistas['programadas'] > 0)
+                        @php($e = $embudo->entrevistas)
+                        <x-ui.card kicker="Entrevistas del periodo">
+                            <p class="m-0 font-heading text-32 font-semibold tabular">{{ (int) round($e['realizadas'] * 100 / $e['programadas']) }} %</p>
+                            <p class="m-0 text-13 text-neutral-700">de las {{ $e['programadas'] }} entrevistas programadas que ya pasaron se realizaron ({{ $e['realizadas'] }}); {{ $e['canceladas'] }} {{ $e['canceladas'] === 1 ? 'se canceló' : 'se cancelaron' }}{{ ($abiertas = $e['programadas'] - $e['realizadas'] - $e['canceladas']) > 0 ? ' y '.$abiertas.($abiertas === 1 ? ' sigue' : ' siguen').' sin cerrar' : '' }}.</p>
+                        </x-ui.card>
+                    @endif
                     @if ($embudo->tiempoPorEtapa !== [])
                         <x-ui.card kicker="Tiempo en cada etapa" class="!bg-white">
                             <x-grafico.barras
@@ -458,25 +468,64 @@
                             <p class="m-0 text-13 text-neutral-700">Lo que tardaron en salir de cada etapa las postulaciones del periodo (solo etapas ya terminadas). La barra azul es la más lenta: la que más conviene mirar.</p>
                         </x-ui.card>
                     @endif
-                    <x-ui.card kicker="Origen de las postulaciones" class="flex-1">
-                        <ul class="m-0 grid list-none gap-1 p-0 text-14">
-                            @foreach (App\Enums\OrigenPostulacion::cases() as $origen)
-                                <li class="flex items-baseline justify-between gap-2">
-                                    <span class="text-neutral-800">{{ $origen->etiqueta() }}</span>
-                                    <span class="font-semibold">{{ $embudo->postulacionesDe($origen) }}</span>
-                                </li>
-                            @endforeach
-                        </ul>
-                        @php($propias = $embudo->postulacionesDe(App\Enums\OrigenPostulacion::Postulante))
-                        @if ($embudo->total > 0)
-                            @php($porcentajePropias = (int) round($propias * 100 / $embudo->total))
-                            <div class="mt-auto grid gap-1">
-                                <x-ui.progress :value="$porcentajePropias" :label="$porcentajePropias.' % de las postulaciones llegaron por cuenta del postulante'" />
-                                <p class="m-0 text-13 text-neutral-700">{{ $porcentajePropias }} % llegó por cuenta del postulante, sin que el equipo la registrara.</p>
+
+                </div>
+            </div>
+
+            {{-- Fuentes y carga del equipo: tablas, en su propia fila para no alargar la columna de la derecha. --}}
+            <div class="mt-6 grid items-start gap-6 md:grid-cols-2">
+                    {{-- Efectividad por fuente: de dónde llegan y cuántas llegan lejos (lo alcanzado, como el embudo). --}}
+                    <x-ui.card kicker="Fuentes de las postulaciones">
+                        @if ($embudo->porFuente === [])
+                            <p class="m-0 text-14 text-neutral-700">Sin postulaciones en el periodo.</p>
+                        @else
+                            <div class="relative overflow-x-auto">
+                                <table class="table text-14">
+                                    <thead>
+                                        <tr><th scope="col">Fuente</th><th scope="col" class="text-right">Postulaciones</th><th scope="col" class="text-right">Llegaron a entrevista</th><th scope="col" class="text-right">Contratados</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($embudo->porFuente as $fila)
+                                            <tr>
+                                                <th scope="row" class="font-normal">{{ $fila['fuente']?->etiqueta() ?? 'Sin indicar' }}</th>
+                                                <td class="tabular text-right">{{ $fila['total'] }}</td>
+                                                <td class="tabular text-right">{{ $fila['entrevistas'] }} <span class="text-neutral-700">({{ (int) round($fila['entrevistas'] * 100 / max(1, $fila['total'])) }} %)</span></td>
+                                                <td class="tabular text-right">{{ $fila['contratados'] }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
                             </div>
+                            <p class="m-0 text-13 text-neutral-700">
+                                @if ($embudo->hayFuentes())
+                                    Compara qué fuentes traen candidatos que llegan a entrevista, no solo cuáles traen más.
+                                @endif
+                                Al registrar a un candidato puedes indicar de dónde viene (LinkedIn, referido…); quien postula por su cuenta se registra solo.
+                            </p>
                         @endif
                     </x-ui.card>
-                </div>
+                    @if (count($carga) > 1 || (count($carga) === 1 && $carga[0]['nombre'] === null))
+                        {{-- Carga del equipo: no depende del periodo ni del filtro de vacante (son las vacantes activas de hoy). --}}
+                        <x-ui.card kicker="Carga por responsable (hoy)">
+                            <div class="relative overflow-x-auto">
+                                <table class="table text-14">
+                                    <thead>
+                                        <tr><th scope="col">Responsable</th><th scope="col" class="text-right">Vacantes activas</th><th scope="col" class="text-right">Postulaciones en curso</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($carga as $fila)
+                                            <tr>
+                                                <th scope="row" class="font-normal">{{ $fila['nombre'] ?? 'Sin asignar' }}</th>
+                                                <td class="tabular text-right">{{ $fila['vacantes'] }}</td>
+                                                <td class="tabular text-right">{{ $fila['en_curso'] }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="m-0 text-13 text-neutral-700">El responsable se cambia desde cada vacante.</p>
+                        </x-ui.card>
+                    @endif
             </div>
         @endif
         </x-ui.actualizable>

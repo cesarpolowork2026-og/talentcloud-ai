@@ -3,6 +3,7 @@
 namespace App\Livewire\Seleccion;
 
 use App\Enums\EstadoVacante;
+use App\Enums\FuentePostulacion;
 use App\Models\Candidato;
 use App\Models\Vacante;
 use App\Services\Postulaciones\PostularCandidato;
@@ -42,7 +43,7 @@ class Redescubrir extends Component
         $this->authorize('update', $candidato);
 
         try {
-            $postular->ejecutar($vacante, $candidato);
+            $postular->ejecutar($vacante, $candidato, fuente: FuentePostulacion::BaseDeCandidatos);
         } catch (OperacionNoPermitida $e) {
             $this->addError('redescubrir', $e->getMessage());
 
