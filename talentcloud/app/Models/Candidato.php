@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\FuenteCompetencia;
 use App\Tenancy\EmpresaScope;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonInterface;
 use Database\Factories\CandidatoFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -67,6 +68,37 @@ class Candidato extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Última actividad de un candidato sin cuenta: su registro o el último cambio en alguna de sus postulaciones.
+     * Con ella se calcula el plazo de conservación.
+     */
+    public const SQL_ULTIMA_ACTIVIDAD = 'GREATEST(candidatos.updated_at, (SELECT MAX(p.updated_at) FROM postulaciones p WHERE p.candidato_id = candidatos.id))';
+
+    /**
+     * Sin cuenta, registrados por una empresa y sin actividad hace más de $meses meses.
+     *
+     * @param  Builder<static>  $consulta
+     */
+    public function scopeSinCuentaVencidos(Builder $consulta, int $meses): void
+    {
+        $consulta->whereNull('candidatos.user_id')
+            ->whereNotNull('candidatos.empresa_origen_id')
+            ->whereRaw(self::SQL_ULTIMA_ACTIVIDAD.' < ?', [now()->subMonths($meses)]);
+    }
+
+    /** Hasta cuándo se conservan sus datos si nada cambia (solo candidatos sin cuenta; null si tiene cuenta). */
+    public function conservarHasta(): ?CarbonInterface
+    {
+        if ($this->user_id !== null) {
+            return null;
+        }
+
+        $ultima = $this->postulacionesEnTodasLasEmpresas()->max('updated_at');
+        $desde = $ultima !== null && Carbon::parse($ultima)->gt($this->updated_at) ? Carbon::parse($ultima) : $this->updated_at;
+
+        return $desde?->copy()->addMonths((int) config('talentcloud.retencion.meses_sin_cuenta'));
     }
 
     /**

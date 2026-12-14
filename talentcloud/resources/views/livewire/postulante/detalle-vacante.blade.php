@@ -86,6 +86,8 @@
 
         <x-ui.dialog wire:model="mostrarConfirmacion" title="Postular a {{ $vacante->titulo }}" max-width="440px">
             <p class="m-0">Enviaremos tu CV {{ $cv?->nombre_original }} a {{ $vacante->empresa?->nombre }}. La empresa verá tu CV y el análisis de la IA; tú podrás seguir el estado en «Mis postulaciones».</p>
+            {{-- Aviso previo del uso de IA (DS 115-2025-PCM): orienta, una persona decide. --}}
+            <p class="m-0 mt-2 text-13 text-neutral-700">La IA solo ordena y explica qué requisitos cumple tu CV: una persona de la empresa lo revisa y decide. <a href="{{ route('privacidad') }}#ia" target="_blank" rel="noopener">Cómo usamos la IA</a></p>
             @if (! empty($vacante->preguntas_filtro))
                 <fieldset class="m-0 mt-2 grid gap-3 border-0 p-0">
                     <legend class="mb-2 text-14 font-semibold">La empresa te pregunta</legend>

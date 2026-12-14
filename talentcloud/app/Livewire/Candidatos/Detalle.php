@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\Vacante;
 use App\Rules\ArchivoDeCv;
 use App\Services\Candidatos\CompetenciasDelCandidato;
+use App\Services\Candidatos\EliminarCandidatoRegistrado;
 use App\Services\Cvs\SubirCv;
 use App\Services\Postulaciones\PostularCandidato;
 use App\Services\Vacantes\OperacionNoPermitida;
@@ -54,6 +55,8 @@ class Detalle extends Component
 
     /** @var TemporaryUploadedFile|null */
     public $archivoCv = null;
+
+    public bool $mostrarEliminacion = false;
 
     public function mount(Candidato $candidato): void
     {
@@ -192,6 +195,7 @@ class Detalle extends Component
             'puedeEditar' => auth()->user()?->can('update', $candidato) ?? false,
             // El CV actual es global (lo ven todas las empresas del candidato): solo lo cambia quien lo registró.
             'puedeSubirCv' => auth()->user()?->can('subirCv', $candidato) ?? false,
+            'puedeEliminar' => auth()->user()?->can('delete', $candidato) ?? false,
             // En la vista global (admin SaaS), agrupadas por empresa.
             'vacantesDisponibles' => OpcionesPorEmpresa::de(
                 Vacante::with('empresa:id,nombre')
@@ -244,6 +248,33 @@ class Detalle extends Component
     protected function candidatoDelCv(): ?int
     {
         return $this->candidatoId;
+    }
+
+    public function confirmarEliminacion(): void
+    {
+        $this->authorize('delete', $this->candidato());
+
+        $this->resetErrorBag();
+        $this->mostrarEliminacion = true;
+    }
+
+    /** «Eliminar sus datos»: solo la empresa que lo registró sin cuenta (CandidatoPolicy::delete). */
+    public function eliminar(EliminarCandidatoRegistrado $eliminar): void
+    {
+        $candidato = $this->candidato();
+        $this->authorize('delete', $candidato);
+
+        try {
+            $eliminar->ejecutar($candidato);
+        } catch (OperacionNoPermitida $e) {
+            $this->mostrarEliminacion = false;
+            $this->addError('eliminacion', $e->getMessage());
+
+            return;
+        }
+
+        session()->flash('estado', 'Se eliminaron los datos de '.$candidato->nombre.'.');
+        $this->redirectRoute('candidatos.index', navigate: true);
     }
 
     private function candidato(): Candidato

@@ -17,12 +17,12 @@
         <ul>
             <li>Las empresas solo publican vacantes reales y tratan los datos de los candidatos únicamente para sus procesos de selección.</li>
             <li>No está permitido usar la plataforma para discriminar a los candidatos por motivos prohibidos por la ley, como el origen, el sexo, la religión, la opinión, la condición económica o la discapacidad.</li>
-            <li>Quien registra a un candidato sin cuenta declara haber obtenido su consentimiento para hacerlo.</li>
+            <li>Quien registra a un candidato sin cuenta declara haber obtenido su consentimiento para hacerlo, y elimina sus datos si la persona lo pide («Eliminar sus datos» en la ficha del candidato). Si nadie lo hace, se eliminan solos tras {{ config('talentcloud.retencion.meses_sin_cuenta') }} meses sin actividad, como indica la Política de privacidad.</li>
             <li>Las empresas usan «Talento en TalentCloud que encaja» solo para invitar a postular a vacantes reales, y no intentan identificar por otros medios a quien aparece de forma anónima.</li>
         </ul>
 
         <h2 id="ia">4. La inteligencia artificial sugiere; las personas deciden</h2>
-        <p>Los porcentajes de coincidencia y la evidencia que los acompaña son una ayuda para revisar CVs, no una evaluación definitiva de la persona. Toda decisión de avanzar, descartar o contratar la toma una persona de la empresa, que es responsable de ella. Si el servicio de IA no está disponible o el cupo mensual del plan se agotó, la plataforma usa un análisis básico por palabras clave, también con evidencia, y lo indica en pantalla.</p>
+        <p>Los porcentajes de coincidencia y la evidencia que los acompaña son una ayuda para revisar CVs, no una evaluación definitiva de la persona. Toda decisión de avanzar, descartar o contratar la toma una persona de la empresa, que es responsable de ella y revisa el CV antes de decidir; la plataforma nunca descarta ni mueve a nadie por sí sola. Si el servicio de IA no está disponible o el cupo mensual del plan se agotó, la plataforma usa un análisis básico por palabras clave, también con evidencia, y lo indica en pantalla.</p>
 
         <h2 id="planes">5. Planes y pagos</h2>
         <ul>

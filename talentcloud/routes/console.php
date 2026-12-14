@@ -9,13 +9,18 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 /*
- * Mantenimiento: sin esto, estas tablas crecen para siempre. Ninguna tarea borra datos de negocio (postulaciones,
- * candidatos, actividad, notificaciones). En producción hace falta ejecutar `php artisan schedule:run` cada minuto
+ * Mantenimiento: sin esto, estas tablas crecen para siempre. Ninguna borra datos de negocio, salvo la depuración
+ * por plazo de conservación de abajo. En producción hace falta ejecutar `php artisan schedule:run` cada minuto
  * (Cloud Scheduler o cron).
  */
 Schedule::command('auth:clear-resets')->dailyAt('03:00')->withoutOverlapping();       // tokens de restablecer contraseña vencidos
 Schedule::command('queue:prune-failed --hours=720')->dailyAt('03:10')->withoutOverlapping(); // trabajos fallidos de hace más de 30 días
 Schedule::command('talentcloud:limpiar-invitaciones')->dailyAt('03:20')->withoutOverlapping();
+
+// Plazo de conservación (política de privacidad): candidatos registrados sin cuenta y sin actividad hace más de
+// talentcloud.retencion.meses_sin_cuenta meses. Es la única tarea que borra datos de negocio, y lo hace porque la
+// política lo promete.
+Schedule::command('talentcloud:depurar-candidatos-sin-cuenta')->dailyAt('03:30')->withoutOverlapping();
 
 // Avisos a las empresas: un plan asignado a mano que vence pronto (o venció hace poco) se avisa una sola vez por vencimiento.
 Schedule::command('talentcloud:avisar-vencimientos')->dailyAt('09:00')->withoutOverlapping();

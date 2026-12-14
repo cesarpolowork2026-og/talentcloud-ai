@@ -76,6 +76,16 @@ return [
     ],
 
     /*
+    | Conservación de candidatos que una empresa registró sin cuenta (Ley 29733:
+    | el plazo se informa en la política de privacidad). Pasados estos meses sin
+    | actividad (ni postulaciones ni cambios en sus procesos) se eliminan con sus
+    | CV, postulaciones, entrevistas y evaluaciones (talentcloud:depurar-candidatos-sin-cuenta).
+    */
+    'retencion' => [
+        'meses_sin_cuenta' => (int) env('RETENCION_MESES_SIN_CUENTA', 24),
+    ],
+
+    /*
     | Responsable del tratamiento de datos (Ley 29733), para la política de
     | privacidad y los términos de uso. RUC y domicilio se muestran solo si
     | están definidos: completarlos antes de abrir el servicio al público.
@@ -87,7 +97,7 @@ return [
         'ruc' => env('LEGAL_RUC'),
         'domicilio' => env('LEGAL_DOMICILIO'),
         // Fecha de la última versión de los textos (cambiarla al editarlos).
-        'actualizado' => '2026-12-07',
+        'actualizado' => '2026-12-14',
     ],
 
     /*

@@ -4,6 +4,7 @@
 @use('App\Support\Formato')
 <div wire:poll.15s.visible="revisarCambios">
     <x-ui.page-header title="Mis postulaciones" subtitle="Sigue el estado de tus procesos de selección." />
+    <p class="-mt-3 mb-5 max-w-[80ch] text-13 text-neutral-700">En cada proceso, la IA solo orienta a la empresa: una persona revisa tu CV y decide. Si quieres que alguien revise un resultado o te lo explique, <a href="{{ route('privacidad') }}#derechos">escríbenos</a>.</p>
 
     {{-- De un vistazo: cuántos procesos siguen en marcha, qué entrevistas vienen y cuántos terminaron. --}}
     @if (! $verQuitadas && $postulaciones->isNotEmpty())

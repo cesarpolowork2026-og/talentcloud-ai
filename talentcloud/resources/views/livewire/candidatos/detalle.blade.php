@@ -205,5 +205,26 @@
             @endif
         </x-ui.card>
         </div>
+
+        {{-- Datos personales de un candidato sin cuenta: hasta cuándo se conservan y, para quien lo registró, borrarlos. --}}
+        @if ($candidato->user_id === null)
+            @php($hasta = $candidato->conservarHasta())
+            <x-ui.card kicker="Sus datos" elev="sm">
+                <p class="m-0 text-14">No tiene cuenta en TalentCloud: lo registró {{ $puedeEliminar ? 'tu empresa' : 'una empresa' }}.@if ($hasta) Sus datos se conservan hasta el <strong>{{ Formato::fechaCorta($hasta) }}</strong> si no hay actividad nueva; después se eliminan solos.@endif</p>
+                @error('eliminacion')
+                    <p class="field-error m-0" role="alert">{{ $message }}</p>
+                @enderror
+                @if ($puedeEliminar)
+                    <x-ui.button variant="ghost" size="sm" class="self-start" wire:click="confirmarEliminacion">Eliminar sus datos…</x-ui.button>
+                @endif
+                <p class="m-0 text-13 text-neutral-700"><a href="{{ route('privacidad') }}#conservacion">Cómo tratamos estos datos</a></p>
+            </x-ui.card>
+        @endif
     </div>
+
+    @if ($puedeEliminar)
+        <x-ui.confirm wire:model="mostrarEliminacion" :title="'Eliminar los datos de '.$candidato->nombre" action-label="Eliminar" action="eliminar">
+            Se borran su perfil, sus CV (también los archivos), sus postulaciones con sus entrevistas, evaluaciones y notas, y los avisos que lo nombran. No se puede deshacer. Úsalo, por ejemplo, si la persona pidió que borren sus datos.
+        </x-ui.confirm>
+    @endif
 </div>

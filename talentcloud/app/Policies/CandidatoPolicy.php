@@ -52,6 +52,18 @@ class CandidatoPolicy
      * empresas con las que tiene un proceso. Por eso solo lo hace el propio postulante, o la empresa que registró a un
      * candidato sin cuenta; una empresa a la que el postulante solo se postuló no puede reemplazar su CV.
      */
+    /**
+     * «Eliminar sus datos»: solo la empresa que registró a un candidato sin cuenta (quien tiene cuenta lo hace desde la
+     * suya). Que no tenga procesos con otra empresa lo comprueba EliminarCandidatoRegistrado.
+     */
+    public function delete(User $user, Candidato $candidato): bool
+    {
+        return in_array($user->rol(), [Rol::Empresa, Rol::Reclutador], true)
+            && $candidato->user_id === null
+            && $user->empresa_id !== null
+            && $candidato->empresa_origen_id === $user->empresa_id;
+    }
+
     public function subirCv(User $user, Candidato $candidato): bool
     {
         if ($user->tieneRol(Rol::Postulante)) {

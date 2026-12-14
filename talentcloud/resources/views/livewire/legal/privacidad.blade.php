@@ -31,7 +31,16 @@
         <p>No usamos tus datos con fines publicitarios ni los vendemos.</p>
 
         <h2 id="ia">3. Inteligencia artificial y decisiones</h2>
-        <p>La IA sugiere y explica; <strong>no decide</strong>. Avanzar, descartar o contratar a un candidato lo decide siempre una persona de la empresa. El análisis lo hace nuestro propio servicio de IA: el texto de tu CV no se envía a proveedores externos de inteligencia artificial. Los reclutadores pueden marcar un resultado como incorrecto, y esas marcas se usan para revisar y mejorar el análisis.</p>
+        <p>Usamos inteligencia artificial para leer tu CV (cargos, competencias, años de experiencia y certificaciones), compararlo con los requisitos de cada vacante y sugerir a la empresa preguntas para la entrevista. El Reglamento de la Ley N.º 31814 (Decreto Supremo N.º 115-2025-PCM) considera de alto riesgo el uso de IA en la selección de personal; por eso:</p>
+        <ul>
+            <li><strong>La IA orienta; no decide.</strong> No descarta, no cambia de etapa ni contrata a nadie. Eso lo hace siempre una persona de la empresa, que puede corregir o no tener en cuenta el resultado.</li>
+            <li><strong>Cada resultado se explica:</strong> dice qué requisitos cumple el CV y cita el fragmento que lo respalda. Si algo no aparece en el CV, lo indica así, sin juzgar a la persona.</li>
+            <li>La comparación usa solo los requisitos de la vacante y lo que el CV dice sobre experiencia, formación y competencias. El encabezado y tus datos de contacto no se usan para comparar.</li>
+            <li>El análisis lo hace nuestro propio servicio de IA: el texto de tu CV no se envía a proveedores externos de inteligencia artificial.</li>
+            <li>Los reclutadores pueden marcar un resultado como incorrecto o pedir que se recalcule. Esas marcas quedan registradas y se usan para revisar y mejorar el análisis.</li>
+            <li>Si el servicio de IA no está disponible, o la empresa agotó el cupo de su plan, se usa un análisis básico que busca cada competencia en el texto del CV, y la pantalla lo indica.</li>
+            <li>Puedes pedir que una persona revise tu caso o que te expliquemos un resultado escribiéndonos al contacto indicado arriba (ver el punto 7).</li>
+        </ul>
 
         <h2 id="acceso">4. Quién ve tus datos</h2>
         <ul>
@@ -47,10 +56,11 @@
         <p>Tus datos de postulante nunca son públicos. Lo único público son las vacantes abiertas que las empresas publican en la bolsa de empleos.</p>
 
         <h2 id="registrados">5. Si una empresa te registró</h2>
-        <p>Una empresa puede registrar a un candidato con su CV aunque este no tenga cuenta. En ese caso, la empresa es responsable de haber obtenido su consentimiento, y TalentCloud AI trata esos datos por encargo de ella. Si fue tu caso y quieres acceder a tus datos o pedir que se eliminen, escríbenos al contacto indicado arriba.</p>
+        <p>Una empresa puede registrar a un candidato con su CV aunque este no tenga cuenta. En ese caso, la empresa es responsable de haber obtenido su consentimiento, y TalentCloud AI trata esos datos por encargo de ella. La empresa puede eliminar esos datos en cualquier momento desde la ficha del candidato; si nadie lo hace, se eliminan solos según el punto 6. Si fue tu caso y quieres acceder a tus datos o pedir que se eliminen, escríbenos al contacto indicado arriba.</p>
 
         <h2 id="conservacion">6. Cuánto tiempo los conservamos</h2>
         <p>Mientras tu cuenta exista. Cuando la eliminas, borramos tu cuenta, tu perfil de candidato, tus CV (también los archivos), tus postulaciones con sus entrevistas y evaluaciones, y los avisos y la actividad que te nombran. Si tenías entrevistas pendientes, la empresa recibe un aviso de que se cancelaron, sin tu nombre.</p>
+        <p><strong>Si una empresa te registró sin cuenta:</strong> hasta {{ config('talentcloud.retencion.meses_sin_cuenta') }} meses desde la última actividad en tus procesos (una postulación nueva o un cambio en alguna). Pasado ese plazo se borran tu perfil, tus CV, tus postulaciones con sus entrevistas, evaluaciones y notas, y los avisos que te nombran, igual que al eliminar una cuenta. La empresa puede borrarlos antes.</p>
 
         <h2 id="derechos">7. Tus derechos</h2>
         <p>Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición:</p>
@@ -59,6 +69,7 @@
             <li><strong>Rectificación:</strong> corrige tu nombre, teléfono o titular en «Mi perfil», y sube un CV nuevo en «Mis postulaciones».</li>
             <li><strong>Cancelación:</strong> «Eliminar mi cuenta» en «Mi perfil» borra tus datos como se describe en el punto 6.</li>
             <li><strong>Oposición y revocación del consentimiento:</strong> puedes retirar cualquier postulación o eliminar tu cuenta cuando quieras.</li>
+            <li><strong>Revisión humana y explicación:</strong> en «Mis postulaciones» ves qué cumplió tu CV frente a cada vacante. Si quieres que una persona revise un resultado de la IA o que te lo expliquemos, escríbenos y lo gestionamos con la empresa.</li>
         </ul>
         <p>También puedes escribirnos al contacto indicado arriba. Si consideras que no atendimos tu solicitud, puedes presentar un reclamo ante la Autoridad Nacional de Protección de Datos Personales del Ministerio de Justicia y Derechos Humanos.</p>
 
