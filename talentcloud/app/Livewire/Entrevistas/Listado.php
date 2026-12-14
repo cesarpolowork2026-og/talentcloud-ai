@@ -44,6 +44,10 @@ class Listado extends Component
     #[Url(as: 'vencidas', except: false)]
     public bool $vencidas = false;
 
+    /** «Solo mías»: las entrevistas en las que la persona es la entrevistadora (indicadores y lista). */
+    #[Url(as: 'mias', except: false)]
+    public bool $soloMias = false;
+
     public const DURACIONES = [30 => '30 min', 45 => '45 min', 60 => '1 hora', 90 => '1 h 30 min'];
 
     // Detalle y cancelación (diálogos del prototipo).
@@ -111,7 +115,18 @@ class Listado extends Component
     /** Una búsqueda, un estado o «por cerrar» elegidos: sin resultados con filtros no es lo mismo que una agenda vacía. */
     public function hayFiltros(): bool
     {
-        return $this->vencidas || $this->hayFiltrosDelListado();
+        return $this->vencidas || $this->soloMias || $this->hayFiltrosDelListado();
+    }
+
+    public function updatedSoloMias(): void
+    {
+        $this->resetPage();
+    }
+
+    /** El admin SaaS no entrevista: para él no hay «Solo mías». */
+    private function filtraMias(): bool
+    {
+        return $this->soloMias && ! $this->esAdmin();
     }
 
     public function alternarVencidas(): void
@@ -291,8 +306,17 @@ class Listado extends Component
             : null;
 
         return view('livewire.entrevistas.listado', [
-            'resumen' => $agenda->calcular(),
-            'filas' => $this->listar($entrevistas->consultaListado()->when($this->vencidas, fn ($q) => $q->porCerrar())->orderBy('inicia_at')),
+            'resumen' => $agenda->calcular($this->filtraMias() ? $this->usuario()->id : null),
+            'filas' => $this->listar($entrevistas->consultaListado()
+                ->when($this->filtraMias(), fn ($q) => $q->where('entrevistador_id', $this->usuario()->id))
+                ->when(
+                    $this->vencidas,
+                    fn ($q) => $q->porCerrar()->orderBy('inicia_at'),
+                    // Primero lo de hoy y lo que viene (la más próxima arriba); después lo pasado, lo más reciente primero.
+                    fn ($q) => $q->orderByRaw('CASE WHEN entrevistas.inicia_at >= ? THEN 0 ELSE 1 END', [now()->startOfDay()])
+                        ->orderByRaw('CASE WHEN entrevistas.inicia_at >= ? THEN entrevistas.inicia_at END ASC', [now()->startOfDay()])
+                        ->orderByDesc('entrevistas.inicia_at'),
+                )),
             // Admin SaaS: columna "Empresa" (ve las entrevistas de todas).
             'vistaGlobal' => app(TenantContext::class)->esGlobal(),
             'seleccionada' => $seleccionada,

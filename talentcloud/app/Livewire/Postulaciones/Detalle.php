@@ -3,6 +3,7 @@
 namespace App\Livewire\Postulaciones;
 
 use App\DTO\ResumenDelCv;
+use App\Enums\EstadoEntrevista;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
 use App\Enums\MotivoDescarte;
@@ -266,6 +267,9 @@ class Detalle extends Component
                 ? app(SiguientePasoDeLaPostulacion::class)->para($postulacion, $entrevistas, $postulacion->evaluaciones->count(), $puedeEvaluar)
                 : null,
             'historial' => $this->historial($postulacion),
+            'diasSinAvances' => $postulacion->diasSinAvances(
+                $entrevistas->where('estado', '!=', EstadoEntrevista::Cancelada)->max('inicia_at'),
+            ),
             'porRequisito' => $porRequisito,
             'conIa' => $postulacion->match_motor === MotorMatching::Http,
             'cv' => $cv,

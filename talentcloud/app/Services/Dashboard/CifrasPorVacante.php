@@ -29,14 +29,21 @@ class CifrasPorVacante
 
     public function calcular(): CifrasPorVacanteData
     {
-        return CacheDeResumenes::recordar('por-vacante', fn () => $this->leer());
+        return CacheDeResumenes::recordar('por-vacante-v2', fn () => $this->leer());
     }
 
     private function leer(): CifrasPorVacanteData
     {
         $postulado = EtapaPostulacion::Postulado->value;
         $terminadas = "'".EtapaPostulacion::Contratado->value."', '".EtapaPostulacion::Descartado->value."'";
-        $corteRevision = now()->subDays(DashboardService::DIAS_SIN_REVISAR);
+        // Detenidas por etapa (la regla vive en Postulacion::condicionDetenida): un COUNT FILTER por etapa.
+        $detenidas = [];
+        $valoresDetenidas = [];
+        foreach (self::etapasConLimite() as $etapa) {
+            [$sql, $valores] = Postulacion::condicionDetenida($etapa);
+            $detenidas[] = "COUNT(*) FILTER (WHERE {$sql}) AS detenidas_{$etapa->value}";
+            array_push($valoresDetenidas, ...$valores);
+        }
         $corteEstancada = now()->subDays(DashboardService::DIAS_ESTANCADA);
 
         /** @var list<object> $filas */
@@ -50,13 +57,12 @@ class CifrasPorVacante
                 (vacantes.estado = '".EstadoVacante::Abierta->value."') AS abierta,
                 COUNT(*) AS total,
                 COUNT(*) FILTER (WHERE postulaciones.etapa = '{$postulado}' AND postulaciones.retirada_at IS NULL) AS por_revisar,
-                COUNT(*) FILTER (WHERE postulaciones.etapa = '{$postulado}' AND postulaciones.retirada_at IS NULL
-                    AND COALESCE(postulaciones.etapa_cambiada_at, postulaciones.created_at) <= ?) AS esperando,
+                ".implode(",\n                ", $detenidas).",
                 COUNT(*) FILTER (WHERE postulaciones.etapa NOT IN ({$terminadas}) AND postulaciones.retirada_at IS NULL) AS en_curso,
                 COUNT(*) FILTER (WHERE postulaciones.created_at > ? OR postulaciones.etapa_cambiada_at > ?) AS recientes,
                 MAX(postulaciones.match_score) AS mejor_match,
                 GREATEST(MAX(postulaciones.created_at), MAX(postulaciones.etapa_cambiada_at)) AS ultimo_movimiento",
-                [$corteRevision, $corteEstancada, $corteEstancada],
+                [...$valoresDetenidas, $corteEstancada, $corteEstancada],
             )
             ->get()
             ->all();
@@ -94,21 +100,33 @@ class CifrasPorVacante
 
     /**
      * @param  list<object>  $filas
-     * @return list<array{id: int, n: int}>
+     * @return list<array{id: int, n: int, por_etapa: array<string, int>}>
      */
     private function esperandoRevision(array $filas): array
     {
-        $esperando = array_values(array_filter($filas, fn (object $f) => $f->esperando > 0));
+        /** @var list<array{id: int, n: int, por_etapa: array<string, int>}> $esperando */
+        $esperando = [];
+        foreach ($filas as $fila) {
+            $porEtapa = [];
+            foreach (self::etapasConLimite() as $etapa) {
+                if (($n = (int) $fila->{'detenidas_'.$etapa->value}) > 0) {
+                    $porEtapa[$etapa->value] = $n;
+                }
+            }
+            if ($porEtapa !== []) {
+                $esperando[] = ['id' => (int) $fila->id, 'n' => array_sum($porEtapa), 'por_etapa' => $porEtapa];
+            }
+        }
 
-        $n = array_column($esperando, 'esperando');
-        $id = array_column($esperando, 'id');
+        usort($esperando, fn (array $a, array $b) => [$b['n'], $a['id']] <=> [$a['n'], $b['id']]);
 
-        array_multisort($n, SORT_DESC, $id, SORT_ASC, $esperando);
+        return array_slice($esperando, 0, self::AVISOS_POR_TIPO);
+    }
 
-        return array_map(
-            fn (object $f) => ['id' => (int) $f->id, 'n' => (int) $f->esperando],
-            array_slice($esperando, 0, self::AVISOS_POR_TIPO),
-        );
+    /** @return list<EtapaPostulacion> */
+    private static function etapasConLimite(): array
+    {
+        return array_values(array_filter(EtapaPostulacion::cases(), fn (EtapaPostulacion $e) => $e->diasParaDetenerse() !== null));
     }
 
     /**

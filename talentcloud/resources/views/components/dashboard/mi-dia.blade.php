@@ -19,25 +19,29 @@
 @endphp
 
 {{-- Indicadores: míos primero; «Por revisar» es de la empresa y se dice. --}}
-<div class="mb-6 grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+<div class="mb-6 grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));">
     <x-ui.stat label="Mis entrevistas hoy" :value="$dia->entrevistasHoy" />
     <x-ui.stat label="Mis próximos 7 días" :value="$dia->entrevistasProximas" />
     <x-ui.stat label="Por cerrar" :value="$dia->totalPorCerrar" :tono="$dia->totalPorCerrar > 0 ? 'urgente' : null" :detalle="$dia->totalPorCerrar > 0 ? 'Sin cerrarlas no se pueden evaluar' : null" />
     <x-ui.stat label="Por evaluar" :value="$dia->totalPorEvaluar" :highlight="$dia->totalPorEvaluar > 0" />
     <x-ui.stat label="Por revisar (empresa)" :value="$dia->totalPorRevisar" :highlight="$dia->totalPorRevisar > 0" />
+    @if ($dia->totalSinAvances > 0)
+        <x-ui.stat label="Sin avances (empresa)" :value="$dia->totalSinAvances" tono="urgente" detalle="Llevan más de lo normal en su etapa" />
+    @endif
 </div>
 
 {{-- Entrevistas que ya terminaron y nadie cerró: sin completarlas no se pueden evaluar. Solo aparece si hay alguna. --}}
 @if ($dia->totalPorCerrar > 0)
     <section class="mb-8" aria-labelledby="por-cerrar-titulo">
         <h2 id="por-cerrar-titulo" class="mb-1 text-16">Entrevistas por cerrar</h2>
-        <p class="mb-3 mt-0 text-13 text-neutral-700">Ya terminaron y siguen como pendientes o confirmadas. Dalas por completadas (o cancélalas) para poder evaluarlas.</p>
+        <p class="mb-3 mt-0 text-13 text-neutral-700">Ya terminaron y siguen como pendientes o confirmadas. Si se hizo, márcala como realizada para poder evaluarla; si no, cancélala desde Entrevistas.</p>
+        @error('entrevista') <p class="mb-3 mt-0 text-14 text-accent-2-700" role="alert">{{ $message }}</p> @enderror
         <x-ui.card class="!gap-0 !p-0">
             <ul class="m-0 list-none p-0">
                 @foreach ($dia->porCerrar as $entrevista)
                     @php($inicio = $entrevista->inicia_at->copy()->timezone(config('app.timezone')))
-                    <li class="border-b border-divider last:border-b-0" wire:key="por-cerrar-{{ $entrevista->id }}">
-                        <a href="{{ route('postulaciones.show', $entrevista->postulacion_id) }}" wire:navigate class="flex items-center gap-3 px-4 py-3 text-14 no-underline hover:bg-neutral-100">
+                    <li class="flex items-center border-b border-divider pr-4 last:border-b-0" wire:key="por-cerrar-{{ $entrevista->id }}">
+                        <a href="{{ route('postulaciones.show', $entrevista->postulacion_id) }}" wire:navigate class="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-14 no-underline hover:bg-neutral-100">
                             <span class="w-[5.5rem] shrink-0 text-13 text-neutral-700">
                                 <span class="block font-semibold text-neutral-800">{{ \App\Support\Formato::fechaCorta($inicio) }}</span>
                                 {{ $inicio->format('H:i') }}
@@ -48,6 +52,7 @@
                             </span>
                             <x-ui.estado :valor="$entrevista->estado" />
                         </a>
+                        <x-ui.button size="sm" variant="primary" class="shrink-0" wire:click="marcarRealizada({{ $entrevista->id }})" wire:loading.attr="disabled" wire:target="marcarRealizada({{ $entrevista->id }})" aria-label="Se realizó la entrevista con {{ $entrevista->postulacion?->candidato?->nombre }}">Se realizó</x-ui.button>
                     </li>
                 @endforeach
             </ul>
@@ -57,7 +62,7 @@
                         y {{ $dia->totalPorCerrar - count($dia->porCerrar) }} más
                     @endif
                 </span>
-                <x-ui.button size="sm" variant="primary" :href="route('entrevistas.index', ['vencidas' => 1])" wire:navigate>Ver y cerrar</x-ui.button>
+                <x-ui.button size="sm" :href="route('entrevistas.index', ['vencidas' => 1])" wire:navigate>Ver todas en Entrevistas</x-ui.button>
             </div>
         </x-ui.card>
     </section>
@@ -165,6 +170,36 @@
         </x-ui.card>
     </section>
 </div>
+
+{{-- Detenidas después de «Postulado»: lo que se enfría si nadie actúa. Solo aparece si hay alguna. --}}
+@if ($dia->totalSinAvances > 0)
+    <section class="mb-8" aria-labelledby="sin-avances-titulo">
+        <h2 id="sin-avances-titulo" class="mb-1 text-16">Sin avances</h2>
+        <p class="mb-3 mt-0 text-13 text-neutral-700">Postulaciones de la empresa que llevan más de lo normal en su etapa (5 días en revisión u oferta, 7 en entrevista sin una nueva). Decide el siguiente paso o descártalas.</p>
+        <x-ui.card class="!gap-0 !p-0">
+            <ul class="m-0 list-none p-0">
+                @foreach ($dia->sinAvances as $postulacion)
+                    @php($diasSin = $postulacion->diasSinAvances($postulacion->getAttribute('ultima_entrevista')))
+                    <li class="border-b border-divider last:border-b-0" wire:key="sin-avances-{{ $postulacion->id }}">
+                        <a href="{{ route('postulaciones.show', $postulacion->id) }}" wire:navigate class="flex items-center gap-3 px-4 py-3 text-14 no-underline hover:bg-neutral-100">
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate font-semibold text-neutral-800">{{ $postulacion->candidato?->nombre }}</span>
+                                <span class="block truncate text-13 text-neutral-700">{{ $postulacion->vacante?->titulo }} · {{ $postulacion->etapa->etiqueta() }}</span>
+                            </span>
+                            @if ($diasSin !== null)
+                                <x-ui.tag tone="accent-2" class="shrink-0">{{ $diasSin }} días sin avances</x-ui.tag>
+                            @endif
+                            <span class="text-13 text-accent-700">Abrir</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+            @if ($dia->totalSinAvances > count($dia->sinAvances))
+                <div class="border-t border-divider px-4 py-3 text-13 text-neutral-700">y {{ $dia->totalSinAvances - count($dia->sinAvances) }} más</div>
+            @endif
+        </x-ui.card>
+    </section>
+@endif
 
 {{-- Cola de trabajo: lo que más espera primero --}}
 <section class="mb-8" aria-labelledby="por-revisar-titulo">

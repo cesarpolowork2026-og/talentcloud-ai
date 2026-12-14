@@ -351,12 +351,12 @@ it('muestra qué requisitos de la vacante cubre cada CV y filtra por los obligat
 
     // Los procesos en curso en tres grupos (Pablo, descartado, no cuenta) y por dónde empezar.
     $html = Livewire::test(Central::class, ['vacante' => $this->backend])
-        ->assertSee('3 postulaciones en curso')
+        ->assertSee('3 en curso')
         ->assertSee('empieza por la persona que cumple lo obligatorio')
         ->html();
-    expect($html)->toMatch('/Cumplen lo obligatorio<\/dt><dd[^>]*>1</')
-        ->and($html)->toMatch('/Les falta algo obligatorio<\/dt><dd[^>]*>1</')
-        ->and($html)->toMatch('/Sin análisis todavía<\/dt><dd[^>]*>1</');
+    expect($html)->toMatch('/cumplen lo obligatorio<\/dt><dd[^>]*>1</')
+        ->and($html)->toMatch('/les falta algo obligatorio<\/dt><dd[^>]*>1</')
+        ->and($html)->toMatch('/sin análisis<\/dt><dd[^>]*>1</');
 
     Livewire::test(Central::class, ['vacante' => $this->backend])
         ->call('verQuienesCumplen')

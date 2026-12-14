@@ -47,6 +47,7 @@ class MiDiaDelReclutadorService
             ->first();
 
         $agenda = $this->agenda($reclutador);
+        $sinAvances = $this->listaSinAvances();
 
         return new MiDiaDelReclutador(
             entrevistasHoy: (int) ($cifras->hoy ?? 0),
@@ -61,6 +62,9 @@ class MiDiaDelReclutadorService
             porRevisar: $this->colaPorRevisar(),
             // Solo con la agenda vacía (una consulta): la tarjeta sugiere a quién entrevistar en lugar de quedar vacía.
             paraEntrevistar: $agenda->isEmpty() ? $this->paraEntrevistar() : new Collection,
+            // El total sale de la misma consulta (COUNT(*) OVER () se calcula antes del LIMIT).
+            totalSinAvances: (int) ($sinAvances->first()?->getAttribute('total_sin_avances') ?? 0),
+            sinAvances: $sinAvances,
         );
     }
 
@@ -132,6 +136,36 @@ class MiDiaDelReclutadorService
             ->where('etapa', EtapaPostulacion::Postulado)
             ->whereNull('retirada_at')
             ->whereHas('vacante', fn (Builder $q) => $q->whereIn('estado', EstadoVacante::activos()));
+    }
+
+    /**
+     * Detenidas después de «Postulado» (esas ya están en la cola por revisar) en vacantes activas: la regla es
+     * Postulacion::condicionDetenida. Son de la empresa, como la cola: las postulaciones no se asignan a una persona.
+     *
+     * @return Builder<Postulacion>
+     */
+    private function sinAvances(): Builder
+    {
+        return Postulacion::query()
+            ->detenidas([EtapaPostulacion::EnRevision, EtapaPostulacion::Entrevista, EtapaPostulacion::Oferta])
+            ->whereHas('vacante', fn (Builder $q) => $q->whereIn('estado', EstadoVacante::activos()));
+    }
+
+    /**
+     * La más antigua primero: es la que más se está enfriando.
+     *
+     * @return Collection<int, Postulacion>
+     */
+    private function listaSinAvances(): Collection
+    {
+        return $this->sinAvances()
+            ->select(['postulaciones.id', 'postulaciones.empresa_id', 'postulaciones.vacante_id', 'postulaciones.candidato_id', 'postulaciones.etapa', 'postulaciones.created_at', 'postulaciones.etapa_cambiada_at', 'postulaciones.retirada_at'])
+            ->selectRaw('COUNT(*) OVER () AS total_sin_avances')
+            ->selectRaw("(SELECT MAX(e.inicia_at) FROM entrevistas e WHERE e.postulacion_id = postulaciones.id AND e.estado <> 'cancelada') AS ultima_entrevista")
+            ->with(['candidato:id,nombre', 'vacante:id,titulo'])
+            ->orderByRaw('COALESCE(postulaciones.etapa_cambiada_at, postulaciones.created_at)')
+            ->limit(self::FILAS)
+            ->get();
     }
 
     /**

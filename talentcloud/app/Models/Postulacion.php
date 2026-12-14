@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Enums\EstadoDeMiPostulacion;
+use App\Enums\EstadoEntrevista;
 use App\Enums\EtapaPostulacion;
 use App\Enums\MotivoDescarte;
 use App\Enums\MotorMatching;
 use App\Enums\OrigenPostulacion;
 use App\Observers\PostulacionObserver;
 use App\Tenancy\BelongsToEmpresa;
+use Carbon\CarbonInterface;
 use Database\Factories\PostulacionFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -99,6 +101,63 @@ class Postulacion extends Model
             'respuestas_filtro' => 'array',
             'cumple_filtro' => 'boolean',
         ];
+    }
+
+    /**
+     * Condición SQL de «detenida en esta etapa»: en curso, sin retirar, sin cambiar de etapa hace
+     * EtapaPostulacion::diasParaDetenerse() días y sin una entrevista (no cancelada) en ese tiempo ni por delante. Una
+     * entrevista reciente o programada cuenta como avance. Es la misma regla que diasSinAvances(), para listas y conteos.
+     *
+     * @return array{0: string, 1: list<mixed>}
+     */
+    public static function condicionDetenida(EtapaPostulacion $etapa, ?CarbonInterface $ahora = null): array
+    {
+        $corte = ($ahora ?? now())->copy()->subDays((int) $etapa->diasParaDetenerse());
+
+        return [
+            "postulaciones.etapa = ? AND postulaciones.retirada_at IS NULL
+                AND COALESCE(postulaciones.etapa_cambiada_at, postulaciones.created_at) <= ?
+                AND NOT EXISTS (SELECT 1 FROM entrevistas WHERE entrevistas.postulacion_id = postulaciones.id
+                    AND entrevistas.estado <> '".EstadoEntrevista::Cancelada->value."' AND entrevistas.inicia_at > ?)",
+            [$etapa->value, $corte, $corte],
+        ];
+    }
+
+    /**
+     * Postulaciones detenidas en cualquier etapa con límite (o solo en las indicadas).
+     *
+     * @param  Builder<static>  $consulta
+     * @param  list<EtapaPostulacion>|null  $etapas
+     */
+    public function scopeDetenidas(Builder $consulta, ?array $etapas = null): void
+    {
+        $etapas ??= array_values(array_filter(EtapaPostulacion::cases(), fn (EtapaPostulacion $e) => $e->diasParaDetenerse() !== null));
+
+        $consulta->where(function (Builder $q) use ($etapas) {
+            foreach ($etapas as $etapa) {
+                [$sql, $valores] = self::condicionDetenida($etapa);
+                $q->orWhereRaw('('.$sql.')', $valores);
+            }
+        });
+    }
+
+    /**
+     * Días sin avances si la postulación está detenida (null si no lo está). $ultimaEntrevista es la entrevista no
+     * cancelada más reciente, pasada o futura: una entrevista reciente o programada cuenta como avance.
+     */
+    public function diasSinAvances(mixed $ultimaEntrevista = null): ?int
+    {
+        $limite = $this->etapa->diasParaDetenerse();
+        if ($limite === null || $this->estaRetirada()) {
+            return null;
+        }
+
+        $ultimo = Carbon::parse($this->etapa_cambiada_at ?? $this->created_at);
+        if ($ultimaEntrevista !== null && Carbon::parse($ultimaEntrevista)->gt($ultimo)) {
+            $ultimo = Carbon::parse($ultimaEntrevista);
+        }
+
+        return $ultimo->lte(now()->subDays($limite)) ? (int) floor($ultimo->diffInDays(now())) : null;
     }
 
     /** Horas durante las que una postulación se marca «Nueva» (tablero, «Mi día» y Candidatos). */

@@ -12,7 +12,7 @@
             @endcan
         </x-ui.empty-state>
     @else
-        <x-ui.page-header :title="'Selección · '.$vacante->titulo" :subtitle="$vacante->empresa?->nombre.' — '.$activas.' '.($activas === 1 ? 'postulación activa' : 'postulaciones activas').'.'">
+        <x-ui.page-header :title="'Selección · '.$vacante->titulo" :subtitle="$vacante->empresa?->nombre.' — '.$activas.' '.($activas === 1 ? 'postulación activa' : 'postulaciones activas').'.'" compact>
             <x-slot:breadcrumbs>
                 <x-ui.breadcrumb :items="[['label' => 'Vacantes', 'href' => route('vacantes.index')], ['label' => $vacante->titulo, 'href' => route('vacantes.show', $vacante)], ['label' => 'Selección']]" />
             </x-slot:breadcrumbs>
@@ -32,8 +32,10 @@
             @endif
         </x-ui.page-header>
 
-        {{-- Vista y filtros: dos formas de ver las mismas postulaciones. --}}
-        <div class="-mt-2 mb-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+        {{-- Buscar, vista y filtros en una sola barra: el tablero empieza antes (antes eran tres filas). --}}
+        <div class="-mt-2 mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <label for="buscar-postulante" class="sr-only">Buscar postulante en esta vacante</label>
+            <x-ui.input type="search" id="buscar-postulante" wire:model.live.debounce.300ms="buscarPostulante" placeholder="Buscar postulante por nombre o correo…" class="w-[300px] max-w-full" autocomplete="off" />
             <div class="flex items-center gap-3">
                 <span id="seleccion-vista" class="text-13 text-neutral-700">Ver como</span>
                 <x-ui.seg labelledby="seleccion-vista">
@@ -41,8 +43,8 @@
                     <x-ui.seg-option name="vista" value="ranking" wire:model.live="vista">Ranking por encaje</x-ui.seg-option>
                 </x-ui.seg>
             </div>
-            <x-ui.checkbox wire:model.live="soloObligatorios" id="seleccion-obligatorios" name="soloObligatorios">Solo quienes cubren los obligatorios</x-ui.checkbox>
-            <x-ui.checkbox wire:model.live="aCiegas" id="seleccion-ciegas" name="aCiegas">Revisión a ciegas (ocultar nombres)</x-ui.checkbox>
+            <x-ui.checkbox wire:model.live="soloObligatorios" id="seleccion-obligatorios" name="soloObligatorios">Solo quienes cubren lo obligatorio</x-ui.checkbox>
+            <x-ui.checkbox wire:model.live="aCiegas" id="seleccion-ciegas" name="aCiegas">A ciegas (ocultar nombres)</x-ui.checkbox>
             @if ($vista === 'ranking')
                 <x-ui.checkbox wire:model.live="verDescartados" id="seleccion-descartados" name="verDescartados">Incluir descartados</x-ui.checkbox>
             @endif
@@ -50,6 +52,16 @@
                 <span class="text-13 text-neutral-700" role="status">{{ $ocultas }} {{ $ocultas === 1 ? 'postulación oculta' : 'postulaciones ocultas' }} por el filtro.</span>
             @endif
         </div>
+
+        @if (trim($buscarPostulante) !== '')
+            @php
+                $coinciden = $vista === 'ranking' ? $ranking->total() : collect($columnas)->sum('total');
+            @endphp
+            <p class="-mt-1 mb-4 flex flex-wrap items-center gap-3 text-14 text-neutral-700" role="status">
+                {{ $coinciden === 0 ? 'Nadie coincide con «'.$buscarPostulante.'»' : $coinciden.' '.($coinciden === 1 ? 'postulación coincide' : 'postulaciones coinciden').' con «'.$buscarPostulante.'»' }}.
+                <button type="button" wire:click="$set('buscarPostulante', '')" class="text-14 text-neutral-700 underline hover:text-accent-700">Ver todas</button>
+            </p>
+        @endif
 
         @error('tablero')
             <p class="field-error -mt-3 mb-4 text-14" role="alert">{{ $message }}</p>
@@ -59,8 +71,8 @@
         @if ($vacanteCerrada)
             <p class="-mt-3 mb-4 text-13 text-neutral-600">La vacante está cerrada: la selección es de solo lectura.</p>
         @elseif ($contratados > 0 && $puedeCerrar)
-            <div class="card mb-4 !flex-row flex-wrap items-center justify-between gap-3 text-14" role="note">
-                <p class="m-0 flex items-start gap-2">
+            <div class="card mb-4 !flex-row flex-wrap items-center justify-between gap-3 !py-3 text-14 lg:flex-nowrap" role="note">
+                <p class="m-0 flex min-w-0 flex-1 items-start gap-2">
                     <x-ui.icon name="check-circle" :size="18" class="mt-0.5 shrink-0 text-accent-700" />
                     <span>
                         <strong>{{ $contratados === 1 ? 'Ya contrataste a 1 persona' : 'Ya contrataste a '.$contratados.' personas' }}.</strong>
@@ -71,23 +83,23 @@
                         @endif
                     </span>
                 </p>
-                <x-ui.button :href="route('vacantes.show', $vacante)" wire:navigate>Ir a cerrar la vacante</x-ui.button>
+                <x-ui.button size="sm" class="shrink-0" :href="route('vacantes.show', $vacante)" wire:navigate>Ir a cerrar la vacante</x-ui.button>
             </div>
         @endif
 
         {{-- Los procesos en curso en tres grupos según el análisis (sin consultas nuevas) y por dónde empezar. Orienta; no mueve a nadie. --}}
         @if ($grupos['enCurso'] > 0 && trim($buscarPostulante) === '')
-            <section class="ia-bloque mb-5" aria-labelledby="grupos-titulo">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="grupos-titulo" class="ia-bloque-titulo m-0 text-15">{{ $grupos['enCurso'] === 1 ? '1 postulación en curso' : $grupos['enCurso'].' postulaciones en curso' }}</h2>
-                    <x-ui.ia-sello>Clasificadas con IA</x-ui.ia-sello>
+            <section class="ia-bloque mb-4 !gap-2 !py-3" aria-labelledby="grupos-titulo">
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+                    <h2 id="grupos-titulo" class="ia-bloque-titulo m-0 text-15">{{ $grupos['enCurso'] === 1 ? '1 en curso' : $grupos['enCurso'].' en curso' }}</h2>
+                    <dl class="m-0 flex flex-wrap gap-x-5 gap-y-1 text-14">
+                        <div class="flex items-baseline gap-1"><dt class="order-2 text-neutral-700">cumplen lo obligatorio</dt><dd class="tabular order-1 m-0 font-semibold text-exito-700">{{ $grupos['cumplen'] }}</dd></div>
+                        <div class="flex items-baseline gap-1"><dt class="order-2 text-neutral-700">les falta algo obligatorio</dt><dd class="tabular order-1 m-0 font-semibold text-neutral-900">{{ $grupos['faltan'] }}</dd></div>
+                        <div class="flex items-baseline gap-1"><dt class="order-2 text-neutral-700">sin análisis</dt><dd class="tabular order-1 m-0 font-semibold text-neutral-900">{{ $grupos['sinAnalisis'] }}</dd></div>
+                    </dl>
+                    <x-ui.ia-sello class="ml-auto">Clasificadas con IA</x-ui.ia-sello>
                 </div>
-                <dl class="m-0 grid gap-3 sm:grid-cols-3">
-                    <div class="grid gap-0.5"><dt class="text-13 text-neutral-700">Cumplen lo obligatorio</dt><dd class="tabular m-0 text-22 font-semibold text-exito-700">{{ $grupos['cumplen'] }}</dd></div>
-                    <div class="grid gap-0.5"><dt class="text-13 text-neutral-700">Les falta algo obligatorio</dt><dd class="tabular m-0 text-22 font-semibold text-neutral-900">{{ $grupos['faltan'] }}</dd></div>
-                    <div class="grid gap-0.5"><dt class="text-13 text-neutral-700">Sin análisis todavía</dt><dd class="tabular m-0 text-22 font-semibold text-neutral-900">{{ $grupos['sinAnalisis'] }}</dd></div>
-                </dl>
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-ia-200 pt-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                     <p class="m-0 text-14 text-neutral-800">
                         <strong class="font-semibold">Sugerencia:</strong>
                         @if ($grupos['cumplenPorRevisar'] > 0)
@@ -106,21 +118,6 @@
                 </div>
             </section>
         @endif
-
-        {{-- Encontrar a un postulante sin recorrer columnas largas: filtra todas las etapas por nombre o correo. --}}
-        <div class="mb-4 flex flex-wrap items-center gap-3">
-            <label for="buscar-postulante" class="sr-only">Buscar postulante en esta vacante</label>
-            <x-ui.input type="search" id="buscar-postulante" wire:model.live.debounce.300ms="buscarPostulante" placeholder="Buscar postulante por nombre o correo…" class="w-[320px] max-w-full" autocomplete="off" />
-            @if (trim($buscarPostulante) !== '')
-                @php
-                    $coinciden = $vista === 'ranking' ? $ranking->total() : collect($columnas)->sum('total');
-                @endphp
-                <span class="text-14 text-neutral-700" role="status">{{ $coinciden === 0 ? 'Nadie coincide con «'.$buscarPostulante.'»' : $coinciden.' '.($coinciden === 1 ? 'postulación coincide' : 'postulaciones coinciden').' con «'.$buscarPostulante.'»' }}.</span>
-                <button type="button" wire:click="$set('buscarPostulante', '')" class="text-14 text-neutral-700 underline hover:text-accent-700">Ver todas</button>
-            @elseif ($vista === 'tablero')
-                <span class="text-13 text-neutral-700">Las postulaciones más recientes aparecen arriba de cada columna.</span>
-            @endif
-        </div>
 
         @if ($vista === 'ranking')
             {{-- Ranking: el porcentaje ordena y explica; no mueve ni descarta a nadie. --}}
@@ -187,7 +184,7 @@
                                     <div class="mb-1 text-13 text-neutral-700">
                                         {{ $cumple->resumen() }}
                                         @if ($cumple->obligatoriosFaltantes() > 0)
-                                            · <span class="font-semibold text-accent-2-700">{{ $cumple->obligatoriosFaltantes() === 1 ? 'falta 1 obligatorio' : 'faltan '.$cumple->obligatoriosFaltantes().' obligatorios' }}</span>
+                                            · <span class="font-semibold text-neutral-800">{{ $cumple->obligatoriosFaltantes() === 1 ? 'falta 1 obligatorio' : 'faltan '.$cumple->obligatoriosFaltantes().' obligatorios' }}</span>
                                         @endif
                                     </div>
                                     <div class="flex flex-wrap gap-1">
@@ -220,7 +217,9 @@
                 {{ $ranking->links() }}</x-ui.actualizable>
             @endif
         @else
-        @if ($coberturas !== [] && collect($coberturas)->contains(fn ($c) => $c->total() > 0))
+        {{-- Solo si alguna tarjeta muestra el análisis básico («Cubre X de Y»): con el matching calculado sobra. --}}
+        @if ($coberturas !== [] && collect($coberturas)->contains(fn ($c) => $c->total() > 0)
+            && collect($columnas)->flatMap(fn ($c) => $c['postulaciones'])->contains(fn ($p) => $p->matchPorcentaje() === null && ! $p->estaRetirada()))
             <p class="-mt-2 mb-4 max-w-[90ch] text-13 text-neutral-700">«Cubre X de Y requisitos» compara los requisitos de la vacante con el texto del CV (búsqueda exacta de la competencia o sus sinónimos) y con las competencias que anotó tu equipo. Es una ayuda para revisar: la decisión es tuya y nunca mueve ni descarta a nadie.</p>
         @endif
 
@@ -249,6 +248,7 @@
                             @php($enCurso = ! in_array($etapa, [EtapaPostulacion::Contratado, EtapaPostulacion::Descartado], true))
                             @php($dias = (int) ($postulacion->etapa_cambiada_at ?? $postulacion->created_at)->diffInDays(now()))
                             @php($proxima = $postulacion->proxima_entrevista ? \Illuminate\Support\Carbon::parse($postulacion->proxima_entrevista) : null)
+                            @php($sinAvances = $postulacion->diasSinAvances($postulacion->ultima_entrevista))
                             <div
                                 class="card elev-sm tarjeta-clicable relative !gap-1 !p-3 {{ $arrastrable ? 'tarjeta-arrastrable' : '' }}"
                                 data-postulacion="{{ $postulacion->id }}"
@@ -289,7 +289,7 @@
                                         <div class="text-12 text-neutral-700">
                                             {{ $postulacion->resumenDeCumplimiento() }}
                                             @if ($postulacion->obligatorios_faltantes > 0)
-                                                · <span class="font-semibold text-accent-2-700">falta{{ $postulacion->obligatorios_faltantes === 1 ? '' : 'n' }} {{ $postulacion->obligatorios_faltantes }} obligatorio{{ $postulacion->obligatorios_faltantes === 1 ? '' : 's' }}</span>
+                                                · <span class="font-semibold text-neutral-800">falta{{ $postulacion->obligatorios_faltantes === 1 ? '' : 'n' }} {{ $postulacion->obligatorios_faltantes }} obligatorio{{ $postulacion->obligatorios_faltantes === 1 ? '' : 's' }}</span>
                                             @endif
                                         </div>
                                     @endif
@@ -309,6 +309,9 @@
                                 @if (! $postulacion->estaRetirada())
                                     @if ($proxima)
                                         <div class="text-12 text-neutral-700">Entrevista: {{ App\Support\Formato::fechaHora($proxima) }}</div>
+                                    @elseif ($sinAvances !== null)
+                                        {{-- El rosa es solo para esto: lleva más de lo normal en su etapa (EtapaPostulacion::diasParaDetenerse). --}}
+                                        <div><x-ui.tag tone="accent-2">Sin avances · {{ $sinAvances }} {{ $sinAvances === 1 ? 'día' : 'días' }}</x-ui.tag></div>
                                     @elseif ($enCurso && $dias !== null)
                                         <div class="text-12 text-neutral-600">{{ $dias === 0 ? 'En esta etapa desde hoy' : 'En esta etapa hace '.$dias.($dias === 1 ? ' día' : ' días') }}</div>
                                     @endif

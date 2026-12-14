@@ -204,7 +204,7 @@ class DashboardService
             if ($vacante = $vacantes->get($fila['id'])) {
                 $avisos[] = [
                     'icono' => 'hourglass',
-                    'texto' => Formato::vacante($vacante).': '.($fila['n'] === 1 ? '1 postulación lleva' : "{$fila['n']} postulaciones llevan").' más de '.self::DIAS_SIN_REVISAR.' días sin revisar.',
+                    'texto' => Formato::vacante($vacante).': '.self::textoDetenidas($fila['por_etapa']).'.',
                     'ruta' => 'seleccion.show',
                     'parametros' => ['vacante' => $vacante->id],
                     'urgente' => false,
@@ -244,6 +244,32 @@ class DashboardService
         }
 
         return $avisos;
+    }
+
+    /**
+     * «1 postulación lleva más de 3 días sin revisar» o, con varias etapas, «2 sin revisar hace más de 3 días y 1 en
+     * oferta sin respuesta hace más de 5 días».
+     *
+     * @param  array<string, int>  $porEtapa
+     */
+    public static function textoDetenidas(array $porEtapa): string
+    {
+        $partes = [];
+        foreach ($porEtapa as $valor => $n) {
+            $etapa = EtapaPostulacion::from($valor);
+            $partes[] = ['etapa' => $etapa, 'n' => $n, 'dias' => (int) $etapa->diasParaDetenerse()];
+        }
+
+        if (count($partes) === 1) {
+            ['etapa' => $etapa, 'n' => $n, 'dias' => $dias] = $partes[0];
+
+            return ($n === 1 ? '1 postulación lleva' : "{$n} postulaciones llevan")." más de {$dias} días ".$etapa->comoDetenida();
+        }
+
+        $textos = array_map(fn (array $p) => "{$p['n']} {$p['etapa']->comoDetenida()} hace más de {$p['dias']} días", $partes);
+        $ultimo = array_pop($textos);
+
+        return implode(', ', $textos).' y '.$ultimo;
     }
 
     /**

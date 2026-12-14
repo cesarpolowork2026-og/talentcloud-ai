@@ -109,6 +109,8 @@ it('muestra el dashboard con lo que pide atención primero', function () {
 it('avisa de las postulaciones que llevan días sin revisarse y de las vacantes sin postulaciones', function () {
     $this->elena->forceFill(['etapa_cambiada_at' => now()->subDays(5)])->save();
     $this->sofia->forceFill(['etapa_cambiada_at' => now()->subDays(1)])->save();
+    // Una entrevista programada cuenta como avance: sin ella, Elena lleva 5 días sin revisar.
+    Entrevista::query()->where('postulacion_id', $this->elena->id)->delete();
 
     // Una abierta hace dos semanas sin ninguna postulación.
     $vacia = Vacante::factory()->deEmpresa($this->nimbus)->enEstado(EstadoVacante::Abierta)->create(['titulo' => 'Soporte TI', 'publicada_at' => now()->subDays(14)]);
@@ -348,7 +350,7 @@ it('«Mi día» destaca solo las entrevistas propias que ya terminaron y siguen 
     actuarComo($this->marta);
     Livewire::test(Panel::class)
         ->assertSee('Entrevistas por cerrar')
-        ->assertSee('Dalas por completadas')
+        ->assertSee('márcala como realizada')
         ->assertSee('Elena Ruiz')
         ->assertSeeHtml(route('entrevistas.index', ['vencidas' => 1]));
 

@@ -52,8 +52,9 @@ it('no supera el presupuesto de consultas de cada página', function () {
             // Dashboard del reclutador, «Mi día»: sus conteos, su agenda, las entrevistas por cerrar, sus evaluaciones y la
             // cola por revisar con sus relaciones, más las vacantes y la actividad (24 consultas fijas, ninguna por fila;
             // con entrevistas por cerrar suma las 3 relaciones de su lista, también fijas). Con la agenda vacía, +1: a quién
-            // entrevistar (y sus 2 relaciones si hay sugerencias).
-            '/dashboard' => 25, '/vacantes' => 7, '/candidatos' => 12,
+            // entrevistar (y sus 2 relaciones si hay sugerencias). +1: «Sin avances» (lista y total en una lectura, con
+            // COUNT(*) OVER (); sus 2 relaciones solo si hay filas).
+            '/dashboard' => 26, '/vacantes' => 7, '/candidatos' => 12,
             // Selección suma el análisis básico de las tarjetas: requisitos, sus competencias, los CV y las competencias
             // anotadas (4 consultas fijas para todo el tablero, no una por tarjeta). El ranking lee una página.
             "/seleccion/{$ids['backend']}" => 15, "/seleccion/{$ids['backend']}?vista=ranking" => 14,

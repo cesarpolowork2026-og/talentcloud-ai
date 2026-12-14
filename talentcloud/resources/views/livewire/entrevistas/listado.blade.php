@@ -27,6 +27,12 @@
         :estado-actual="$estado"
     />
 
+    @unless ($this->esAdmin())
+        <div class="-mt-2 mb-4">
+            <x-ui.checkbox wire:model.live="soloMias" id="entrevistas-mias" name="soloMias">Solo las mías (soy quien entrevista)</x-ui.checkbox>
+        </div>
+    @endunless
+
     @if ($vencidas)
         <p class="-mt-2 mb-4 flex flex-wrap items-center gap-2 text-14" role="status">
             Mostrando las entrevistas que ya terminaron y siguen abiertas. Complétalas o cancélalas para poder evaluarlas.

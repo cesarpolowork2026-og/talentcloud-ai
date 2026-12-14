@@ -526,6 +526,9 @@ class Central extends Component
             ->withMin(['entrevistas as proxima_entrevista' => fn ($q) => $q
                 ->whereIn('estado', [EstadoEntrevista::Pendiente, EstadoEntrevista::Confirmada])
                 ->where('inicia_at', '>=', now())], 'inicia_at')
+            // La última entrevista no cancelada (pasada o futura): cuenta como avance para «Sin avances».
+            ->withMax(['entrevistas as ultima_entrevista' => fn ($q) => $q
+                ->where('estado', '!=', EstadoEntrevista::Cancelada)], 'inicia_at')
             ->where('vacante_id', $vacanteId);
     }
 

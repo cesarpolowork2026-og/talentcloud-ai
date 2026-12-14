@@ -17,9 +17,11 @@ class ResumenDeAgenda
     /**
      * @return object{hoy: int, proximas: int, sin_confirmar: int, por_cerrar: int}
      */
-    public function calcular(): object
+    /** Con $entrevistadorId, solo las de esa persona («Solo mías» en Entrevistas). */
+    public function calcular(?int $entrevistadorId = null): object
     {
         $cifras = Entrevista::query()
+            ->when($entrevistadorId !== null, fn ($q) => $q->where('entrevistador_id', $entrevistadorId))
             ->toBase()
             ->selectRaw(
                 'COUNT(*) FILTER (WHERE inicia_at BETWEEN ? AND ? AND estado <> ?) AS hoy,

@@ -195,7 +195,11 @@
                         <x-ui.tag tone="outline">Retirada por el candidato</x-ui.tag>
                     @else
                         <x-ui.estado :valor="$postulacion->etapa" />
-                        <span class="text-13 text-neutral-700">{{ $diasEnEtapa === 0 ? 'desde hoy' : 'hace '.$diasEnEtapa.($diasEnEtapa === 1 ? ' día' : ' días') }}</span>
+                        @if ($diasSinAvances !== null)
+                            <x-ui.tag tone="accent-2">Sin avances · {{ $diasSinAvances }} {{ $diasSinAvances === 1 ? 'día' : 'días' }}</x-ui.tag>
+                        @else
+                            <span class="text-13 text-neutral-700">{{ $diasEnEtapa === 0 ? 'desde hoy' : 'hace '.$diasEnEtapa.($diasEnEtapa === 1 ? ' día' : ' días') }}</span>
+                        @endif
                     @endif
                 </div>
 

@@ -11,6 +11,7 @@ use App\Models\Invitacion;
 use App\Models\Postulacion;
 use App\Models\User;
 use App\Models\Vacante;
+use App\Repositories\Contracts\EntrevistaRepository;
 use App\Repositories\Contracts\VacanteRepository;
 use App\Services\Dashboard\DashboardService;
 use App\Services\Dashboard\EmbudoDeSeleccion;
@@ -18,8 +19,10 @@ use App\Services\Dashboard\MiDiaDelReclutadorService;
 use App\Services\Dashboard\TendenciaDePostulaciones;
 use App\Services\Empresas\LimitesDelPlan;
 use App\Services\Empresas\ProgresoOnboarding;
+use App\Services\Entrevistas\CambiarEstadoEntrevista;
 use App\Services\Plataforma\PanelDePlataforma;
 use App\Services\Vacantes\BuscadorDeVacantes;
+use App\Services\Vacantes\OperacionNoPermitida;
 use App\Support\CacheDeResumenes;
 use App\Support\Formato;
 use Illuminate\Contracts\View\View;
@@ -88,6 +91,27 @@ class Panel extends Component
 
         $this->vacanteSeleccionada = $vacante->id;
         $this->mostrarVistaPrevia = true;
+    }
+
+    /**
+     * «Se realizó» desde «Entrevistas por cerrar» de Mi día: la misma acción que en Entrevistas, sin salir del panel.
+     * Cancelar sigue en Entrevistas (avisa al candidato y pide confirmación).
+     */
+    public function marcarRealizada(int $id, EntrevistaRepository $entrevistas, CambiarEstadoEntrevista $cambiar): void
+    {
+        $entrevista = $entrevistas->buscar($id);
+        abort_if($entrevista === null, 404);
+        $this->authorize('update', $entrevista);
+
+        try {
+            $cambiar->completar($entrevista);
+        } catch (OperacionNoPermitida $e) {
+            $this->addError('entrevista', $e->getMessage());
+
+            return;
+        }
+
+        $this->dispatch('entrevista-cerrada');
     }
 
     /** Todo lo que alimenta el panel de cada rol; el admin SaaS además ve las empresas cliente. */
