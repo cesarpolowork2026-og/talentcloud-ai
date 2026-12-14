@@ -112,7 +112,7 @@
                         <td>{{ $evaluacion->postulacion?->vacante?->empresa?->nombre }}</td>
                     @endif
                     <td>{{ $evaluacion->evaluador?->name }}</td>
-                    <td>{{ $evaluacion->puntaje ?? '—' }}/10</td>
+                    <td>{{ \App\Support\Formato::puntaje($evaluacion->puntaje) }}</td>
                     <td><x-ui.estado :valor="$evaluacion->estado" /></td>
                 </tr>
             @endforeach
@@ -127,13 +127,13 @@
         @if ($seleccionada)
             <p class="m-0 whitespace-pre-line">Vacante: {{ App\Support\Formato::vacante($seleccionada->postulacion?->vacante) }}
 Evaluador: {{ $seleccionada->evaluador?->name }}
-Puntaje: {{ $seleccionada->puntaje ?? '—' }}/10
+Puntaje: {{ \App\Support\Formato::puntaje($seleccionada->puntaje) }}
 Estado: {{ $seleccionada->estado->etiqueta() }}</p>
             @if ($seleccionada->criterios)
                 <ul class="m-0 mt-3 grid gap-1 pl-0 text-14" aria-label="Criterios">
                     @foreach ($seleccionada->criterios as $criterio)
                         <li class="flex justify-between gap-3 border-b border-divider pb-1">
-                            <span>{{ $criterio['nombre'] }}</span><span class="text-neutral-700">{{ $criterio['puntaje'] }}/10</span>
+                            <span>{{ $criterio['nombre'] }}</span><span class="text-neutral-700">{{ \App\Support\Formato::puntaje($criterio['puntaje']) }}</span>
                         </li>
                     @endforeach
                 </ul>
@@ -178,7 +178,7 @@ Estado: {{ $seleccionada->estado->etiqueta() }}</p>
             @error('puntajes')
                 <p class="field-error -mt-2" role="alert">{{ $message }}</p>
             @enderror
-            <p class="m-0 text-14" aria-live="polite">Promedio: <strong>{{ $this->promedio ?? '—' }}/10</strong></p>
+            <p class="m-0 text-14" aria-live="polite">Promedio: <strong>{{ \App\Support\Formato::puntaje($this->promedio) }}</strong></p>
 
             <x-ui.field label="Comentario" for="evaluacion-comentario" error="comentario">
                 <x-ui.textarea wire:model="comentario" id="evaluacion-comentario" rows="3" error="comentario" />

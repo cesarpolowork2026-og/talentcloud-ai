@@ -43,7 +43,7 @@ it('muestra la pantalla Vacantes del prototipo', function () {
         ->assertOk()
         ->assertSee('+ Nueva vacante')
         ->assertSee('Buscar vacante o empresa…')
-        ->assertSeeInOrder(['Todas', 'Abierta', 'En revisión', 'Borrador', 'Cerrada'])
+        ->assertSeeInOrder(['Todas', 'Abierta', 'Pausada', 'Borrador', 'Cerrada'])
         ->assertSeeInOrder(['Vacante', 'Empresa', 'Ubicación', 'Candidatos', 'Estado', 'Creada'])
         ->assertSee('2 sep');
 });

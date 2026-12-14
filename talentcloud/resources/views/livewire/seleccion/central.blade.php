@@ -256,17 +256,9 @@
                                 wire:key="postulacion-{{ $postulacion->id }}"
                                 wire:click="abrir({{ $postulacion->id }})"
                             >
-                                @if ($editable && $etapa !== EtapaPostulacion::Descartado)
-                                    <button
-                                        type="button"
-                                        aria-label="Descartar a {{ $this->nombreVisible($postulacion) }}"
-                                        wire:click.stop="confirmarDescarte({{ $postulacion->id }})"
-                                        class="absolute right-[2px] top-[2px] grid h-6 w-6 place-items-center text-16 leading-none text-neutral-600 hover:text-accent-2-700"
-                                    >×</button>
-                                @endif
                                 {{-- El nombre es el botón de la tarjeta (teclado y lectores de pantalla); la tarjeta
                                      también se abre con un clic en cualquier parte. Sin botones anidados. --}}
-                                <div class="flex items-center gap-2 pr-4">
+                                <div class="flex items-center gap-2">
                                     <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent-100 text-12 font-semibold text-accent-800" aria-hidden="true">{{ $aCiegas ? '#' : mb_strtoupper(mb_substr((string) $postulacion->candidato?->nombre, 0, 1)) }}</span>
                                     <button
                                         type="button"
@@ -390,10 +382,10 @@ Retiró su postulación el {{ App\Support\Formato::fechaCorta($seleccionada->ret
             <x-slot:actions>
                 <x-ui.button x-on:click="open = false">Cerrar</x-ui.button>
                 @if ($seleccionada)
-                    <x-ui.button :href="route('candidatos.show', $seleccionada->candidato_id)" wire:navigate>Ver candidato</x-ui.button>
-                    @if ($seleccionada->match_detalle)
-                        <x-ui.button :href="route('matching.show', $seleccionada)" wire:navigate>Ver matching</x-ui.button>
+                    @if ($editable && ! in_array($seleccionada->etapa, [EtapaPostulacion::Descartado], true) && ! $seleccionada->estaRetirada())
+                        <x-ui.button variant="ghost" wire:click="confirmarDescarte({{ $seleccionada->id }})">Descartar…</x-ui.button>
                     @endif
+                    <x-ui.button :href="route('postulaciones.show', $seleccionada)" wire:navigate>Abrir ficha completa</x-ui.button>
                     @if ($editable && $seleccionada->etapa !== EtapaPostulacion::Descartado)
                         @can('create', App\Models\Entrevista::class)
                             <x-ui.button :href="route('entrevistas.index', ['programar' => $seleccionada->id])" wire:navigate>Programar entrevista</x-ui.button>

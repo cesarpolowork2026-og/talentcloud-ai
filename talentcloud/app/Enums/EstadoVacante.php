@@ -17,13 +17,14 @@ enum EstadoVacante: string
         return match ($this) {
             self::Borrador => 'Borrador',
             self::Abierta => 'Abierta',
-            self::EnRevision => 'En revisión',
+            self::EnRevision => 'Pausada',
             self::Cerrada => 'Cerrada',
         };
     }
 
     /**
-     * Ciclo de vida: Borrador, Abierta, En revisión y Cerrada.
+     * Ciclo de vida: Borrador, Abierta, Pausada (valor «en_revision»: sigue el proceso, pero la vacante deja de
+     * publicarse y no recibe postulaciones nuevas) y Cerrada.
      * Cerrada es final.
      *
      * @return list<self>
@@ -47,8 +48,12 @@ enum EstadoVacante: string
     public function accionDesde(self $origen): string
     {
         return match ($this) {
-            self::Abierta => $origen === self::Borrador ? 'Publicar' : 'Reabrir',
-            self::EnRevision => 'Pasar a revisión',
+            self::Abierta => match ($origen) {
+                self::Borrador => 'Publicar',
+                self::EnRevision => 'Reanudar postulaciones',
+                default => 'Reabrir',
+            },
+            self::EnRevision => 'Pausar postulaciones',
             self::Cerrada => 'Cerrar vacante',
             self::Borrador => 'Volver a borrador',
         };

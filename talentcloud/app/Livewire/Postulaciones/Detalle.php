@@ -5,8 +5,10 @@ namespace App\Livewire\Postulaciones;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
 use App\Enums\MotivoDescarte;
+use App\Enums\MotorMatching;
 use App\Livewire\Concerns\PreguntaSiCancelarEntrevistas;
 use App\Livewire\Concerns\SeActualizaSola;
+use App\Matching\MatchResult;
 use App\Models\Cv;
 use App\Models\Entrevista;
 use App\Models\Evaluacion;
@@ -199,7 +201,15 @@ class Detalle extends Component
         );
         $terminos = collect($cobertura->items)->flatMap(fn (array $i) => $analisis->terminos($i['requisito']))->all();
 
+        // El resultado guardado del matching (el mismo del porcentaje y de la selección) manda en la ficha: mostrar aquí
+        // la búsqueda básica de palabras, con otro resultado, confundía. La básica queda para cuando no hay cálculo.
+        $porRequisito = $postulacion->match_detalle
+            ? collect(MatchResult::desdeArreglo($postulacion->match_detalle)->requisitos)->keyBy('requisitoId')
+            : collect();
+
         return view('livewire.postulaciones.detalle', [
+            'porRequisito' => $porRequisito,
+            'conIa' => $postulacion->match_motor === MotorMatching::Http,
             'cv' => $cv,
             // Subió otro CV después de postular: se avisa, el de esta postulación sigue siendo el enviado.
             'cvMasReciente' => $cv !== null && $postulacion->candidato?->cvActual !== null && $postulacion->candidato->cvActual->id !== $cv->id

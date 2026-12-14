@@ -72,7 +72,18 @@ it('muestra el tablero con las seis columnas y el match de cada tarjeta', functi
         ->assertSee('Nimbus Corp — 3 postulaciones activas.')
         ->assertSeeInOrder(['Postulado', 'En revisión', 'Entrevista', 'Oferta', 'Contratado', 'Descartado'])
         ->assertSee('88%')
-        ->assertSee('Descartar a Elena Ruiz', false);
+        // Descartar no es una «×» en la tarjeta (se leía como «cerrar»): está rotulado en el panel de la postulación.
+        ->assertDontSee('aria-label="Descartar a Elena Ruiz"', false);
+});
+
+it('al abrir una tarjeta ofrece la ficha completa y «Descartar…» rotulado', function () {
+    Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->call('abrir', $this->elena->id)
+        ->assertSee('Abrir ficha completa')
+        ->assertSee('Descartar…')
+        ->call('confirmarDescarte', $this->elena->id)
+        ->assertSet('mostrarDetalle', false)
+        ->assertSet('mostrarDescarte', true);
 });
 
 it('abre desde el menú la vacante activa más reciente', function () {

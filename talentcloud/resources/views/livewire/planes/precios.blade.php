@@ -21,7 +21,7 @@
         <dl class="grid gap-4">
             <div>
                 <dt class="font-semibold">¿Qué es una vacante activa?</dt>
-                <dd class="m-0 text-neutral-800">Una vacante abierta o en revisión. Los borradores y las vacantes cerradas no cuentan.</dd>
+                <dd class="m-0 text-neutral-800">Una vacante abierta o pausada. Los borradores y las vacantes cerradas no cuentan.</dd>
             </div>
             <div>
                 <dt class="font-semibold">¿Qué pasa si se agota el cupo de IA del mes?</dt>

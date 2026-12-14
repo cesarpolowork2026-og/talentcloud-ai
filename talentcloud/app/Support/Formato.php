@@ -79,4 +79,14 @@ class Formato
 
         return $texto.' '.($redondeado == 1.0 ? 'día' : 'días');
     }
+
+    /** Puntaje de una evaluación: "6,5/10" (coma decimal, como en el resto de la aplicación); sin puntaje, "—/10". */
+    public static function puntaje(float|int|string|null $puntaje): string
+    {
+        if ($puntaje === null || $puntaje === '') {
+            return '—/10';
+        }
+
+        return str_replace('.', ',', rtrim(rtrim(number_format((float) $puntaje, 1, '.', ''), '0'), '.')).'/10';
+    }
 }

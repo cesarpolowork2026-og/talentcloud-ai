@@ -262,6 +262,7 @@ class Central extends Component
 
         $this->postulacionSeleccionada = $postulacion->id;
         $this->motivoDescarte = '';
+        $this->mostrarDetalle = false;
         $this->mostrarDescarte = true;
     }
 

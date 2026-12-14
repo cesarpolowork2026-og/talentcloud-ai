@@ -100,7 +100,42 @@
         </x-ui.card>
     </div>
 
-    @if ($cobertura->total() > 0)
+    @if ($porRequisito->isNotEmpty() && $vacante?->requisitos->isNotEmpty())
+        @php($cumple = \App\Matching\CumplimientoDeRequisitos::de($postulacion->match_detalle, $vacante->requisitos))
+        <x-ui.card @class(['mb-6 max-w-[980px]', 'card-ia' => $conIa])>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="card-kicker">Requisitos de la vacante frente al CV</div>
+                @if ($conIa)
+                    <x-ui.ia-sello />
+                @else
+                    <span class="text-12 text-neutral-700">Análisis básico</span>
+                @endif
+            </div>
+            <p class="m-0 text-14"><strong>{{ $cumple->resumen() }}</strong> · {{ $postulacion->matchPorcentaje() }}% de coincidencia</p>
+            <ul class="m-0 grid list-none gap-3 p-0">
+                @foreach ($vacante->requisitos as $requisito)
+                    @php($r = $porRequisito->get($requisito->id))
+                    <li class="grid gap-1" wire:key="requisito-{{ $requisito->id }}">
+                        <div class="flex flex-wrap items-center gap-2 text-14">
+                            <span class="font-semibold">{{ $requisito->competencia?->nombre }}</span>
+                            <x-ui.tag :tone="$requisito->tipo->tono()">{{ $requisito->tipo->etiqueta() }}</x-ui.tag>
+                            @if ($r)
+                                <x-ui.estado :valor="$r->nivel" />
+                            @else
+                                <x-ui.tag tone="outline">Sin calcular</x-ui.tag>
+                            @endif
+                        </div>
+                        @if ($r?->evidencia)
+                            <blockquote class="m-0 border-l-2 border-divider pl-3 text-13 text-neutral-800">{{ $r->evidencia }}</blockquote>
+                        @elseif ($r && $r->motivo !== '')
+                            <p class="m-0 text-13 text-neutral-700">{{ $r->motivo }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+            <p class="m-0 text-13 text-neutral-700">Orienta y explica: no mueve ni descarta a nadie. <a href="{{ route('matching.show', $postulacion) }}" wire:navigate>Ver cómo se calculó</a></p>
+        </x-ui.card>
+    @elseif ($cobertura->total() > 0)
         <x-ui.card class="mb-6 max-w-[980px]" kicker="Requisitos de la vacante frente al CV">
             <p class="m-0 text-14">
                 <strong>Cubre {{ $cobertura->cubiertos() }} de {{ $cobertura->total() }} requisitos</strong>
@@ -178,7 +213,7 @@
         <x-ui.card kicker="Evaluaciones">
             @forelse ($evaluaciones as $evaluacion)
                 <div class="flex flex-wrap items-baseline justify-between gap-2 text-14" wire:key="evaluacion-{{ $evaluacion->id }}">
-                    <span>{{ $evaluacion->evaluador?->name }}@if ($evaluacion->puntaje !== null) · {{ str_replace('.', ',', (string) $evaluacion->puntaje) }}/10 @endif</span>
+                    <span>{{ $evaluacion->evaluador?->name }}@if ($evaluacion->puntaje !== null) · {{ \App\Support\Formato::puntaje($evaluacion->puntaje) }} @endif</span>
                     <x-ui.estado :valor="$evaluacion->estado" />
                 </div>
             @empty

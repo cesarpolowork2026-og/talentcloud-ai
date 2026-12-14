@@ -30,9 +30,9 @@
         placeholder="{{ $placeholder }}"
         @if ($error && $errors->has($error)) aria-invalid="true" @endif
         x-on:input="escribir()"
-        x-on:focus="abrir()"
+        x-on:focus="if (elegida === '') abrir()"
         x-on:click="if (! abierto) abrir()"
-        x-on:keydown.arrow-down.prevent="mover(1)"
+        x-on:keydown.arrow-down.prevent="abierto ? mover(1) : abrir()"
         x-on:keydown.arrow-up.prevent="mover(-1)"
         x-on:keydown.enter.prevent="confirmar()"
         x-on:keydown.escape="if (abierto) { $event.stopPropagation(); cerrar() }"

@@ -27,6 +27,9 @@
     <div class="mb-6 flex flex-wrap items-center gap-2 text-15 text-neutral-700">
         <x-ui.estado :valor="$vacante->estado" />
         <span>{{ $vacante->empresa?->nombre }} · {{ $vacante->lugarYModalidad() }} · {{ $vacante->postulaciones_count }} {{ $vacante->postulaciones_count === 1 ? 'candidato' : 'candidatos' }}</span>
+        @if ($vacante->estado === EstadoVacante::EnRevision)
+            <span class="w-full text-14">No se publica ni recibe postulaciones nuevas; el proceso con quienes ya postularon sigue igual.</span>
+        @endif
         @if ($vacante->estado === EstadoVacante::Abierta)
             {{-- Publicada: tiene página en la bolsa pública de empleos y se puede difundir. --}}
             <x-vacantes.compartir :vacante="$vacante" class="sm:ml-auto" />
@@ -134,14 +137,15 @@
                         </x-ui.field>
                     @endif
                 </div>
-                <div class="grid gap-3 sm:grid-cols-3">
-                    <x-ui.field label="Jornada (opcional)" for="vacante-jornada" error="jornada">
-                        <x-ui.select wire:model="jornada" id="vacante-jornada" :options="$jornadas" placeholder="Sin indicar" class="w-full" error="jornada" :disabled="! $editable" />
-                    </x-ui.field>
-                    <x-ui.field label="Sueldo mensual mínimo (S/)" for="vacante-sueldo-minimo" error="sueldoMinimo" hint="Opcional. Quien postula lo ve en la bolsa de empleos.">
+                {{-- La jornada en su propia fila: en la columna lateral, tres campos juntos cortaban «Tiempo completo». --}}
+                <x-ui.field label="Jornada (opcional)" for="vacante-jornada" error="jornada">
+                    <x-ui.select wire:model="jornada" id="vacante-jornada" :options="$jornadas" placeholder="Sin indicar" class="w-full" error="jornada" :disabled="! $editable" />
+                </x-ui.field>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <x-ui.field label="Sueldo mínimo (S/ al mes)" for="vacante-sueldo-minimo" error="sueldoMinimo" hint="Opcional. Quien postula lo ve en la bolsa de empleos.">
                         <x-ui.input wire:model="sueldoMinimo" id="vacante-sueldo-minimo" inputmode="numeric" placeholder="1500" error="sueldoMinimo" :disabled="! $editable" />
                     </x-ui.field>
-                    <x-ui.field label="Sueldo mensual máximo (S/)" for="vacante-sueldo-maximo" error="sueldoMaximo">
+                    <x-ui.field label="Sueldo máximo (S/ al mes)" for="vacante-sueldo-maximo" error="sueldoMaximo">
                         <x-ui.input wire:model="sueldoMaximo" id="vacante-sueldo-maximo" inputmode="numeric" placeholder="2200" error="sueldoMaximo" :disabled="! $editable" />
                     </x-ui.field>
                 </div>

@@ -78,7 +78,7 @@ it('muestra los resultados como en el prototipo', function () {
         ->assertSee('Resultados de las evaluaciones registradas por los reclutadores.')
         ->assertSee('Buscar candidato o vacante…')
         ->assertSeeInOrder(['Candidato', 'Vacante', 'Evaluador', 'Puntaje', 'Estado'])
-        ->assertSeeInOrder(['Elena Ruiz', 'Desarrollador Backend', 'Marta Solís', '8.6/10', 'Aprobado']);
+        ->assertSeeInOrder(['Elena Ruiz', 'Desarrollador Backend', 'Marta Solís', '8,6/10', 'Aprobado']);
 });
 
 it('muestra el detalle con los criterios y el comentario', function () {
@@ -86,7 +86,7 @@ it('muestra el detalle con los criterios y el comentario', function () {
         ->call('verDetalle', $this->evaluacion->id)
         ->assertSee('Evaluación · Elena Ruiz')
         ->assertSee('Evaluador: Marta Solís')
-        ->assertSee('Puntaje: 8.6/10')
+        ->assertSee('Puntaje: 8,6/10')
         ->assertSee('Estado: Aprobado')
         ->assertSee('Resolución de problemas')
         ->assertSee('Sólida en backend.')
@@ -116,7 +116,7 @@ it('muestra el promedio en vivo mientras se puntúa', function () {
         ->call('abrirFormulario')
         ->set('puntajes.conocimiento_tecnico', '9')
         ->set('puntajes.comunicacion', '8')
-        ->assertSeeHtml('Promedio: <strong>8.5/10</strong>');
+        ->assertSeeHtml('Promedio: <strong>8,5/10</strong>');
 });
 
 it('exige puntuar cada criterio entre 0 y 10', function (array $puntajes) {

@@ -44,14 +44,14 @@ it('usa tonos con significado fijo (dirección visual B)', function () {
 it('renderiza un estado con su etiqueta y tono', function () {
     expect(Blade::render('<x-ui.estado :valor="$e" />', ['e' => EstadoVacante::EnRevision]))
         ->toContain('tag tag-aviso')
-        ->toContain('En revisión');
+        ->toContain('Pausada');
 });
 
 it('ofrece las opciones de un estado en el orden declarado', function () {
     expect(EstadoVacante::opciones())->toBe([
         'borrador' => 'Borrador',
         'abierta' => 'Abierta',
-        'en_revision' => 'En revisión',
+        'en_revision' => 'Pausada',
         'cerrada' => 'Cerrada',
     ]);
 });

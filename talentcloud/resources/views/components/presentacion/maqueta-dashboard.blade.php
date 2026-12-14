@@ -17,7 +17,7 @@
             <thead><tr><th>Vacante</th><th>Candidatos</th><th>Estado</th></tr></thead>
             <tbody>
                 <tr><td>Desarrollador Backend</td><td>7</td><td><x-ui.tag tone="accent" class="!text-10">Abierta</x-ui.tag></td></tr>
-                <tr><td>Data Analyst</td><td>3</td><td><x-ui.tag class="!text-10">En revisión</x-ui.tag></td></tr>
+                <tr><td>Data Analyst</td><td>3</td><td><x-ui.tag class="!text-10">Pausada</x-ui.tag></td></tr>
                 <tr><td>Product Designer</td><td>5</td><td><x-ui.tag tone="accent" class="!text-10">Abierta</x-ui.tag></td></tr>
             </tbody>
         </table>
