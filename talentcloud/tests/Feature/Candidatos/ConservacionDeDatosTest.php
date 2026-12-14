@@ -84,14 +84,14 @@ it('no elimina a quien también está en un proceso de otra empresa', function (
 });
 
 it('elimina solos a los candidatos sin cuenta que superan el plazo de conservación', function () {
-    config(['talentcloud.retencion.meses_sin_cuenta' => 24]);
+    config(['talentcloud.retencion.meses_sin_cuenta' => 12]);
     $antiguo = Candidato::factory()->registradoPor($this->empresa)->create(['nombre' => 'Antiguo']);
     $p = Postulacion::factory()->paraVacante($this->vacante)->create(['candidato_id' => $antiguo->id]);
-    Candidato::query()->whereKey($antiguo->id)->update(['updated_at' => now()->subMonths(25)]);
-    Postulacion::sinFiltroDeEmpresa()->whereKey($p->id)->update(['updated_at' => now()->subMonths(25)]);
+    Candidato::query()->whereKey($antiguo->id)->update(['updated_at' => now()->subMonths(13)]);
+    Postulacion::sinFiltroDeEmpresa()->whereKey($p->id)->update(['updated_at' => now()->subMonths(13)]);
 
     $conCuentaAntiguo = Candidato::factory()->conCuenta(User::factory()->postulante()->create())->create();
-    Candidato::query()->whereKey($conCuentaAntiguo->id)->update(['updated_at' => now()->subMonths(30)]);
+    Candidato::query()->whereKey($conCuentaAntiguo->id)->update(['updated_at' => now()->subMonths(18)]);
 
     $this->artisan('talentcloud:depurar-candidatos-sin-cuenta --simular')->expectsOutputToContain('1 candidatos sin cuenta')->assertSuccessful();
     expect(Candidato::find($antiguo->id))->not->toBeNull();
@@ -104,10 +104,10 @@ it('elimina solos a los candidatos sin cuenta que superan el plazo de conservaci
 });
 
 it('una postulación reciente renueva el plazo de conservación', function () {
-    Candidato::query()->whereKey($this->registrado->id)->update(['updated_at' => now()->subMonths(30)]);
+    Candidato::query()->whereKey($this->registrado->id)->update(['updated_at' => now()->subMonths(18)]);
 
-    expect(Candidato::query()->sinCuentaVencidos(24)->pluck('id')->all())->toBe([])
-        ->and($this->registrado->fresh()->conservarHasta()->toDateString())->toBe(Carbon::parse($this->postulacion->updated_at)->addMonths(24)->toDateString());
+    expect(Candidato::query()->sinCuentaVencidos(12)->pluck('id')->all())->toBe([])
+        ->and($this->registrado->fresh()->conservarHasta()->toDateString())->toBe(Carbon::parse($this->postulacion->updated_at)->addMonths(12)->toDateString());
 });
 
 it('eliminar la cuenta del postulante sigue borrando su perfil y sus CV', function () {
@@ -130,5 +130,5 @@ it('la política de privacidad informa el uso de IA, la revisión humana y el pl
         ->assertSee('115-2025-PCM')
         ->assertSee('La IA orienta; no decide.')
         ->assertSee('Revisión humana y explicación')
-        ->assertSee('hasta 24 meses desde la última actividad');
+        ->assertSee('hasta 12 meses desde la última actividad');
 });

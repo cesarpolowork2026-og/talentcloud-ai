@@ -82,7 +82,7 @@ return [
     | CV, postulaciones, entrevistas y evaluaciones (talentcloud:depurar-candidatos-sin-cuenta).
     */
     'retencion' => [
-        'meses_sin_cuenta' => (int) env('RETENCION_MESES_SIN_CUENTA', 24),
+        'meses_sin_cuenta' => (int) env('RETENCION_MESES_SIN_CUENTA', 12),
     ],
 
     /*
