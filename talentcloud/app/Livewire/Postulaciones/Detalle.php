@@ -231,6 +231,8 @@ class Detalle extends Component
                 'vacante.empresa',
                 'vacante.requisitos.competencia',
                 'entrevistas.entrevistador:id,name',
+                // Opinión independiente: sin las ajenas si entrevistó y aún no evalúa (Evaluacion::visiblesPara).
+                'evaluaciones' => fn ($q) => $q->visiblesPara($this->usuario()),
                 'evaluaciones.evaluador:id,name',
             ])
             ->find($this->postulacionId);
@@ -267,6 +269,7 @@ class Detalle extends Component
                 ? app(SiguientePasoDeLaPostulacion::class)->para($postulacion, $entrevistas, $postulacion->evaluaciones->count(), $puedeEvaluar)
                 : null,
             'historial' => $this->historial($postulacion),
+            'evaluacionesOcultas' => Evaluacion::query()->where('postulacion_id', $postulacion->id)->ocultasPara($this->usuario())->count(),
             'diasSinAvances' => $postulacion->diasSinAvances(
                 $entrevistas->where('estado', '!=', EstadoEntrevista::Cancelada)->max('inicia_at'),
             ),

@@ -18,6 +18,13 @@
         </x-ui.seg>
     </div>
 
+    @if ($ocultas > 0)
+        <p class="-mt-2 mb-4 flex max-w-[90ch] items-start gap-2 text-14 text-neutral-800" role="note">
+            <x-ui.icon name="eye-slash" :size="18" class="mt-0.5 shrink-0 text-neutral-700" />
+            <span>{{ $ocultas === 1 ? 'Hay 1 evaluación de tu equipo' : 'Hay '.$ocultas.' evaluaciones de tu equipo' }} sobre personas que entrevistaste: {{ $ocultas === 1 ? 'la verás' : 'las verás' }} cuando registres la tuya. Así tu opinión no se ve influida por la de los demás.</span>
+        </p>
+    @endif
+
     @if ($vista === 'comparar')
         {{-- Comparar: las postulaciones evaluadas de una vacante, lado a lado. Ordena; no decide. --}}
         @if (! $vacanteElegida)
@@ -58,7 +65,7 @@
                     @foreach ($criterios as $criterio)
                         <th>{{ $criterio->etiqueta() }}</th>
                     @endforeach
-                    <th>Puntaje</th><th>Coincidencia IA</th><th>Etapa</th>
+                    <th>Puntaje</th><th>Recomendación</th><th>Coincidencia IA</th><th>Etapa</th>
                 </x-slot:head>
                 @foreach ($comparativa as $fila)
                     <tr wire:key="comparar-{{ $fila['postulacion_id'] }}">
@@ -66,6 +73,12 @@
                             <a href="{{ route('postulaciones.show', $fila['postulacion_id']) }}" wire:navigate class="font-semibold">{{ $fila['candidato'] }}</a>
                             <div class="text-12 text-neutral-700">{{ $fila['evaluaciones'] }} {{ $fila['evaluaciones'] === 1 ? 'evaluación' : 'evaluaciones' }}</div>
                         </td>
+                        @if ($fila['oculta'])
+                            <td colspan="{{ count($criterios) + 2 }}" class="text-13 text-neutral-700">
+                                Registra tu evaluación para ver la del equipo.
+                                <a href="{{ route('evaluaciones.index', ['evaluar' => $fila['postulacion_id']]) }}" wire:navigate>Evaluar</a>
+                            </td>
+                        @else
                         @foreach ($criterios as $criterio)
                             @php($nota = $fila['criterios'][$criterio->value])
                             <td>{{ $nota === null ? '—' : str_replace('.', ',', (string) $nota) }}</td>
@@ -76,13 +89,22 @@
                                 <x-ui.tag tone="accent" class="ml-1">Mayor puntaje</x-ui.tag>
                             @endif
                         </td>
+                        <td class="min-w-[210px]">
+                            <ul class="m-0 grid list-none gap-1 p-0 text-13">
+                                @foreach ($fila['recomendaciones'] as $valor => $cuantos)
+                                    @php($opcion = \App\Enums\EstadoEvaluacion::from($valor))
+                                    <li class="whitespace-nowrap"><x-ui.estado :valor="$opcion" /> <span class="tabular text-neutral-700">× {{ $cuantos }}</span></li>
+                                @endforeach
+                            </ul>
+                        </td>
+                        @endif
                         <td>{{ $fila['match'] === null ? '—' : $fila['match'].'%' }}</td>
                         <td><x-ui.tag tone="neutral">{{ $fila['etapa'] }}</x-ui.tag></td>
                     </tr>
                 @endforeach
             </x-ui.table>
             <p class="mt-3 max-w-[80ch] text-13 text-neutral-700">
-                Promedio de cada criterio entre quienes evaluaron a cada persona, ordenado por puntaje. «Mayor puntaje» resume solo las evaluaciones registradas:
+                Promedio de cada criterio entre quienes evaluaron a cada persona, ordenado por puntaje, y cuántas personas recomiendan cada opción. «Mayor puntaje» resume solo las evaluaciones registradas:
                 no sustituye lo que viste en la entrevista ni las notas del equipo, y la decisión es tuya.
             </p>
         @endif
@@ -102,7 +124,7 @@
     @else
         <x-ui.actualizable><x-ui.table>
             <x-slot:head>
-                <th>Candidato</th><th>Vacante</th>@if ($vistaGlobal)<th>Empresa</th>@endif<th>Evaluador</th><th>Puntaje</th><th>Estado</th>
+                <th>Candidato</th><th>Vacante</th>@if ($vistaGlobal)<th>Empresa</th>@endif<th>Evaluador</th><th>Puntaje</th><th>Recomendación</th>
             </x-slot:head>
             @foreach ($filas as $evaluacion)
                 <tr class="tc-row" wire:key="evaluacion-{{ $evaluacion->id }}" wire:click="verDetalle({{ $evaluacion->id }})">
@@ -128,7 +150,7 @@
             <p class="m-0 whitespace-pre-line">Vacante: {{ App\Support\Formato::vacante($seleccionada->postulacion?->vacante) }}
 Evaluador: {{ $seleccionada->evaluador?->name }}
 Puntaje: {{ \App\Support\Formato::puntaje($seleccionada->puntaje) }}
-Estado: {{ $seleccionada->estado->etiqueta() }}</p>
+Recomendación: {{ $seleccionada->estado->etiqueta() }}</p>
             @if ($seleccionada->criterios)
                 <ul class="m-0 mt-3 grid gap-1 pl-0 text-14" aria-label="Criterios">
                     @foreach ($seleccionada->criterios as $criterio)
@@ -162,6 +184,18 @@ Estado: {{ $seleccionada->estado->etiqueta() }}</p>
                 </x-ui.field>
             @endif
 
+            @if ($porConfirmar !== [])
+                <div class="ia-bloque !gap-1 !p-3">
+                    <p class="m-0 text-14 font-semibold">Requisitos que la entrevista debía confirmar</p>
+                    <ul class="m-0 grid gap-1 pl-5 text-14">
+                        @foreach ($porConfirmar as $r)
+                            <li>{{ $r['competencia'] }}@if ($r['obligatorio']) <span class="text-13 text-neutral-700">· obligatorio</span>@endif <span class="text-13 text-neutral-700">· el CV: {{ mb_strtolower($r['nivel']) }}</span></li>
+                        @endforeach
+                    </ul>
+                    <p class="m-0 text-13 text-neutral-700">Según el análisis del CV. Tenlo en cuenta al puntuar y en tu comentario.</p>
+                </div>
+            @endif
+
             <fieldset class="grid gap-3 sm:grid-cols-2">
                 <legend class="mb-1 text-13 text-neutral-700">Criterios (de 0 a 10)</legend>
                 @foreach ($criterios as $criterio)
@@ -183,9 +217,22 @@ Estado: {{ $seleccionada->estado->etiqueta() }}</p>
             <x-ui.field label="Comentario" for="evaluacion-comentario" error="comentario">
                 <x-ui.textarea wire:model="comentario" id="evaluacion-comentario" rows="3" error="comentario" />
             </x-ui.field>
-            <x-ui.field label="Estado" for="evaluacion-estado" error="estadoEvaluacion">
-                <x-ui.select wire:model="estadoEvaluacion" id="evaluacion-estado" :options="$estados" class="w-full" />
-            </x-ui.field>
+            <fieldset class="grid gap-2">
+                <legend class="mb-1 text-14 font-semibold">Tu recomendación</legend>
+                @foreach ($recomendaciones as $opcion)
+                    <label class="flex cursor-pointer items-start gap-2 rounded border border-divider bg-white p-2 has-[:checked]:border-accent-700 has-[:checked]:bg-accent-100">
+                        <input type="radio" name="estadoEvaluacion" value="{{ $opcion->value }}" wire:model="estadoEvaluacion" class="mt-1" />
+                        <span class="grid text-14">
+                            <span class="font-semibold">{{ $opcion->etiqueta() }}</span>
+                            <span class="text-13 text-neutral-700">{{ $opcion->descripcion() }}</span>
+                        </span>
+                    </label>
+                @endforeach
+                @error('estadoEvaluacion')
+                    <p class="field-error m-0" role="alert">{{ $message }}</p>
+                @enderror
+                <p class="m-0 text-13 text-neutral-700">Es tu opinión: la decisión de avanzar la toma el equipo.</p>
+            </fieldset>
         </form>
         <x-slot:actions>
             <x-ui.button x-on:click="open = false">Cancelar</x-ui.button>

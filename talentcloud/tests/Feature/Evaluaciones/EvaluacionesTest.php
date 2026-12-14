@@ -77,8 +77,8 @@ it('muestra los resultados como en el prototipo', function () {
         ->assertOk()
         ->assertSee('Resultados de las evaluaciones registradas por los reclutadores.')
         ->assertSee('Buscar candidato o vacante…')
-        ->assertSeeInOrder(['Candidato', 'Vacante', 'Evaluador', 'Puntaje', 'Estado'])
-        ->assertSeeInOrder(['Elena Ruiz', 'Desarrollador Backend', 'Marta Solís', '8,6/10', 'Aprobado']);
+        ->assertSeeInOrder(['Candidato', 'Vacante', 'Evaluador', 'Puntaje', 'Recomendación'])
+        ->assertSeeInOrder(['Elena Ruiz', 'Desarrollador Backend', 'Marta Solís', '8,6/10', 'Recomiendo avanzar']);
 });
 
 it('muestra el detalle con los criterios y el comentario', function () {
@@ -87,7 +87,7 @@ it('muestra el detalle con los criterios y el comentario', function () {
         ->assertSee('Evaluación · Elena Ruiz')
         ->assertSee('Evaluador: Marta Solís')
         ->assertSee('Puntaje: 8,6/10')
-        ->assertSee('Estado: Aprobado')
+        ->assertSee('Recomendación: Recomiendo avanzar')
         ->assertSee('Resolución de problemas')
         ->assertSee('Sólida en backend.')
         ->assertSee('Editar');
@@ -136,6 +136,7 @@ it('no deja evaluar dos veces la misma postulación', function () {
     Livewire::test(Listado::class)->call('abrirFormulario')
         ->set('postulacionId', (string) $this->elena->id)
         ->set('puntajes', ['conocimiento_tecnico' => '5', 'comunicacion' => '5', 'resolucion_de_problemas' => '5', 'ajuste_cultural' => '5'])
+        ->set('estadoEvaluacion', 'aprobado')
         ->call('guardar')
         ->assertHasErrors(['postulacionId'])
         ->assertSee('Ya evaluaste a Elena Ruiz para Desarrollador Backend: edita tu evaluación.');
@@ -195,6 +196,7 @@ it('no muestra ni deja evaluar postulaciones de otra empresa', function () {
     Livewire::test(Listado::class)->call('abrirFormulario')
         ->set('postulacionId', (string) $postulacionAjena->id)
         ->set('puntajes', ['conocimiento_tecnico' => '5', 'comunicacion' => '5', 'resolucion_de_problemas' => '5', 'ajuste_cultural' => '5'])
+        ->set('estadoEvaluacion', 'aprobado')
         ->call('guardar')
         ->assertHasErrors(['postulacionId']);
 });

@@ -130,7 +130,7 @@ class AnotarActividad
             $this->anotar(
                 $evaluacion->postulacion,
                 TipoActividad::EvaluacionAprobada,
-                "{$evaluacion->evaluador?->name} aprobó la evaluación de {$evaluacion->postulacion->candidato?->nombre}.",
+                "{$evaluacion->evaluador?->name} recomendó avanzar con {$evaluacion->postulacion->candidato?->nombre}.",
                 $evaluacion->evaluador,
             );
         }

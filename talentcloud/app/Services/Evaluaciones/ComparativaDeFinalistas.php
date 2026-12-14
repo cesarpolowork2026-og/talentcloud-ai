@@ -3,7 +3,9 @@
 namespace App\Services\Evaluaciones;
 
 use App\Enums\CriterioEvaluacion;
+use App\Enums\EstadoEvaluacion;
 use App\Models\Evaluacion;
+use App\Models\User;
 use App\Models\Vacante;
 use Illuminate\Support\Collection;
 
@@ -15,10 +17,15 @@ use Illuminate\Support\Collection;
 class ComparativaDeFinalistas
 {
     /**
-     * @return list<array{postulacion_id: int, candidato: string, etapa: string, match: int|null, evaluaciones: int, criterios: array<string, float|null>, promedio: float|null}>
+     * Con $para, una postulación que esa persona entrevistó y aún no evaluó sale sin cifras ni recomendaciones
+     * (`oculta`): primero su propia opinión (Evaluacion::visiblesPara).
+     *
+     * @return list<array{postulacion_id: int, candidato: string, etapa: string, match: int|null, evaluaciones: int, criterios: array<string, float|null>, promedio: float|null, recomendaciones: array<string, int>, oculta: bool}>
      */
-    public function para(Vacante $vacante): array
+    public function para(Vacante $vacante, ?User $para = null): array
     {
+        $porOpinar = $para === null ? [] : array_flip(Evaluacion::postulacionesPorOpinarDe($para)->pluck('postulacion_id')->map(fn ($id) => (int) $id)->all());
+
         return Evaluacion::query()
             // Solo lo que la fila usa: sin el análisis de matching (match_detalle) de cada postulación.
             ->with([
@@ -28,17 +35,17 @@ class ComparativaDeFinalistas
             ->whereHas('postulacion', fn ($q) => $q->where('vacante_id', $vacante->id))
             ->get()
             ->groupBy('postulacion_id')
-            ->map(fn (Collection $grupo) => $this->fila($grupo))
-            ->sortByDesc(fn (array $fila) => $fila['promedio'] ?? -1)
+            ->map(fn (Collection $grupo, $postulacionId) => $this->fila($grupo, isset($porOpinar[(int) $postulacionId])))
+            ->sortByDesc(fn (array $fila) => $fila['oculta'] ? -2 : ($fila['promedio'] ?? -1))
             ->values()
             ->all();
     }
 
     /**
      * @param  Collection<int, Evaluacion>  $evaluaciones  Las de una misma postulación.
-     * @return array{postulacion_id: int, candidato: string, etapa: string, match: int|null, evaluaciones: int, criterios: array<string, float|null>, promedio: float|null}
+     * @return array{postulacion_id: int, candidato: string, etapa: string, match: int|null, evaluaciones: int, criterios: array<string, float|null>, promedio: float|null, recomendaciones: array<string, int>, oculta: bool}
      */
-    private function fila(Collection $evaluaciones): array
+    private function fila(Collection $evaluaciones, bool $oculta = false): array
     {
         $postulacion = $evaluaciones->first()->postulacion;
         $notas = $evaluaciones->flatMap(fn (Evaluacion $e) => $e->criterios ?? []);
@@ -47,7 +54,16 @@ class ComparativaDeFinalistas
         $criterios = [];
         foreach (CriterioEvaluacion::cases() as $criterio) {
             $valores = $notas->where('nombre', $criterio->etiqueta())->pluck('puntaje');
-            $criterios[$criterio->value] = $valores->isEmpty() ? null : round((float) $valores->avg(), 1);
+            $criterios[$criterio->value] = $valores->isEmpty() || $oculta ? null : round((float) $valores->avg(), 1);
+        }
+
+        // Cuántas personas recomiendan cada opción, en el orden del formulario y solo las que tienen alguna.
+        $recomendaciones = [];
+        foreach (EstadoEvaluacion::enOrdenDeRecomendacion() as $opcion) {
+            $n = $evaluaciones->filter(fn (Evaluacion $e) => $e->estado === $opcion)->count();
+            if ($n > 0 && ! $oculta) {
+                $recomendaciones[$opcion->value] = $n;
+            }
         }
 
         return [
@@ -57,7 +73,9 @@ class ComparativaDeFinalistas
             'match' => $postulacion?->matchPorcentaje(),
             'evaluaciones' => $evaluaciones->count(),
             'criterios' => $criterios,
-            'promedio' => $puntajes->isEmpty() ? null : round((float) $puntajes->avg(), 1),
+            'promedio' => $puntajes->isEmpty() || $oculta ? null : round((float) $puntajes->avg(), 1),
+            'recomendaciones' => $recomendaciones,
+            'oculta' => $oculta,
         ];
     }
 }

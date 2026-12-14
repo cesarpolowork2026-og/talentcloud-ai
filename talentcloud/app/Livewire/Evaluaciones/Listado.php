@@ -5,9 +5,12 @@ namespace App\Livewire\Evaluaciones;
 use App\DTO\EvaluacionData;
 use App\Enums\CriterioEvaluacion;
 use App\Enums\EstadoEvaluacion;
+use App\Enums\NivelCoincidencia;
+use App\Enums\TipoRequisito;
 use App\Exports\EvaluacionesExport;
 use App\Livewire\Concerns\SeActualizaSola;
 use App\Livewire\Concerns\WithListado;
+use App\Matching\MatchResult;
 use App\Models\Entrevista;
 use App\Models\Evaluacion;
 use App\Models\Postulacion;
@@ -65,8 +68,8 @@ class Listado extends Component
 
     public string $comentario = '';
 
-    // "estado" ya es el filtro del listado (WithListado).
-    public string $estadoEvaluacion = 'pendiente';
+    // La recomendación (columna `estado`; "estado" ya es el filtro del listado). Vacía: hay que elegirla.
+    public string $estadoEvaluacion = '';
 
     public function mount(): void
     {
@@ -143,7 +146,9 @@ class Listado extends Component
         ], attributes: [
             'postulacionId' => 'candidato',
             'puntajes.*' => 'puntaje',
-            'estadoEvaluacion' => 'estado',
+            'estadoEvaluacion' => 'recomendación',
+        ], messages: [
+            'estadoEvaluacion.required' => 'Elige tu recomendación.',
         ]);
 
         $evaluacionData = new EvaluacionData(
@@ -184,7 +189,7 @@ class Listado extends Component
     {
         $this->authorize('viewAny', Evaluacion::class);
 
-        return Excel::download(new EvaluacionesExport($this->filtrar($evaluaciones->consultaListado()->latest())), 'evaluaciones-'.now()->format('Y-m-d').'.xlsx');
+        return Excel::download(new EvaluacionesExport($this->filtrar($evaluaciones->consultaListado()->visiblesPara($this->usuario())->latest())), 'evaluaciones-'.now()->format('Y-m-d').'.xlsx');
     }
 
     public function updatedVista(string $valor): void
@@ -245,9 +250,12 @@ class Listado extends Component
         $seleccionada = $this->evaluacionSeleccionada ? $evaluaciones->buscar($this->evaluacionSeleccionada) : null;
 
         return view('livewire.evaluaciones.listado', [
-            'filas' => $comparando ? null : $this->listar($evaluaciones->consultaListado()->latest()),
+            'filas' => $comparando ? null : $this->listar($evaluaciones->consultaListado()->visiblesPara($this->usuario())->latest()),
+            // Opinión independiente: cuántas del equipo no ve aún porque le falta registrar la suya.
+            'ocultas' => Evaluacion::query()->ocultasPara($this->usuario())->count(),
             'vacanteElegida' => $vacanteElegida,
-            'comparativa' => $vacanteElegida ? $comparativa->para($vacanteElegida) : [],
+            'comparativa' => $vacanteElegida ? $comparativa->para($vacanteElegida, $this->usuario()) : [],
+            'porConfirmar' => $this->mostrarFormulario ? $this->porConfirmar() : [],
             // Admin SaaS: columna "Empresa" (ve las evaluaciones de todas).
             'vistaGlobal' => app(TenantContext::class)->esGlobal(),
             'seleccionada' => $seleccionada,
@@ -256,8 +264,40 @@ class Listado extends Component
                 : '',
             'enEdicion' => $this->editando ? $evaluaciones->buscar($this->editando) : null,
             'criterios' => CriterioEvaluacion::cases(),
-            'estados' => EstadoEvaluacion::opciones(),
+            'recomendaciones' => EstadoEvaluacion::enOrdenDeRecomendacion(),
         ]);
+    }
+
+    /**
+     * Requisitos que el análisis no dio por cumplidos en la postulación que se evalúa: lo que la entrevista debía
+     * confirmar. Solo recuerda; no cambia nada del análisis.
+     *
+     * @return list<array{competencia: string, obligatorio: bool, nivel: string}>
+     */
+    private function porConfirmar(): array
+    {
+        $id = $this->editando !== null
+            ? Evaluacion::query()->whereKey($this->editando)->value('postulacion_id')
+            : (ctype_digit($this->postulacionId) ? (int) $this->postulacionId : null);
+
+        $postulacion = $id ? Postulacion::query()->with('vacante.requisitos.competencia:id,nombre')->find($id) : null;
+        if ($postulacion === null || $postulacion->match_detalle === null || $postulacion->vacante === null) {
+            return [];
+        }
+
+        $porRequisito = collect(MatchResult::desdeArreglo($postulacion->match_detalle)->requisitos)->keyBy('requisitoId');
+
+        return $postulacion->vacante->requisitos
+            ->map(fn ($r) => ['requisito' => $r, 'resultado' => $porRequisito->get($r->id)])
+            ->filter(fn (array $f) => $f['resultado'] !== null && $f['resultado']->nivel !== NivelCoincidencia::Coincide)
+            ->map(fn (array $f) => [
+                'competencia' => (string) $f['requisito']->competencia?->nombre,
+                'obligatorio' => $f['requisito']->tipo === TipoRequisito::Obligatorio,
+                'nivel' => $f['resultado']->nivel->etiqueta(),
+            ])
+            ->sortByDesc('obligatorio')
+            ->values()
+            ->all();
     }
 
     private function prepararFormulario(): void

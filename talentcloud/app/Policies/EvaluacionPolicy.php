@@ -23,10 +23,15 @@ class EvaluacionPolicy
         return in_array($user->rol(), [Rol::Empresa, Rol::Reclutador], true);
     }
 
+    /** Quien entrevistó y aún no evaluó no ve las evaluaciones ajenas de esa postulación (Evaluacion::visiblesPara). */
     public function view(User $user, Evaluacion $evaluacion): bool
     {
-        return $user->tieneRol(Rol::Admin)
-            || ($this->viewAny($user) && $user->empresa_id === $evaluacion->empresa_id);
+        if ($user->tieneRol(Rol::Admin)) {
+            return true;
+        }
+
+        return $this->viewAny($user) && $user->empresa_id === $evaluacion->empresa_id
+            && Evaluacion::query()->whereKey($evaluacion->id)->visiblesPara($user)->exists();
     }
 
     public function update(User $user, Evaluacion $evaluacion): bool

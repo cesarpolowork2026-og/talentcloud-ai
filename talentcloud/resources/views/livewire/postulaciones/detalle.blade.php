@@ -301,14 +301,19 @@
                 @endforelse
             </x-ui.card>
 
-            <x-ui.card kicker="Evaluaciones">
+            <x-ui.card kicker="Evaluaciones y recomendaciones">
+                @if ($evaluacionesOcultas > 0)
+                    <p class="m-0 text-14 text-neutral-800">{{ $evaluacionesOcultas === 1 ? '1 persona del equipo ya la evaluó' : $evaluacionesOcultas.' personas del equipo ya la evaluaron' }}. Lo verás cuando registres tu evaluación: así tu opinión es independiente.</p>
+                @endif
                 @forelse ($evaluaciones as $evaluacion)
                     <div class="flex flex-wrap items-baseline justify-between gap-2 text-14" wire:key="evaluacion-{{ $evaluacion->id }}">
                         <span>{{ $evaluacion->evaluador?->name }}@if ($evaluacion->puntaje !== null) · {{ \App\Support\Formato::puntaje($evaluacion->puntaje) }} @endif</span>
                         <x-ui.estado :valor="$evaluacion->estado" />
                     </div>
                 @empty
-                    <p class="m-0 text-14 text-neutral-700">Aún no hay evaluaciones registradas.</p>
+                    @if ($evaluacionesOcultas === 0)
+                        <p class="m-0 text-14 text-neutral-700">Aún no hay evaluaciones registradas.</p>
+                    @endif
                 @endforelse
             </x-ui.card>
 

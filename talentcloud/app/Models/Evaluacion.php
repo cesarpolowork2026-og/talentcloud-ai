@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\EstadoEntrevista;
 use App\Enums\EstadoEvaluacion;
 use App\Tenancy\BelongsToEmpresa;
 use Database\Factories\EvaluacionFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +23,45 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Evaluacion extends Model
 {
+    /**
+     * Opinión independiente: quien entrevistó a una persona (entrevista realizada) y aún no registra su evaluación no ve
+     * las de los demás sobre esa postulación, para que no lo influyan. La suya siempre la ve. Ids de esas postulaciones.
+     */
+    public static function postulacionesPorOpinarDe(User $usuario): \Illuminate\Database\Query\Builder
+    {
+        return Entrevista::query()
+            ->toBase()
+            ->select('entrevistas.postulacion_id')
+            ->where('entrevistas.entrevistador_id', $usuario->id)
+            ->where('entrevistas.estado', EstadoEntrevista::Completada->value)
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('evaluaciones as propia')
+                ->whereColumn('propia.postulacion_id', 'entrevistas.postulacion_id')
+                ->where('propia.evaluador_id', $usuario->id));
+    }
+
+    /**
+     * Las evaluaciones que esta persona puede ver ahora (ver postulacionesPorOpinarDe).
+     *
+     * @param  Builder<static>  $consulta
+     */
+    public function scopeVisiblesPara(Builder $consulta, User $usuario): void
+    {
+        $consulta->where(fn (Builder $q) => $q
+            ->where('evaluaciones.evaluador_id', $usuario->id)
+            ->orWhereNotIn('evaluaciones.postulacion_id', self::postulacionesPorOpinarDe($usuario)));
+    }
+
+    /**
+     * Las de otras personas que aún no puede ver (para decirle cuántas hay y por qué).
+     *
+     * @param  Builder<static>  $consulta
+     */
+    public function scopeOcultasPara(Builder $consulta, User $usuario): void
+    {
+        $consulta->where('evaluaciones.evaluador_id', '!=', $usuario->id)
+            ->whereIn('evaluaciones.postulacion_id', self::postulacionesPorOpinarDe($usuario));
+    }
+
     /** @use HasFactory<EvaluacionFactory> */
     use BelongsToEmpresa, HasFactory;
 
