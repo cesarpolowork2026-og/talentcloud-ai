@@ -12,16 +12,22 @@
     </x-ui.page-header>
 
     <x-ui.listado-controles
-        placeholder="Buscar vacante o empresa…"
+        :placeholder="$esAdmin ? 'Buscar vacante o empresa…' : 'Buscar vacante…'"
         :estados="$this->opcionesEstado()"
         :estado-actual="$estado"
         :ordenes="$this->opcionesOrden()"
         :direccion="$direccion"
     />
 
+    @unless ($esAdmin)
+        <div class="-mt-2 mb-4">
+            <x-ui.checkbox wire:model.live="soloMias" id="vacantes-mias" name="soloMias">Solo las mías (soy responsable)</x-ui.checkbox>
+        </div>
+    @endunless
+
     @if ($filas->isEmpty())
         @if ($this->hayFiltros())
-            <x-ui.empty-state icon="stack" message="No se encontraron vacantes con estos filtros." />
+            <x-ui.empty-state icon="stack" :message="$soloMias && trim($busqueda) === '' && $estado === '' ? 'No eres responsable de ninguna vacante. Puedes asignártela desde la vacante.' : 'No se encontraron vacantes con estos filtros.'" />
         @else
             <x-ui.empty-state ilustracion="primera-vacante" titulo="Publica tu primera vacante" message="Define sus requisitos y empieza a recibir candidatos: la IA te dirá quién encaja y por qué.">
                 @can('create', App\Models\Vacante::class)
@@ -32,16 +38,32 @@
     @else
         <x-ui.actualizable><x-ui.table>
             <x-slot:head>
-                <th>Vacante</th><th>Empresa</th><th>Ubicación</th><th>Candidatos</th><th>Estado</th><th>Creada</th>
+                <th>Vacante</th>
+                @if ($esAdmin)
+                    <th>Empresa</th>
+                @endif
+                <th>Responsable</th><th>Candidatos</th><th>Por revisar</th><th>Estado</th><th>Última actividad</th>
             </x-slot:head>
             @foreach ($filas as $vacante)
                 <tr class="tc-row" wire:key="vacante-{{ $vacante->id }}" wire:click="verVistaPrevia({{ $vacante->id }})">
-                    <td><x-ui.boton-fila wire:click.stop="verVistaPrevia({{ $vacante->id }})">{{ $vacante->titulo }}</x-ui.boton-fila></td>
-                    <td>{{ $vacante->empresa?->nombre }}</td>
-                    <td>{{ $vacante->lugarYModalidad() }}</td>
-                    <td>{{ $vacante->postulaciones_count }}</td>
+                    <td>
+                        <x-ui.boton-fila wire:click.stop="verVistaPrevia({{ $vacante->id }})">{{ $vacante->titulo }}</x-ui.boton-fila>
+                        <span class="block text-13 text-neutral-700">{{ $vacante->lugarYModalidad() }}</span>
+                    </td>
+                    @if ($esAdmin)
+                        <td>{{ $vacante->empresa?->nombre }}</td>
+                    @endif
+                    <td>{{ $vacante->responsable?->name ?? 'Sin asignar' }}</td>
+                    <td class="tabular">{{ $vacante->postulaciones_count }}</td>
+                    <td class="tabular">
+                        @if ($vacante->por_revisar_count > 0)
+                            <strong>{{ $vacante->por_revisar_count }}</strong>
+                        @else
+                            <span class="text-neutral-700">0</span>
+                        @endif
+                    </td>
                     <td><x-ui.estado :valor="$vacante->estado" /></td>
-                    <td class="text-neutral-600">{{ Formato::fechaCorta($vacante->created_at) }}</td>
+                    <td class="text-neutral-700">{{ Formato::fechaCorta(\Illuminate\Support\Carbon::parse($vacante->actividad_at ?? $vacante->updated_at)) }}</td>
                 </tr>
             @endforeach
         </x-ui.table>

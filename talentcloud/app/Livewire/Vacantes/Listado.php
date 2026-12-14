@@ -17,10 +17,13 @@ use App\Models\Vacante;
 use App\Repositories\Contracts\VacanteRepository;
 use App\Services\Vacantes\CrearVacante;
 use App\Services\Vacantes\OperacionNoPermitida;
+use App\Tenancy\TenantContext;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -30,7 +33,13 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class Listado extends Component
 {
     use SeActualizaSola;
-    use WithListado;
+    use WithListado {
+        hayFiltros as private hayFiltrosDelListado;
+    }
+
+    /** Solo las vacantes que llevo (soy su responsable). */
+    #[Url(as: 'mias', except: false)]
+    public bool $soloMias = false;
 
     // Formulario "Nueva vacante".
     public bool $mostrarFormulario = false;
@@ -60,12 +69,45 @@ class Listado extends Component
         if (request()->boolean('nueva')) {
             $this->abrirFormulario();
         }
+
+        // «Actividad reciente» va de la más movida a la más quieta.
+        if (in_array($this->orden, ['', 'actividad'], true) && $this->direccion === 'asc') {
+            $this->direccion = 'desc';
+        }
+    }
+
+    public function updatedOrden(): void
+    {
+        $this->direccion = $this->orden === 'titulo' ? 'asc' : 'desc';
+        $this->resetPage();
+    }
+
+    public function hayFiltros(): bool
+    {
+        return $this->soloMias || $this->hayFiltrosDelListado();
+    }
+
+    public function updatedSoloMias(): void
+    {
+        $this->resetPage();
+    }
+
+    /**
+     * La consulta del listado y de la exportación, con «Solo las mías».
+     *
+     * @return Builder<Vacante>
+     */
+    private function consulta(VacanteRepository $vacantes): Builder
+    {
+        return $vacantes->consultaListado()
+            ->when($this->soloMias && ! $this->usuario()->tieneRol(Rol::Admin), fn (Builder $q) => $q->where('vacantes.responsable_id', $this->usuario()->id));
     }
 
     /** @return list<string> */
     protected function camposBusqueda(): array
     {
-        return ['titulo', 'empresa.nombre'];
+        // La empresa solo distingue algo en la vista global (admin SaaS); al personal, siempre es la propia.
+        return app(TenantContext::class)->esGlobal() ? ['titulo', 'empresa.nombre'] : ['titulo'];
     }
 
     /** @return array<string, string> Orden de los chips del prototipo. */
@@ -82,10 +124,12 @@ class Listado extends Component
     /** @return array<string, string> */
     protected function opcionesOrden(): array
     {
+        // Lo primero: donde hubo movimiento (una postulación nueva o un cambio en la vacante).
         return [
+            'actividad' => 'Actividad reciente',
             'titulo' => 'Vacante',
             'candidatos' => 'Candidatos',
-            'creada' => 'Fecha',
+            'creada' => 'Fecha de creación',
         ];
     }
 
@@ -94,7 +138,8 @@ class Listado extends Component
         return match ($clave) {
             'candidatos' => 'postulaciones_count',
             'creada' => 'vacantes.created_at',
-            default => 'titulo',
+            'titulo' => 'titulo',
+            default => 'actividad_at',
         };
     }
 
@@ -188,7 +233,7 @@ class Listado extends Component
     {
         $this->authorize('viewAny', Vacante::class);
 
-        return Excel::download(new VacantesExport($this->filtrar($vacantes->consultaListado())), 'vacantes-'.now()->format('Y-m-d').'.xlsx');
+        return Excel::download(new VacantesExport($this->filtrar($this->consulta($vacantes))), 'vacantes-'.now()->format('Y-m-d').'.xlsx');
     }
 
     /** Vacantes que otra persona crea, publica o cierra, y sus postulaciones. */
@@ -203,7 +248,7 @@ class Listado extends Component
         $seleccionada = $this->vacanteSeleccionada ? $vacantes->buscar($this->vacanteSeleccionada) : null;
 
         return view('livewire.vacantes.listado', [
-            'filas' => $this->listar($vacantes->consultaListado()),
+            'filas' => $this->listar($this->consulta($vacantes)),
             'seleccionada' => $seleccionada?->load('empresa')->loadCount('postulaciones'),
             'esAdmin' => $esAdmin,
             'subtitulo' => $esAdmin

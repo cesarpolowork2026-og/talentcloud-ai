@@ -9,6 +9,7 @@ use App\Enums\EtapaPostulacion;
 use App\Models\Entrevista;
 use App\Models\Postulacion;
 use App\Models\User;
+use App\Models\Vacante;
 use App\Repositories\Contracts\EvaluacionRepository;
 use App\Services\Entrevistas\ResumenDeAgenda;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,8 +17,8 @@ use Illuminate\Support\Collection;
 
 /**
  * «Mi día» del reclutador: lo suyo, no lo de toda la empresa. Sus entrevistas (las que él entrevista), las
- * evaluaciones que le faltan y la cola de postulaciones por revisar, que sí es de la empresa porque las postulaciones
- * no se asignan a una persona. Se calcula en cada visita, sin caché: una lista de trabajo no puede estar desfasada.
+ * evaluaciones que le faltan y las colas de postulaciones por revisar y sin avances: de las vacantes que lleva
+ * (responsable) o, si no lleva ninguna activa, de toda la empresa. Se calcula en cada visita, sin caché: una lista de trabajo no puede estar desfasada.
  * Cada consulta pasa por el filtro por empresa del contexto vigente.
  */
 class MiDiaDelReclutadorService
@@ -25,7 +26,17 @@ class MiDiaDelReclutadorService
     /** Filas que se muestran de cada lista (el total aparece aparte y la pantalla completa está a un clic). */
     public const FILAS = 5;
 
+    /** Responsable de vacantes activas: las colas se limitan a sus vacantes. */
+    private ?User $responsable = null;
+
     public function __construct(private readonly EvaluacionRepository $evaluaciones) {}
+
+    /** @param  Builder<Vacante>  $q */
+    private function vacanteActiva(Builder $q): void
+    {
+        $q->whereIn('estado', EstadoVacante::activos())
+            ->when($this->responsable !== null, fn (Builder $v) => $v->where('responsable_id', $this->responsable?->id));
+    }
 
     public function calcular(User $reclutador): MiDiaDelReclutador
     {
@@ -36,18 +47,29 @@ class MiDiaDelReclutadorService
                 'COUNT(*) FILTER (WHERE inicia_at BETWEEN ? AND ? AND estado IN (?, ?)) AS hoy,
                 COUNT(*) FILTER (WHERE inicia_at >= ? AND inicia_at < ? AND estado IN (?, ?)) AS proximas,
                 COUNT(*) FILTER (WHERE inicia_at >= ? AND estado = ?) AS sin_confirmar,
-                COUNT(*) FILTER (WHERE estado IN (?, ?) AND '.Entrevista::SQL_TERMINA_AT.' < ?) AS por_cerrar',
+                COUNT(*) FILTER (WHERE estado IN (?, ?) AND '.Entrevista::SQL_TERMINA_AT.' < ?) AS por_cerrar,
+                EXISTS (SELECT 1 FROM vacantes v WHERE v.responsable_id = ? AND v.estado IN ('.implode(', ', array_fill(0, count(EstadoVacante::activos()), '?')).')) AS lleva_vacantes',
                 [
                     now()->startOfDay(), now()->endOfDay(), EstadoEntrevista::Pendiente->value, EstadoEntrevista::Confirmada->value,
                     now(), now()->addDays(ResumenDeAgenda::DIAS_PROXIMOS), EstadoEntrevista::Pendiente->value, EstadoEntrevista::Confirmada->value,
                     now(), EstadoEntrevista::Pendiente->value,
                     EstadoEntrevista::Pendiente->value, EstadoEntrevista::Confirmada->value, now(),
+                    // La clave compuesta garantiza que sus vacantes son de su empresa.
+                    $reclutador->id, ...array_map(fn (EstadoVacante $e) => $e->value, EstadoVacante::activos()),
                 ],
             )
             ->first();
 
         $agenda = $this->agenda($reclutador);
+        // Quien lleva vacantes activas ve las suyas; quien no lleva ninguna, la cola de toda la empresa.
+        $this->responsable = (bool) ($cifras->lleva_vacantes ?? false) ? $reclutador : null;
         $sinAvances = $this->listaSinAvances();
+        $porRevisar = $this->porRevisar()
+            ->toBase()
+            ->selectRaw('COUNT(*) AS total, COUNT(*) FILTER (WHERE COALESCE(postulaciones.etapa_cambiada_at, postulaciones.created_at) <= ?) AS atrasadas', [
+                now()->subDays((int) EtapaPostulacion::Postulado->diasParaDetenerse()),
+            ])
+            ->first();
 
         return new MiDiaDelReclutador(
             entrevistasHoy: (int) ($cifras->hoy ?? 0),
@@ -58,13 +80,15 @@ class MiDiaDelReclutadorService
             porCerrar: $this->porCerrar($reclutador),
             totalPorEvaluar: $this->evaluaciones->contarPorEvaluar($reclutador),
             porEvaluar: $this->evaluaciones->postulacionesPorEvaluar($reclutador, '', self::FILAS),
-            totalPorRevisar: $this->porRevisar()->count(),
+            totalPorRevisar: (int) ($porRevisar->total ?? 0),
             porRevisar: $this->colaPorRevisar(),
             // Solo con la agenda vacía (una consulta): la tarjeta sugiere a quién entrevistar en lugar de quedar vacía.
             paraEntrevistar: $agenda->isEmpty() ? $this->paraEntrevistar() : new Collection,
             // El total sale de la misma consulta (COUNT(*) OVER () se calcula antes del LIMIT).
             totalSinAvances: (int) ($sinAvances->first()?->getAttribute('total_sin_avances') ?? 0),
             sinAvances: $sinAvances,
+            soloMisVacantes: $this->responsable !== null,
+            porRevisarAtrasadas: (int) ($porRevisar->atrasadas ?? 0),
         );
     }
 
@@ -135,7 +159,7 @@ class MiDiaDelReclutadorService
         return Postulacion::query()
             ->where('etapa', EtapaPostulacion::Postulado)
             ->whereNull('retirada_at')
-            ->whereHas('vacante', fn (Builder $q) => $q->whereIn('estado', EstadoVacante::activos()));
+            ->whereHas('vacante', fn (Builder $q) => $this->vacanteActiva($q));
     }
 
     /**
@@ -148,7 +172,7 @@ class MiDiaDelReclutadorService
     {
         return Postulacion::query()
             ->detenidas([EtapaPostulacion::EnRevision, EtapaPostulacion::Entrevista, EtapaPostulacion::Oferta])
-            ->whereHas('vacante', fn (Builder $q) => $q->whereIn('estado', EstadoVacante::activos()));
+            ->whereHas('vacante', fn (Builder $q) => $this->vacanteActiva($q));
     }
 
     /**

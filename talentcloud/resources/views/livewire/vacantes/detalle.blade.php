@@ -27,6 +27,28 @@
     <div class="mb-6 flex flex-wrap items-center gap-2 text-15 text-neutral-700">
         <x-ui.estado :valor="$vacante->estado" />
         <span>{{ $vacante->empresa?->nombre }} · {{ $vacante->lugarYModalidad() }} · {{ $vacante->postulaciones_count }} {{ $vacante->postulaciones_count === 1 ? 'candidato' : 'candidatos' }}</span>
+        {{-- Responsable: quien la lleva; recibe los avisos de nuevas postulaciones y la ve primero en «Mi día». --}}
+        @if ($puedeAsignar && $equipo !== [])
+            <label class="flex items-center gap-2 text-14">
+                <span class="text-neutral-700">Responsable</span>
+                <select wire:model.live="responsableId" class="input !h-8 !w-auto !py-0 text-14">
+                    @if ($vacante->responsable_id === null)
+                        <option value="">Sin asignar</option>
+                    @endif
+                    @if ($vacante->responsable && ! $vacante->responsable->estaActivo())
+                        <option value="{{ $vacante->responsable_id }}">{{ $vacante->responsable->name }} (inactivo)</option>
+                    @endif
+                    @foreach ($equipo as $id => $nombre)
+                        <option value="{{ $id }}">{{ $nombre }}</option>
+                    @endforeach
+                </select>
+            </label>
+        @else
+            <span>· Responsable: {{ $vacante->responsable?->name ?? 'sin asignar' }}</span>
+        @endif
+        @error('responsable')
+            <span class="field-error w-full text-14" role="alert">{{ $message }}</span>
+        @enderror
         @if ($vacante->estado === EstadoVacante::EnRevision)
             <span class="w-full text-14">No se publica ni recibe postulaciones nuevas; el proceso con quienes ya postularon sigue igual.</span>
         @endif

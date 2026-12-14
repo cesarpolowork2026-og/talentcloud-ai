@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Enums\EstadoEmpresa;
 use App\Enums\EstadoVacante;
+use App\Enums\EtapaPostulacion;
 use App\Models\Empresa;
 use App\Models\Requisito;
 use App\Models\User;
@@ -17,7 +18,15 @@ class EloquentVacanteRepository implements VacanteRepository
 {
     public function consultaListado(): Builder
     {
-        return Vacante::query()->with('empresa')->withCount('postulaciones');
+        return Vacante::query()
+            ->select('vacantes.*')
+            // Última actividad: la postulación más reciente o el último cambio de la vacante.
+            ->selectRaw('GREATEST(vacantes.updated_at, (SELECT MAX(p.created_at) FROM postulaciones p WHERE p.vacante_id = vacantes.id)) AS actividad_at')
+            ->with(['empresa', 'responsable:id,name'])
+            ->withCount([
+                'postulaciones',
+                'postulaciones as por_revisar_count' => fn (Builder $q) => $q->where('etapa', EtapaPostulacion::Postulado)->whereNull('retirada_at'),
+            ]);
     }
 
     public function buscar(int $id): ?Vacante
@@ -69,7 +78,7 @@ class EloquentVacanteRepository implements VacanteRepository
 
     public function conDetalle(Vacante $vacante): Vacante
     {
-        return $vacante->load(['empresa', 'requisitos.competencia'])->loadCount('postulaciones');
+        return $vacante->load(['empresa', 'responsable:id,name,desactivado_at', 'requisitos.competencia'])->loadCount('postulaciones');
     }
 
     public function crear(Empresa $empresa, array $datos, ?User $creador): Vacante
@@ -77,6 +86,8 @@ class EloquentVacanteRepository implements VacanteRepository
         $vacante = new Vacante($datos);
         $vacante->empresa_id = $empresa->id;
         $vacante->creada_por = $creador?->id;
+        // Quien la crea la lleva, salvo el admin SaaS (no es de la empresa).
+        $vacante->responsable_id = $creador?->empresa_id === $empresa->id ? $creador->id : null;
         $vacante->save();
 
         return $vacante;

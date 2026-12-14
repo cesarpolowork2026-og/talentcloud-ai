@@ -12,9 +12,11 @@ use App\Livewire\Concerns\SeActualizaSola;
 use App\Models\Competencia;
 use App\Models\Postulacion;
 use App\Models\Requisito;
+use App\Models\User;
 use App\Models\Vacante;
 use App\Repositories\Contracts\VacanteRepository;
 use App\Services\Vacantes\ActualizarVacante;
+use App\Services\Vacantes\AsignarResponsable;
 use App\Services\Vacantes\CambiarEstadoVacante;
 use App\Services\Vacantes\GestionarRequisitos;
 use App\Services\Vacantes\OperacionNoPermitida;
@@ -36,6 +38,9 @@ class Detalle extends Component
     public int $vacanteId;
 
     // Datos de la vacante.
+    /** Quien lleva la vacante (id como texto, del selector). */
+    public string $responsableId = '';
+
     public string $titulo = '';
 
     public string $ubicacion = '';
@@ -140,6 +145,21 @@ Qué ofrecemos:
     }
 
     /** Al pasar a remoto el lugar deja de ser una ubicación: se limpia para no arrastrar «Lima». */
+    /** El selector «Responsable» guarda al elegir. */
+    public function updatedResponsableId(string $valor, AsignarResponsable $asignar): void
+    {
+        $vacante = $this->vacante();
+        $this->authorize('update', $vacante);
+        $this->resetErrorBag('responsable');
+
+        try {
+            $asignar->ejecutar($vacante, (int) $valor, $this->usuarioActual());
+        } catch (OperacionNoPermitida $e) {
+            $this->responsableId = (string) ($vacante->responsable_id ?? '');
+            $this->addError('responsable', $e->getMessage());
+        }
+    }
+
     public function updatedModalidad(string $valor): void
     {
         if (Modalidad::tryFrom($valor) === Modalidad::Remoto) {
@@ -268,6 +288,8 @@ Qué ofrecemos:
         return view('livewire.vacantes.detalle', [
             'vacante' => $vacante,
             'editable' => $vacante->estado->esEditable() && auth()->user()?->can('update', $vacante),
+            'puedeAsignar' => auth()->user()?->can('update', $vacante) ?? false,
+            'equipo' => AsignarResponsable::candidatos($vacante->empresa_id)->pluck('name', 'id')->all(),
             'transiciones' => $vacante->estado->transiciones(),
             'catalogo' => Competencia::nombres(),
             'tipos' => TipoRequisito::opciones(),
@@ -304,6 +326,7 @@ Qué ofrecemos:
 
     private function llenarDatos(Vacante $vacante): void
     {
+        $this->responsableId = (string) ($vacante->responsable_id ?? '');
         $this->titulo = $vacante->titulo;
         $this->ubicacion = (string) $vacante->ubicacion;
         $this->modalidad = $vacante->modalidad->value;
@@ -330,5 +353,13 @@ Qué ofrecemos:
         abort_if($requisito === null, 404);
 
         return $requisito;
+    }
+
+    private function usuarioActual(): User
+    {
+        /** @var User $user */
+        $user = auth()->user();
+
+        return $user;
     }
 }

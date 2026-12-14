@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $empresa_id
+ * @property int|null $responsable_id
  * @property string $titulo
  * @property string|null $ubicacion
  * @property Modalidad $modalidad
@@ -113,6 +114,16 @@ class Vacante extends Model
     public function creador(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creada_por');
+    }
+
+    /**
+     * Quien lleva la vacante (por defecto, quien la creó). Recibe sus avisos y la ve primero en «Mi día».
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function responsable(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsable_id');
     }
 
     /**

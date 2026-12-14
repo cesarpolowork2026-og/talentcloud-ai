@@ -34,6 +34,10 @@ final readonly class MiDiaDelReclutador
         public Collection $paraEntrevistar = new Collection,
         public int $totalSinAvances = 0,
         public Collection $sinAvances = new Collection,
+        // true = las colas (por revisar, sin avances) son de las vacantes que lleva; false = de toda la empresa.
+        public bool $soloMisVacantes = false,
+        // Por revisar que ya esperan más de lo normal (EtapaPostulacion::Postulado->diasParaDetenerse()).
+        public int $porRevisarAtrasadas = 0,
     ) {}
 
     /** ¿No le toca nada? Para decir «todo al día» en lugar de listas vacías. */

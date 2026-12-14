@@ -138,7 +138,7 @@ class EnviarAvisos
     {
         $postulacion = $evento->postulacion->loadMissing('candidato');
         // El postulante no tiene contexto de empresa: la vacante se lee sin ese filtro, por su id.
-        $vacante = Vacante::sinFiltroDeEmpresa()->with('creador')->find($postulacion->vacante_id);
+        $vacante = Vacante::sinFiltroDeEmpresa()->with(['creador', 'responsable'])->find($postulacion->vacante_id);
 
         if ($vacante === null) {
             return;
@@ -158,7 +158,7 @@ class EnviarAvisos
     public function handleRetirada(PostulacionRetirada $evento): void
     {
         $postulacion = $evento->postulacion->loadMissing('candidato');
-        $vacante = Vacante::sinFiltroDeEmpresa()->with('creador')->find($postulacion->vacante_id);
+        $vacante = Vacante::sinFiltroDeEmpresa()->with(['creador', 'responsable'])->find($postulacion->vacante_id);
 
         if ($vacante === null) {
             return;
@@ -175,7 +175,7 @@ class EnviarAvisos
     }
 
     /**
-     * Quien creó la vacante y la cuenta de empresa, activos y de esa empresa.
+     * Quien lleva la vacante (o, sin responsable, quien la creó) y la cuenta de empresa, activos y de esa empresa.
      *
      * @return Collection<int, User>
      */
@@ -185,7 +185,7 @@ class EnviarAvisos
             ->deEmpresa($vacante->empresa_id)
             ->role(Rol::Empresa->value)
             ->get()
-            ->push($vacante->creador)
+            ->push($vacante->responsable ?? $vacante->creador)
             ->filter(fn (?User $u) => $u !== null && $u->estaActivo() && $u->empresa_id === $vacante->empresa_id)
             ->unique('id')
             ->values();

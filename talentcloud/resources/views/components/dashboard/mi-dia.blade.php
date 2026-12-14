@@ -1,6 +1,6 @@
 {{--
     «Mi día» del reclutador (dashboard): lo que le toca a él, no a la empresa. Sus entrevistas, las evaluaciones que le
-    faltan y la cola de postulaciones por revisar (esa sí es de la empresa: las postulaciones no se asignan a una persona).
+    faltan y las colas por revisar y sin avances: de las vacantes que lleva o, si no lleva ninguna, de toda la empresa.
     Todo sale de MiDiaDelReclutadorService; aquí solo se pinta.
 --}}
 @props(['dia'])
@@ -18,15 +18,18 @@
     };
 @endphp
 
-{{-- Indicadores: míos primero; «Por revisar» es de la empresa y se dice. --}}
+{{-- Indicadores: míos primero; las colas dicen de quién son (tus vacantes o la empresa). --}}
+@php($deQuien = $dia->soloMisVacantes ? 'tus vacantes' : 'empresa')
 <div class="mb-6 grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));">
     <x-ui.stat label="Mis entrevistas hoy" :value="$dia->entrevistasHoy" />
     <x-ui.stat label="Mis próximos 7 días" :value="$dia->entrevistasProximas" />
     <x-ui.stat label="Por cerrar" :value="$dia->totalPorCerrar" :tono="$dia->totalPorCerrar > 0 ? 'urgente' : null" :detalle="$dia->totalPorCerrar > 0 ? 'Sin cerrarlas no se pueden evaluar' : null" />
     <x-ui.stat label="Por evaluar" :value="$dia->totalPorEvaluar" :highlight="$dia->totalPorEvaluar > 0" />
-    <x-ui.stat label="Por revisar (empresa)" :value="$dia->totalPorRevisar" :highlight="$dia->totalPorRevisar > 0" />
+    {{-- Solo destaca si alguna espera más de lo normal: una cola al día no es una alerta. --}}
+    <x-ui.stat :label="'Por revisar ('.$deQuien.')'" :value="$dia->totalPorRevisar" :highlight="$dia->porRevisarAtrasadas > 0"
+        :detalle="$dia->porRevisarAtrasadas > 0 ? $dia->porRevisarAtrasadas.' esperan más de 3 días' : null" />
     @if ($dia->totalSinAvances > 0)
-        <x-ui.stat label="Sin avances (empresa)" :value="$dia->totalSinAvances" tono="urgente" detalle="Llevan más de lo normal en su etapa" />
+        <x-ui.stat :label="'Sin avances ('.$deQuien.')'" :value="$dia->totalSinAvances" tono="urgente" detalle="Llevan más de lo normal en su etapa" />
     @endif
 </div>
 
@@ -175,7 +178,7 @@
 @if ($dia->totalSinAvances > 0)
     <section class="mb-8" aria-labelledby="sin-avances-titulo">
         <h2 id="sin-avances-titulo" class="mb-1 text-16">Sin avances</h2>
-        <p class="mb-3 mt-0 text-13 text-neutral-700">Postulaciones de la empresa que llevan más de lo normal en su etapa (5 días en revisión u oferta, 7 en entrevista sin una nueva). Decide el siguiente paso o descártalas.</p>
+        <p class="mb-3 mt-0 text-13 text-neutral-700">{{ $dia->soloMisVacantes ? 'Postulaciones de tus vacantes' : 'Postulaciones de la empresa' }} que llevan más de lo normal en su etapa (5 días en revisión u oferta, 7 en entrevista sin una nueva). Decide el siguiente paso o descártalas.</p>
         <x-ui.card class="!gap-0 !p-0">
             <ul class="m-0 list-none p-0">
                 @foreach ($dia->sinAvances as $postulacion)
@@ -204,7 +207,7 @@
 {{-- Cola de trabajo: lo que más espera primero --}}
 <section class="mb-8" aria-labelledby="por-revisar-titulo">
     <h2 id="por-revisar-titulo" class="mb-1 text-16">Postulaciones por revisar</h2>
-    <p class="mb-3 mt-0 text-13 text-neutral-700">Las de toda la empresa que siguen en «Postulado», las más recientes primero.</p>
+    <p class="mb-3 mt-0 text-13 text-neutral-700">{{ $dia->soloMisVacantes ? 'Las de tus vacantes' : 'Las de toda la empresa' }} que siguen en «Postulado», las más recientes primero.</p>
     <x-ui.card class="!gap-0 !p-0">
         @if ($dia->porRevisar->isEmpty())
             <div class="grid justify-items-center gap-2 px-4 py-8 text-center">

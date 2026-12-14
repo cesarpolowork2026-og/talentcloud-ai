@@ -42,10 +42,11 @@ it('muestra la pantalla Vacantes del prototipo', function () {
     $this->get('/vacantes')
         ->assertOk()
         ->assertSee('+ Nueva vacante')
-        ->assertSee('Buscar vacante o empresa…')
+        // Al personal no le sirve la columna Empresa (siempre es la propia).
+        ->assertSee('Buscar vacante…')
         ->assertSeeInOrder(['Todas', 'Abierta', 'Pausada', 'Borrador', 'Cerrada'])
-        ->assertSeeInOrder(['Vacante', 'Empresa', 'Ubicación', 'Candidatos', 'Estado', 'Creada'])
-        ->assertSee('2 sep');
+        ->assertSeeInOrder(['Vacante', 'Responsable', 'Candidatos', 'Por revisar', 'Estado', 'Última actividad'])
+        ->assertDontSee('<th>Empresa</th>', false);
 });
 
 it('muestra solo las vacantes de la propia empresa', function () {
@@ -78,8 +79,8 @@ it('filtra, busca y ordena por candidatos', function () {
         ->assertSeeHtml('>Desarrollador Backend</button>')
         ->assertDontSeeHtml('>Data Analyst</button>')
         ->set('busqueda', '')
+        // Ordenar por candidatos empieza por la que tiene más.
         ->set('orden', 'candidatos')
-        ->call('alternarDireccion')
         ->assertSeeInOrder(['Desarrollador Backend', 'Data Analyst']);
 });
 
