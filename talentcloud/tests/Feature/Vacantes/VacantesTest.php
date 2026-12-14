@@ -328,3 +328,51 @@ it('sugiere requisitos de vacantes parecidas (públicas o propias) y no los de o
         ->call('usarSugerencia', 'Kotlin')
         ->assertSet('competencia', 'Kotlin');
 });
+
+/** Crea una vacante abierta de Vela con esos requisitos (para las sugerencias). */
+function vacanteParecidaCon(Empresa $empresa, string $titulo, array $competencias): Vacante
+{
+    return app(TenantContext::class)->ejecutarGlobal(function () use ($empresa, $titulo, $competencias) {
+        $vacante = Vacante::factory()->deEmpresa($empresa)->enEstado(EstadoVacante::Abierta)->create(['titulo' => $titulo]);
+        foreach ($competencias as $nombre) {
+            Requisito::factory()->create(['vacante_id' => $vacante->id, 'competencia_id' => Competencia::obtenerOCrear($nombre)->id]);
+        }
+
+        return $vacante;
+    });
+}
+
+it('las sugerencias se guían por la especialidad del título, no por el cargo', function () {
+    $datos = app(TenantContext::class)->ejecutarGlobal(fn () => Vacante::factory()->deEmpresa($this->nimbus)->create(['titulo' => 'Analista de Datos Senior']));
+    vacanteParecidaCon($this->vela, 'Analista Contable', ['NIIF', 'SAP']);
+    vacanteParecidaCon($this->vela, 'Analista de Créditos', ['NIIF', 'Riesgo crediticio']);
+    vacanteParecidaCon($this->vela, 'Ingeniero de Datos', ['SQL', 'Python']);
+    vacanteParecidaCon($this->vela, 'Analista de datos (BI)', ['SQL', 'Power BI']);
+
+    // «Datos» es la única palabra de especialidad: las dos vacantes «… de Datos» coinciden del todo y las contables no
+    // cuentan aunque compartan «Analista». SQL va primero porque lo piden las dos.
+    expect(app(SugerenciasDeRequisitos::class)->para($datos))->toBe(['SQL', 'Power BI', 'Python']);
+});
+
+it('no sugiere lo que pide una sola vacante que solo se parece a medias', function () {
+    $react = app(TenantContext::class)->ejecutarGlobal(fn () => Vacante::factory()->deEmpresa($this->nimbus)->create(['titulo' => 'Desarrollador Frontend React']));
+    vacanteParecidaCon($this->vela, 'Frontend Developer', ['Vue', 'CSS']);
+    vacanteParecidaCon($this->vela, 'Desarrollador Frontend Angular', ['CSS', 'Angular']);
+    vacanteParecidaCon($this->vela, 'Desarrollador Backend', ['Java']);
+
+    expect(app(SugerenciasDeRequisitos::class)->para($react))->toBe(['CSS']);
+
+    vacanteParecidaCon($this->vela, 'React Frontend Engineer', ['TypeScript']);
+    expect(app(SugerenciasDeRequisitos::class)->para($react))->toBe(['CSS', 'TypeScript']);
+});
+
+it('las vacantes de la propia empresa pesan más y sin vacantes parecidas no se sugiere nada', function () {
+    $qa = app(TenantContext::class)->ejecutarGlobal(fn () => Vacante::factory()->deEmpresa($this->nimbus)->create(['titulo' => 'QA Engineer']));
+    expect(app(SugerenciasDeRequisitos::class)->para($qa))->toBe([]);
+
+    vacanteParecidaCon($this->vela, 'QA Analyst', ['Selenium']);
+    vacanteParecidaCon($this->nimbus, 'QA Automation', ['Cypress']);
+    vacanteParecidaCon($this->vela, 'DevOps Engineer', ['Docker', 'Kubernetes']);
+
+    expect(app(SugerenciasDeRequisitos::class)->para($qa))->toBe(['Cypress', 'Selenium']);
+});
