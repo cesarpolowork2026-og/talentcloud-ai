@@ -165,3 +165,30 @@ it('«Descargar mis datos» incluye la ficha ampliada y eliminar la cuenta borra
     app(EliminarCuentaDePostulante::class)->ejecutar($renzo);
     expect(Storage::disk('cvs')->allFiles('fotos'))->toBe([]);
 });
+
+it('el postulante elimina su cuenta desde «Mi perfil» con su contraseña y el inicio de sesión lo confirma', function () {
+    $this->actingAs($this->renzo);
+
+    Volt::test('profile.delete-user-form')
+        ->set('password', 'clave-equivocada')
+        ->call('deleteUser')
+        ->assertHasErrors('password');
+    expect(User::find($this->renzo->id))->not->toBeNull();
+
+    Volt::test('profile.delete-user-form')
+        ->set('password', 'password')
+        ->call('deleteUser')
+        ->assertRedirect(route('login'));
+
+    expect(User::find($this->renzo->id))->toBeNull()
+        ->and(Candidato::find($this->candidato->id))->toBeNull()
+        ->and(session('status'))->toContain('Eliminamos tu cuenta y todos tus datos');
+    $this->get(route('login'))->assertSee('Eliminamos tu cuenta y todos tus datos');
+});
+
+it('solo un postulante puede eliminar su cuenta desde «Mi perfil»', function () {
+    $this->actingAs($this->marta);
+
+    Volt::test('profile.delete-user-form')->set('password', 'password')->call('deleteUser')->assertForbidden();
+    expect(User::find($this->marta->id))->not->toBeNull();
+});

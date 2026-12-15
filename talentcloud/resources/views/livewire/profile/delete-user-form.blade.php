@@ -31,6 +31,9 @@ new class extends Component
         $logout();
         $eliminar->ejecutar($user);
 
+        // La sesión ya es otra: el aviso llega al inicio de sesión (sin él no se sabe si funcionó).
+        session()->flash('status', 'Eliminamos tu cuenta y todos tus datos. Gracias por haber usado TalentCloud.');
+
         $this->redirect(route('login'), navigate: true);
     }
 }; ?>
