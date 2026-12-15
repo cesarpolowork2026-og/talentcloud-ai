@@ -2,6 +2,58 @@
  * Página de presentación (/): carrusel de pantallas y maquetas escaladas.
  */
 document.addEventListener('alpine:init', () => {
+    /**
+     * Barra superior de las páginas públicas al desplazarse:
+     * - en cuanto la página baja, la barra se compacta, se vuelve translúcida y lleva sombra;
+     * - al bajar se esconde para dejar lugar al contenido y al subir reaparece;
+     * - una línea fina en su borde inferior muestra cuánto se ha leído de la página.
+     * Nunca se esconde arriba de todo, con el menú abierto ni con el foco dentro (teclado).
+     */
+    window.Alpine.data('barraPublica', () => ({
+        menu: false,
+        desplazada: false,
+        oculta: false,
+        progreso: 0,
+        ultimoY: 0,
+        pendiente: false,
+
+        init() {
+            this.ultimoY = window.scrollY;
+            this.medir();
+            window.addEventListener('scroll', () => {
+                if (this.pendiente) {
+                    return;
+                }
+                this.pendiente = true;
+                requestAnimationFrame(() => {
+                    this.pendiente = false;
+                    this.medir();
+                });
+            }, { passive: true });
+        },
+
+        medir() {
+            const y = Math.max(window.scrollY, 0);
+            const recorrido = document.documentElement.scrollHeight - window.innerHeight;
+            const delta = y - this.ultimoY;
+
+            this.desplazada = y > 8;
+            this.progreso = recorrido > 0 ? Math.min(y / recorrido, 1) : 0;
+
+            if (this.menu || this.$el.contains(document.activeElement) || y < 160) {
+                this.oculta = false;
+            } else if (delta > 6) {
+                this.oculta = true;
+            } else if (delta < -6) {
+                this.oculta = false;
+            }
+
+            if (Math.abs(delta) > 6) {
+                this.ultimoY = y;
+            }
+        },
+    }));
+
     const reducirMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     /**

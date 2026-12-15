@@ -3,6 +3,8 @@
     invitación y errores sin sesión).
     enPresentacion: en / y /login, las anclas marcan la sección visible (necesita
     `seccion` en un x-data superior) e "Iniciar sesión" abre el diálogo de acceso.
+    Al desplazarse (Alpine barraPublica): se compacta y se vuelve translúcida con sombra, se
+    esconde al bajar y reaparece al subir, con una línea de progreso de lectura en su borde.
     lema: muestra «Inteligencia que conecta talento» bajo el logo. Lo llevan las páginas del
     menú (presentación y bolsa de empleos), para que la barra sea la misma al pasar de una a
     otra; los formularios (registro, contraseña…) usan la barra compacta.
@@ -13,15 +15,21 @@
     $secciones = ['inicio' => 'Inicio', 'caracteristicas' => 'Características', 'beneficios' => 'Beneficios', 'seguridad' => 'Seguridad'];
 @endphp
 
-<header class="barra sticky top-0 z-40" x-data="{ menu: false }" x-on:keydown.escape.window="menu = false">
-    <div class="mx-auto flex max-w-[1480px] items-center gap-3 px-4 py-3 sm:gap-6 sm:px-8">
+<header
+    class="barra barra-publica sticky top-0 z-40"
+    x-data="barraPublica"
+    x-on:keydown.escape.window="menu = false"
+    x-on:focusin="oculta = false"
+    :class="{ 'barra-desplazada': desplazada, 'barra-oculta': oculta }"
+>
+    <div class="barra-publica-fila mx-auto flex max-w-[1480px] items-center gap-3 px-4 py-3 sm:gap-6 sm:px-8">
         <a href="{{ route('inicio') }}#inicio" class="shrink-0 hover:no-underline" aria-label="TalentCloud AI, inicio">
             @if ($lema)
                 {{-- El lema como texto: dentro de la imagen, a la altura de la barra, mediría ~6 px. --}}
                 <span class="flex flex-col items-start gap-1">
                     <x-marca tamano="grande" />
                     {{-- En una línea; por debajo de 1280 px no cabe junto a los enlaces y se oculta. --}}
-                    <span class="hidden whitespace-nowrap text-11 uppercase tracking-[0.18em] text-accent-200 xl:block">Inteligencia que conecta talento</span>
+                    <span class="barra-lema hidden whitespace-nowrap text-11 uppercase tracking-[0.18em] text-accent-200 xl:block">Inteligencia que conecta talento</span>
                 </span>
             @else
                 <x-marca tamano="grande" />
@@ -99,4 +107,7 @@
             @endguest
         </ul>
     </nav>
+
+    {{-- Cuánto se ha leído de la página (decorativo). --}}
+    <span class="barra-progreso" aria-hidden="true" :style="`transform: scaleX(${progreso})`"></span>
 </header>
