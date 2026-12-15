@@ -74,7 +74,20 @@ class Cv extends Model
     {
         return fn (Relation $relacion) => $relacion
             ->select(['cvs.id', 'cvs.candidato_id', 'cvs.nombre_original', 'cvs.estado_procesamiento', 'cvs.error', 'cvs.created_at', 'cvs.procesado_at'])
-            ->selectRaw('left(cvs.texto_extraido, 1000) as texto_extraido');
+            ->selectRaw('left(cvs.texto_extraido, 1000) as texto_extraido')
+            ->selectRaw('(cvs.datos_estructurados IS NULL) as sin_analisis_ia');
+    }
+
+    /**
+     * Texto ya leído, pero el análisis con IA (otra tarea en cola) aún no terminó: «0 competencias» sería falso. Con
+     * tope de 3 minutos, por si la IA no responde (entonces se muestra lo que haya). Requiere `ligero()` o la columna.
+     */
+    public function esperaAnalisisDeIa(): bool
+    {
+        return (bool) config('talentcloud.ia.habilitada')
+            && $this->estado_procesamiento === EstadoProcesamientoCv::Procesado
+            && (bool) ($this->getAttribute('sin_analisis_ia') ?? $this->datos_estructurados === null)
+            && $this->procesado_at?->gt(now()->subMinutes(3)) === true;
     }
 
     /**

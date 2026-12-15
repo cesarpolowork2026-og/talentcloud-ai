@@ -1,7 +1,8 @@
 {{-- "Mi currículo" del prototipo (card elev-sm en la vista del postulante). --}}
 @use('App\Enums\EstadoProcesamientoCv')
 @php($procesando = in_array($cv?->estado_procesamiento, [EstadoProcesamientoCv::Pendiente, EstadoProcesamientoCv::Procesando], true))
-<div @if ($procesando) wire:poll.4s="esperarCv" @endif @class(['contents' => $soloSubida])>
+@php($analizandoIa = $cv?->esperaAnalisisDeIa() === true)
+<div @if ($procesando || $analizandoIa) wire:poll.4s="esperarCv" @endif @class(['contents' => $soloSubida])>
     @if ($soloSubida)
         <x-ui.button variant="primary" block wire:click="$set('mostrarSubida', true)">{{ $cv ? 'Subir otro CV' : 'Subir mi CV' }}</x-ui.button>
     @else
@@ -19,6 +20,8 @@
             <x-ui.button variant="ghost" size="sm" class="self-start" wire:click="reintentar">Reintentar análisis</x-ui.button>
         @elseif ($procesando)
             <p class="card-body">Analizando tu CV…</p>
+        @elseif ($analizandoIa)
+            <p class="card-body">La IA está leyendo tu CV para identificar tus competencias…</p>
         @else
             <p class="card-body">
                 Analizado por la IA — {{ $competenciasIa }} {{ $competenciasIa === 1 ? 'competencia detectada' : 'competencias detectadas' }}.

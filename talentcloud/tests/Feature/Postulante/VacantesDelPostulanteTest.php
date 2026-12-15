@@ -452,3 +452,21 @@ it('una vacante abierta se comparte por WhatsApp o copiando su enlace público',
         ->assertSee('https://wa.me/?text='.rawurlencode('Mira esta vacante: Desarrollador Backend en Nimbus Corp '.$enlace), false)
         ->assertSee('Copiar enlace');
 });
+
+it('mientras la IA aún no analiza el CV leído no dice «0 competencias»: avisa que lo está leyendo y espera', function () {
+    config(['talentcloud.ia.habilitada' => true]);
+
+    Livewire::test(MiCurriculo::class)
+        ->assertSee('La IA está leyendo tu CV')
+        ->assertDontSee('competencias detectadas')
+        ->assertSeeHtml('wire:poll.4s="esperarCv"');
+
+    $this->cv->update(['datos_estructurados' => ['competencias' => [], 'analizado_at' => now()->toIso8601String()]]);
+    Livewire::test(MiCurriculo::class)
+        ->assertSee('Analizado por la IA')
+        ->assertDontSeeHtml('wire:poll.4s="esperarCv"');
+
+    // Si la IA no respondió en 3 minutos, se muestra lo que haya en vez de esperar para siempre.
+    $this->cv->update(['datos_estructurados' => null, 'procesado_at' => now()->subMinutes(5)]);
+    Livewire::test(MiCurriculo::class)->assertDontSee('La IA está leyendo tu CV');
+});
