@@ -39,8 +39,9 @@
 
     <main>
         {{-- Hero: mensaje, acciones y la foto principal. --}}
-        <section id="inicio" class="mx-auto max-w-[1480px] px-4 pb-16 pt-10 sm:px-8 xl:pt-14" x-intersect.margin.-45%.0px.-45%.0px="seccion = 'inicio'">
-            <div class="presentacion-hero">
+        <section id="inicio" class="relative isolate overflow-hidden" x-intersect.margin.-45%.0px.-45%.0px="seccion = 'inicio'">
+            <div class="hero-fondo" aria-hidden="true"></div>
+            <div class="presentacion-hero mx-auto max-w-[1480px] px-4 pb-16 pt-10 sm:px-8 xl:pt-14">
                 <div class="presentacion-texto">
                     <p class="mb-3 text-12 uppercase tracking-[0.12em] text-accent-700">— Reclutamiento con IA explicable</p>
                     <h1 class="mb-4 text-[clamp(32px,6vw,44px)] leading-[1.08] [text-wrap:balance] min-[1400px]:text-[40px]">Todo tu reclutamiento en un solo lugar</h1>
@@ -56,25 +57,37 @@
 
                 {{-- Foto realista generada con IA: única excepción a «ilustraciones propias» (ver CLAUDE.md). Persona ficticia,
                      nunca presentada como cliente. Es la imagen principal de la portada: se carga con prioridad. --}}
-                <img
-                    src="{{ asset('presentacion/hero-1600.webp') }}"
-                    srcset="{{ asset('presentacion/hero-800.webp') }} 800w, {{ asset('presentacion/hero-1200.webp') }} 1200w, {{ asset('presentacion/hero-1600.webp') }} 1600w"
-                    sizes="(min-width: 1480px) 860px, (min-width: 1024px) 58vw, 100vw"
-                    width="1600" height="900"
-                    fetchpriority="high"
-                    alt="Una reclutadora trabaja en su laptop rodeada de los CV, el tablero de selección, la agenda de entrevistas y las evaluaciones de su equipo."
-                    class="presentacion-pantallas block h-auto w-full rounded-md shadow-sm"
-                >
+                <div class="presentacion-pantallas hero-foto">
+                    <img
+                        src="{{ asset('presentacion/hero-1600.webp') }}"
+                        srcset="{{ asset('presentacion/hero-800.webp') }} 800w, {{ asset('presentacion/hero-1200.webp') }} 1200w, {{ asset('presentacion/hero-1600.webp') }} 1600w"
+                        sizes="(min-width: 1480px) 860px, (min-width: 1024px) 58vw, 100vw"
+                        width="1600" height="900"
+                        fetchpriority="high"
+                        alt="Una reclutadora trabaja en su laptop rodeada de los CV, el tablero de selección, la agenda de entrevistas y las evaluaciones de su equipo."
+                    >
+
+                    {{-- Ejemplos del producto sobre la foto (decorativos; los datos son ficticios). --}}
+                    <div class="hero-flotante bottom-[14%] left-[2%] hidden sm:flex lg:left-[6%]" aria-hidden="true">
+                        <x-ui.ia-sello />
+                        <span><strong class="font-semibold">Encaje 94 %</strong> · Java, Spring Boot</span>
+                    </div>
+                    <div class="hero-flotante right-[3%] top-[6%] hidden sm:flex" aria-hidden="true">
+                        <x-ui.icon name="check-circle" class="text-exito-700" />
+                        <span><strong class="font-semibold">Entrevista confirmada</strong> · Hoy 10:00</span>
+                    </div>
+                </div>
             </div>
         </section>
 
         {{-- Por dentro: las pantallas del producto (maquetas con datos ficticios), justo después de la primera impresión. --}}
-        <section id="por-dentro" class="bg-surface py-16" aria-labelledby="por-dentro-titulo">
+        <section id="por-dentro" class="relative overflow-hidden bg-gradient-to-b from-surface to-bg py-16" aria-labelledby="por-dentro-titulo">
             <div class="mx-auto max-w-[1480px] px-4 sm:px-8">
-                <x-presentacion.encabezado rotulo="Por dentro" titulo="Así se ve TalentCloud AI" id="por-dentro-titulo">
-                    Vacantes, matching explicable, selección, entrevistas y evaluaciones en las mismas pantallas que usará tu equipo. Ejemplos con datos ficticios.
-                </x-presentacion.encabezado>
-                <x-presentacion.carrusel class="mx-auto max-w-[880px]" :diapositivas="$diapositivas" />
+                <x-presentacion.carrusel :diapositivas="$diapositivas">
+                    <p class="mb-2 text-12 uppercase tracking-[0.12em] text-accent-700">Por dentro</p>
+                    <h2 id="por-dentro-titulo" class="mb-3 text-[clamp(26px,3vw,34px)] leading-[1.15]">Así se ve TalentCloud AI</h2>
+                    <p class="mb-6 max-w-[52ch] text-16 text-neutral-800">Las mismas pantallas que usará tu equipo, de la vacante a la contratación. Elige una para verla.</p>
+                </x-presentacion.carrusel>
             </div>
         </section>
 
