@@ -18,10 +18,10 @@
             <div class="card elev-md !bg-white">
                 <div class="card-kicker">Tiempo en cada etapa</div>
                 <x-grafico.barras rotulo="Días medios en cada etapa" :items="[
-                    ['clave' => 'postulado', 'etiqueta' => 'Postulado', 'valor' => 2.4, 'texto' => '2,4 días'],
-                    ['clave' => 'en_revision', 'etiqueta' => 'En revisión', 'valor' => 9.5, 'texto' => '9,5 días'],
-                    ['clave' => 'entrevista', 'etiqueta' => 'Entrevista', 'valor' => 6.2, 'texto' => '6,2 días'],
-                    ['clave' => 'oferta', 'etiqueta' => 'Oferta', 'valor' => 2, 'texto' => '2 días'],
+                    ['clave' => 'postulado', 'etiqueta' => 'Postulado', 'valor' => 1.6, 'texto' => '1,6 días'],
+                    ['clave' => 'en_revision', 'etiqueta' => 'En revisión', 'valor' => 2.8, 'texto' => '2,8 días'],
+                    ['clave' => 'entrevista', 'etiqueta' => 'Entrevista', 'valor' => 3.6, 'texto' => '3,6 días'],
+                    ['clave' => 'oferta', 'etiqueta' => 'Oferta', 'valor' => 1.4, 'texto' => '1,4 días'],
                 ]" />
             </div>
         </div>

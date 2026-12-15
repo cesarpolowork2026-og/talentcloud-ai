@@ -1,7 +1,7 @@
 {{-- Maqueta: matching explicable, requisito por requisito y con la evidencia del CV. --}}
 <x-presentacion.marco activo="Matching">
     <p class="mb-1 font-heading text-22 font-semibold">Matching inteligente</p>
-    <p class="mb-4 text-12 text-neutral-700">Rosa Paredes — Desarrollador Backend @ Nimbus Corp · 85% de coincidencia global.</p>
+    <p class="mb-4 text-12 text-neutral-700">Rosa Paredes — Desarrollador Backend @ Nimbus Corp · 85 % de coincidencia global.</p>
 
     <div class="grid grid-cols-[1fr_250px] gap-4">
         <div class="grid gap-2">

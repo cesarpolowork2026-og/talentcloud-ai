@@ -8,10 +8,10 @@
             <thead><tr><th>Candidato</th><th>Entrevistador</th><th>Fecha</th><th>Estado</th></tr></thead>
             <tbody>
                 @foreach ([
-                    ['Elena Ruiz', 'Marta Solís', '23 sep · 10:00', 'Confirmada', 'accent'],
+                    ['Elena Ruiz', 'Marta Solís', '22 sep · 10:00', 'Completada', 'outline'],
                     ['Sofía Nieto', 'Marta Solís', '23 sep · 15:00', 'Confirmada', 'accent'],
                     ['Iván Torres', 'Diego Ferro', '24 sep · 09:30', 'Pendiente', 'neutral'],
-                    ['Lucía Prat', 'Marta Solís', '25 sep · 11:00', 'Completada', 'outline'],
+                    ['Lucía Prat', 'Marta Solís', '25 sep · 11:00', 'Confirmada', 'accent'],
                 ] as [$candidato, $entrevistador, $fecha, $estado, $tono])
                     <tr>
                         <td>{{ $candidato }}</td>

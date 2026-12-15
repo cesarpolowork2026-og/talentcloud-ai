@@ -13,7 +13,7 @@
 @endphp
 <x-presentacion.marco activo="Matching">
     <p class="mb-1 font-heading text-22 font-semibold">Cobertura de requisitos</p>
-    <p class="mb-3 text-12 text-neutral-700">Desarrollador Backend @ Nimbus Corp · los 4 primeros del ranking frente a lo que pide la vacante.</p>
+    <p class="mb-3 text-12 text-neutral-700">Desarrollador Backend @ Nimbus Corp · cuatro postulaciones frente a lo que pide la vacante.</p>
 
     <div class="card elev-md !bg-white">
         <div class="viz mapa [&_.mapa-columna_span]:max-h-[88px]">

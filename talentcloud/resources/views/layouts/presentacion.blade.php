@@ -72,7 +72,7 @@
                         <x-ui.ia-sello />
                         <span><strong class="font-semibold">Encaje 94 %</strong> · Java, Spring Boot</span>
                     </div>
-                    <div class="hero-flotante right-[3%] top-[6%] hidden sm:flex" aria-hidden="true">
+                    <div class="hero-flotante bottom-[6%] right-[3%] hidden sm:flex" aria-hidden="true">
                         <x-ui.icon name="check-circle" class="text-exito-700" />
                         <span><strong class="font-semibold">Entrevista confirmada</strong> · Hoy 10:00</span>
                     </div>
