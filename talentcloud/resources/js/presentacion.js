@@ -4,7 +4,7 @@
 document.addEventListener('alpine:init', () => {
     /**
      * Barra superior de las páginas públicas al desplazarse:
-     * - en cuanto la página baja, la barra se compacta, se vuelve translúcida y lleva sombra;
+     * - en cuanto la página baja, la barra lleva sombra (su alto no cambia: el contenido no salta);
      * - al bajar se esconde para dejar lugar al contenido y al subir reaparece;
      * - una línea fina en su borde inferior muestra cuánto se ha leído de la página.
      * Nunca se esconde arriba de todo, con el menú abierto ni con el foco dentro (teclado).
@@ -35,20 +35,25 @@ document.addEventListener('alpine:init', () => {
         medir() {
             const y = Math.max(window.scrollY, 0);
             const recorrido = document.documentElement.scrollHeight - window.innerHeight;
-            const delta = y - this.ultimoY;
 
             this.desplazada = y > 8;
             this.progreso = recorrido > 0 ? Math.min(y / recorrido, 1) : 0;
 
+            // La dirección se decide con el recorrido acumulado, no con cada evento: así un
+            // pequeño rebote del trackpad no la hace aparecer y desaparecer.
+            const delta = y - this.ultimoY;
             if (this.menu || this.$el.contains(document.activeElement) || y < 160) {
                 this.oculta = false;
-            } else if (delta > 6) {
+                this.ultimoY = y;
+            } else if (delta > 40) {
                 this.oculta = true;
-            } else if (delta < -6) {
+                this.ultimoY = y;
+            } else if (delta < -24) {
                 this.oculta = false;
-            }
-
-            if (Math.abs(delta) > 6) {
+                this.ultimoY = y;
+            } else if ((delta > 0 && ! this.oculta) || (delta < 0 && this.oculta)) {
+                // Sigue en la misma dirección: acumula.
+            } else {
                 this.ultimoY = y;
             }
         },

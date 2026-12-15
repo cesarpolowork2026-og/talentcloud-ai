@@ -157,39 +157,36 @@
 }
 
 /* TalentCloud: barra pública al desplazarse (x-presentacion.cabecera + Alpine barraPublica).
-   Compacta, translúcida y con sombra en cuanto la página baja; se esconde al bajar y vuelve al
-   subir. Sin movimiento si se pide reducirlo (solo cambia el fondo). */
+   Solo se animan transform y opacidad (los hace la GPU, sin recalcular la página): la barra no
+   cambia de alto (si cambiara, todo el contenido saltaría) y no usa desenfoque (caro al
+   desplazarse). Lleva sombra en cuanto la página baja, se esconde al bajar y vuelve al subir.
+   Sin movimiento si se pide reducirlo. */
 @layer components {
   .barra-publica {
-    transition: transform 260ms cubic-bezier(.2, .7, .2, 1), background-color 200ms ease, box-shadow 200ms ease;
+    transition: transform 320ms cubic-bezier(.22, .61, .36, 1);
     will-change: transform;
   }
-  .barra-publica .barra-publica-fila { transition: padding 200ms ease; }
-  .barra-publica .barra-lema { transition: opacity 160ms ease, max-height 200ms ease; max-height: 20px; overflow: hidden; }
-
-  .barra-publica.barra-desplazada {
-    background: color-mix(in srgb, var(--color-accent-800) 88%, transparent);
-    -webkit-backdrop-filter: saturate(160%) blur(12px);
-            backdrop-filter: saturate(160%) blur(12px);
-    box-shadow: 0 8px 24px -12px rgb(10 40 50 / 0.45);
+  /* La sombra va en un pseudoelemento y se enciende con opacidad: animar box-shadow repinta. */
+  .barra-publica::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: 0 10px 24px -14px rgb(10 40 50 / 0.55);
+    opacity: 0; transition: opacity 240ms ease;
   }
-  .barra-publica.barra-desplazada .barra-publica-fila { padding-top: 6px; padding-bottom: 6px; }
-  .barra-publica.barra-desplazada .barra-lema { opacity: 0; max-height: 0; }
-
-  .barra-publica.barra-oculta { transform: translateY(-100%); box-shadow: none; }
+  .barra-publica.barra-desplazada::after { opacity: 1; }
+  .barra-publica.barra-oculta { transform: translate3d(0, -100%, 0); }
+  .barra-publica.barra-oculta::after { opacity: 0; }
 
   .barra-progreso {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
-    background: linear-gradient(90deg, var(--color-accent-300), var(--color-ia-300, var(--color-accent-200)));
+    position: absolute; left: 0; right: 0; bottom: 0; height: 2px; z-index: 1;
+    background: linear-gradient(90deg, var(--color-accent-300), var(--color-ia-300));
     transform-origin: left center; transform: scaleX(0);
-    opacity: 0; transition: opacity 200ms ease;
-    pointer-events: none;
+    opacity: 0; transition: opacity 240ms ease;
+    pointer-events: none; will-change: transform;
   }
   .barra-publica.barra-desplazada .barra-progreso { opacity: 1; }
 
   @media (prefers-reduced-motion: reduce) {
-    .barra-publica, .barra-publica .barra-publica-fila, .barra-publica .barra-lema { transition: none; }
+    .barra-publica, .barra-publica::after, .barra-progreso { transition: none; }
     .barra-publica.barra-oculta { transform: none; }
   }
 }
-
