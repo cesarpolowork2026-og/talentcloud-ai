@@ -21,6 +21,10 @@ SECCIONES_PERSONALES = frozenset({SeccionCv.ENCABEZADO, SeccionCv.DATOS_PERSONAL
 MAX_CARACTERES = 500
 _MIN_CARACTERES = 3
 _PUNTO_Y_COMA = re.compile(r"\s*;\s*")
+# Una evidencia semántica describe algo hecho: un rótulo suelto ("Disponibilidad", "Inmediata.") no describe nada
+# y su similitud con cualquier requisito es ruido (un CV de backend "coincidía" en Contabilidad por "Disponibilidad").
+MIN_PALABRAS_DESCRIPTIVO = 3
+_PALABRA = re.compile(r"\w+")
 
 
 def unidades(linea: str) -> Iterator[str]:
@@ -64,11 +68,13 @@ def descriptivos(bloques: Iterable[BloqueDeSeccion], hoy: date) -> list[Fragment
 
     Se dejan fuera las líneas de puesto ("Backend Engineer — Nube Logística (2021 – actualidad)") y la
     formación: son títulos genéricos que se parecen a casi cualquier requisito sin demostrarlo. Siguen
-    contando para la coincidencia exacta (años por puesto) y se guardan en Laravel como el resto.
+    contando para la coincidencia exacta (años por puesto) y se guardan en Laravel como el resto. Tampoco
+    cuentan los de menos de MIN_PALABRAS_DESCRIPTIVO palabras: un rótulo suelto no es evidencia.
     """
     bloques = list(bloques)
     puestos = {bloque.orden: puestos_del_bloque(bloque.lineas, bloque.vinetas, hoy) for bloque in bloques}
-    return construir(
+    fragmentos = construir(
         bloques,
         excluir=lambda bloque, indice: bloque.nombre is SeccionCv.EDUCACION or indice in puestos[bloque.orden],
     )
+    return [f for f in fragmentos if len(_PALABRA.findall(f.texto)) >= MIN_PALABRAS_DESCRIPTIVO]

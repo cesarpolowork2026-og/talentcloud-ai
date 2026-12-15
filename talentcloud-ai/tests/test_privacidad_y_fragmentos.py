@@ -89,6 +89,14 @@ def test_la_evidencia_semantica_describe_lo_que_la_persona_hizo() -> None:
     assert len(fragmentos.construir(bloques)) == 3
 
 
+def test_un_rotulo_suelto_no_es_evidencia_semantica() -> None:
+    # "Disponibilidad" quedó dentro de Habilidades y "coincidía" con Contabilidad por similitud (auditoría 14-12-2026).
+    bloques = segmentar("Habilidades\nJava, MySQL, SQL, Git, Scrum\nDisponibilidad\nInmediata.")
+
+    assert [f.texto for f in fragmentos.descriptivos(bloques, HOY)] == ["Java, MySQL, SQL, Git, Scrum"]
+    assert len(fragmentos.construir(bloques)) == 3
+
+
 @pytest.mark.parametrize(
     ("texto", "seccion", "dudoso"),
     [
