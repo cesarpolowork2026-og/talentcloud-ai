@@ -68,11 +68,11 @@
                     >
 
                     {{-- Ejemplos del producto sobre la foto (decorativos; los datos son ficticios). Simétricos: uno arriba a la izquierda y otro abajo a la derecha, a la misma distancia de sus bordes. --}}
-                    <div class="hero-flotante left-[3%] top-[8%] hidden sm:flex lg:left-[6%]" aria-hidden="true">
+                    <div class="hero-flotante left-[3%] top-[2%] hidden sm:flex lg:left-[6%]" aria-hidden="true">
                         <x-ui.ia-sello />
                         <span><strong class="font-semibold">Encaje 94 %</strong> · Java, Spring Boot</span>
                     </div>
-                    <div class="hero-flotante bottom-[8%] right-[3%] hidden sm:flex lg:right-[6%]" aria-hidden="true">
+                    <div class="hero-flotante bottom-[2%] right-[3%] hidden sm:flex lg:right-[6%]" aria-hidden="true">
                         <x-ui.icon name="check-circle" class="text-exito-700" />
                         <span><strong class="font-semibold">Entrevista confirmada</strong> · Hoy 10:00</span>
                     </div>
