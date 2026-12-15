@@ -42,7 +42,7 @@ document.addEventListener('alpine:init', () => {
             // La dirección se decide con el recorrido acumulado, no con cada evento: así un
             // pequeño rebote del trackpad no la hace aparecer y desaparecer.
             const delta = y - this.ultimoY;
-            if (this.menu || this.$el.contains(document.activeElement) || y < 160) {
+            if (this.menu || this.$el.querySelector(':focus-visible') || y < 160) {
                 this.oculta = false;
                 this.ultimoY = y;
             } else if (delta > 40) {

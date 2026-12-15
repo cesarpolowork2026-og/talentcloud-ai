@@ -65,14 +65,14 @@
         </div>
 
         {{-- Controles: anterior, una marca por pantalla, siguiente y posición. --}}
-        <div class="relative mt-4 flex flex-wrap items-center gap-1">
+        <div class="relative mt-4 flex flex-nowrap items-center sm:gap-1">
             <x-ui.button variant="ghost" icon x-on:click="anterior()" aria-label="Pantalla anterior">
                 <x-ui.icon name="caret-left" />
             </x-ui.button>
             @foreach ($diapositivas as $indice => $diapositiva)
                 <button
                     type="button"
-                    class="grid h-7 w-7 place-items-center"
+                    class="grid h-6 w-6 shrink-0 place-items-center sm:h-7 sm:w-7"
                     x-on:click="ir({{ $indice }})"
                     :aria-current="actual === {{ $indice }} ? 'true' : 'false'"
                     aria-label="Ver pantalla {{ $indice + 1 }}: {{ $diapositiva['etiqueta'] }}"
@@ -87,7 +87,8 @@
             <x-ui.button variant="ghost" icon x-on:click="siguiente()" aria-label="Pantalla siguiente">
                 <x-ui.icon name="caret-right" />
             </x-ui.button>
-            <span class="ml-auto text-13 tabular-nums text-neutral-700" x-text="`${actual + 1} / ${total}`">1 / {{ $total }}</span>
+            {{-- En el celular sobra: los puntos ya dicen en qué pantalla se está. --}}
+            <span class="ml-auto hidden text-13 tabular-nums text-neutral-700 sm:inline" x-text="`${actual + 1} / ${total}`">1 / {{ $total }}</span>
         </div>
 
         {{-- Texto de la pantalla visible: lo leen los lectores de pantalla siempre; a la vista, solo bajo 1024 px

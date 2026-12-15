@@ -28,7 +28,7 @@
             </div>
         </div>
 
-        <x-presentacion.telefono>
+        <x-presentacion.telefono :ejemplo="false">
             <x-presentacion.maqueta-mis-postulaciones-movil />
         </x-presentacion.telefono>
     </div>

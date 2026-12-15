@@ -50,9 +50,9 @@
             @foreach ($columnas as $titulo => $enlaces)
                 <div>
                     <h2 class="mb-3 text-12 font-semibold uppercase tracking-[0.12em] text-accent-200">{{ $titulo }}</h2>
-                    <ul class="m-0 grid list-none gap-2 p-0 text-14">
+                    <ul class="m-0 grid list-none gap-0 p-0 text-14 sm:gap-2">
                         @foreach ($enlaces as $texto => $url)
-                            <li><a href="{{ $url }}" class="barra-enlace">{{ $texto }}</a></li>
+                            <li><a href="{{ $url }}" class="barra-enlace inline-block py-1.5 sm:py-0">{{ $texto }}</a></li>
                         @endforeach
                     </ul>
                 </div>

@@ -18,7 +18,7 @@
     class="barra barra-publica sticky top-0 z-40"
     x-data="barraPublica"
     x-on:keydown.escape.window="menu = false"
-    x-on:focusin="oculta = false"
+    x-on:focusin="if ($event.target.matches(':focus-visible')) oculta = false"
     :class="{ 'barra-desplazada': desplazada, 'barra-oculta': oculta }"
 >
     <div class="mx-auto flex max-w-[1480px] items-center gap-3 px-4 py-3 sm:gap-6 sm:px-8">
@@ -70,7 +70,7 @@
                 aria-label="Menú"
             >
                 <span x-show="! menu"><x-ui.icon name="list" :size="22" /></span>
-                <span x-show="menu" x-cloak><x-ui.icon name="x" :size="22" /></span>
+                <span x-show="menu" x-cloak>{{ svg('phosphor-x', 'shrink-0', ['width' => 22, 'height' => 22, 'aria-hidden' => 'true']) }}</span>
             </button>
             @auth
                 {{-- Verificar correo y confirmar contraseña se ven con sesión iniciada. --}}

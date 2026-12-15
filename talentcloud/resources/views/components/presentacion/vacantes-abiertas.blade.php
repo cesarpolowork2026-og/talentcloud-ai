@@ -8,8 +8,9 @@
         </div>
         {{-- Tres columnas: las 6 vacantes (VacantesAbiertas::CANTIDAD) forman dos filas completas. --}}
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {{-- En el celular, tres: seis tarjetas apiladas alargan demasiado la página («Ver todas las vacantes» lleva al resto). --}}
             @foreach ($vacantes as $vacante)
-                <x-vacantes.tarjeta-publica :vacante="$vacante" :href="route('empleos.show', $vacante->id)" titulo="h3" class="!bg-white">
+                <x-vacantes.tarjeta-publica :vacante="$vacante" :href="route('empleos.show', $vacante->id)" titulo="h3" class="!bg-white {{ $loop->index >= 3 ? 'max-sm:hidden' : '' }}">
                     <x-ui.button size="sm" :href="route('empleos.show', $vacante->id)" aria-label="Ver vacante: {{ $vacante->titulo }}">Ver vacante</x-ui.button>
                 </x-vacantes.tarjeta-publica>
             @endforeach
