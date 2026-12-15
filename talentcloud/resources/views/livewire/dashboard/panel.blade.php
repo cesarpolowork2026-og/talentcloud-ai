@@ -151,46 +151,53 @@
         </section>
 
         {{-- 3 · Estado del sistema y últimas acciones --}}
-        <section class="mb-10 grid gap-4 md:grid-cols-2" aria-labelledby="panel-sistema">
-            <x-ui.card>
-                <div class="card-kicker"><h2 id="panel-sistema" class="m-0 text-inherit">3 · Estado del sistema</h2></div>
-                <p class="m-0 text-14 text-neutral-800">
-                    @if ($plataforma->sistemaSano())
-                        Todo en orden: no hay trabajos fallidos ni CV con error de lectura.
-                    @else
-                        @if ($plataforma->trabajosFallidos > 0)
-                            {{ $plataforma->trabajosFallidos === 1 ? 'Hay 1 trabajo en segundo plano que falló' : 'Hay '.$plataforma->trabajosFallidos.' trabajos en segundo plano que fallaron' }}: conviene revisar el servidor.
-                        @endif
-                        @if ($plataforma->cvConError > 0)
-                            {{ $plataforma->cvConError === 1 ? 'Hay 1 CV que no se pudo leer' : 'Hay '.$plataforma->cvConError.' CV que no se pudieron leer' }} (por ejemplo, un PDF escaneado como imagen): quien lo subió debe adjuntar una versión con texto.
-                        @endif
-                    @endif
-                </p>
-                <ul class="m-0 grid list-none gap-1 p-0 text-14">
-                    <li><strong>{{ $plataforma->trabajosFallidos }}</strong> {{ $plataforma->trabajosFallidos === 1 ? 'trabajo fallido' : 'trabajos fallidos' }}</li>
-                    <li><strong>{{ $plataforma->trabajosEnCola }}</strong> {{ $plataforma->trabajosEnCola === 1 ? 'trabajo en cola' : 'trabajos en cola' }}</li>
-                    <li><strong>{{ $plataforma->cvConError }}</strong> CV con error de lectura</li>
-                </ul>
-            </x-ui.card>
+        <section class="mb-10" aria-labelledby="panel-sistema">
+            <div class="mb-3">
+                <h2 id="panel-sistema" class="m-0 text-16">3 · Estado del sistema</h2>
+                <p class="m-0 mt-1 text-13 text-neutral-700">Trabajos en segundo plano, CV que no se pudieron leer y lo último que hizo la administración.</p>
+            </div>
 
-            <x-ui.card>
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="card-kicker">Últimas acciones de administración</div>
-                    <x-ui.button size="sm" :href="route('auditoria')" wire:navigate>Ver el registro</x-ui.button>
-                </div>
-                @if ($plataforma->ultimasAcciones->isEmpty())
-                    <p class="m-0 text-14 text-neutral-800">Todavía no se registró ninguna acción.</p>
-                @else
-                    <ul class="m-0 grid list-none gap-2 p-0 text-14">
-                        @foreach ($plataforma->ultimasAcciones as $accion)
-                            <li wire:key="accion-{{ $accion->id }}">
-                                {{ $accion->descripcion }}
-                                <span class="block text-13 text-neutral-700">{{ $accion->usuario_nombre }} · {{ \App\Support\Formato::fechaHora($accion->created_at) }}</span>
-                            </li>
-                        @endforeach
+            <div class="grid gap-4 md:grid-cols-2">
+                <x-ui.card>
+                    <div class="card-kicker">Salud del sistema</div>
+                    <p class="m-0 text-14 text-neutral-800">
+                        @if ($plataforma->sistemaSano())
+                            Todo en orden: no hay trabajos fallidos ni CV con error de lectura.
+                        @else
+                            @if ($plataforma->trabajosFallidos > 0)
+                                {{ $plataforma->trabajosFallidos === 1 ? 'Hay 1 trabajo en segundo plano que falló' : 'Hay '.$plataforma->trabajosFallidos.' trabajos en segundo plano que fallaron' }}: conviene revisar el servidor.
+                            @endif
+                            @if ($plataforma->cvConError > 0)
+                                {{ $plataforma->cvConError === 1 ? 'Hay 1 CV que no se pudo leer' : 'Hay '.$plataforma->cvConError.' CV que no se pudieron leer' }} (por ejemplo, un PDF escaneado como imagen): quien lo subió debe adjuntar una versión con texto.
+                            @endif
+                        @endif
+                    </p>
+                    <ul class="m-0 grid list-none gap-1 p-0 text-14">
+                        <li><strong>{{ $plataforma->trabajosFallidos }}</strong> {{ $plataforma->trabajosFallidos === 1 ? 'trabajo fallido' : 'trabajos fallidos' }}</li>
+                        <li><strong>{{ $plataforma->trabajosEnCola }}</strong> {{ $plataforma->trabajosEnCola === 1 ? 'trabajo en cola' : 'trabajos en cola' }}</li>
+                        <li><strong>{{ $plataforma->cvConError }}</strong> CV con error de lectura</li>
                     </ul>
-                @endif
-            </x-ui.card>
+                </x-ui.card>
+
+                <x-ui.card>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="card-kicker">Últimas acciones de administración</div>
+                        <x-ui.button size="sm" :href="route('auditoria')" wire:navigate>Ver el registro</x-ui.button>
+                    </div>
+                    @if ($plataforma->ultimasAcciones->isEmpty())
+                        <p class="m-0 text-14 text-neutral-800">Todavía no se registró ninguna acción.</p>
+                    @else
+                        <ul class="m-0 grid list-none gap-2 p-0 text-14">
+                            @foreach ($plataforma->ultimasAcciones as $accion)
+                                <li wire:key="accion-{{ $accion->id }}">
+                                    {{ $accion->descripcion }}
+                                    <span class="block text-13 text-neutral-700">{{ $accion->usuario_nombre }} · {{ \App\Support\Formato::fechaHora($accion->created_at) }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </x-ui.card>
+            </div>
         </section>
     @else
 
