@@ -70,7 +70,7 @@
                     {{-- Ejemplos del producto sobre la foto (decorativos; los datos son ficticios). Uno arriba a la izquierda y otro abajo a la derecha, junto a sus esquinas. --}}
                     <div class="hero-flotante left-[3%] top-[2%] hidden sm:flex lg:left-[6%]" aria-hidden="true">
                         <x-ui.ia-sello />
-                        <span><strong class="font-semibold">Encaje alto</strong> · Cumple 5 de 5 requisitos</span>
+                        <span><strong class="font-semibold">Encaje alto</strong> · 5 de 5 requisitos</span>
                     </div>
                     <div class="hero-flotante bottom-[0.5%] right-[3%] hidden sm:flex lg:right-[6%]" aria-hidden="true">
                         <x-ui.icon name="check-circle" class="text-exito-700" />
