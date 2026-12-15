@@ -85,7 +85,7 @@
   /* Tarjetas translúcidas sobre la foto (ejemplos del producto, decorativas). */
   .hero-flotante {
     position: absolute; display: flex; align-items: center; gap: var(--space-2);
-    padding: 10px 14px; border-radius: 6px;
+    height: 44px; padding: 0 14px; border-radius: 6px;
     background: color-mix(in srgb, #fff 78%, transparent);
     border: 1px solid color-mix(in srgb, #fff 60%, transparent);
     box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--color-accent-800) 45%, transparent);
