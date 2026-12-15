@@ -13,6 +13,7 @@ use App\Enums\EstadoEvaluacion;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
 use App\Enums\FuenteCompetencia;
+use App\Enums\FuentePostulacion;
 use App\Enums\Modalidad;
 use App\Enums\ModalidadEntrevista;
 use App\Enums\MotivoDescarte;
@@ -431,6 +432,7 @@ class DemoSeeder extends Seeder
         ]);
         $vacante->empresa_id = (int) $autor->empresa_id;
         $vacante->creada_por = $autor->id;
+        $vacante->responsable_id = $autor->id; // quien la crea la lleva, como en EloquentVacanteRepository::crear()
         $vacante->save();
 
         foreach ($requisitos as $orden => [$competencia, $tipo, $peso, $anios]) {
@@ -465,7 +467,10 @@ class DemoSeeder extends Seeder
             $candidato = app(RegistrarCandidato::class)->ejecutar($empresa, new NuevoCandidatoData($nombre, $email, null, $titular, true));
             app(SubirCv::class)->ejecutar($candidato, $this->archivoCv($email), $reclutador);
 
-            return app(PostularCandidato::class)->ejecutar($vacante, $candidato);
+            // Al registrar, el equipo indica de dónde viene la persona (el inicio compara fuentes).
+            $fuentes = [FuentePostulacion::LinkedIn, FuentePostulacion::Referido, FuentePostulacion::PortalDeEmpleo, FuentePostulacion::Feria];
+
+            return app(PostularCandidato::class)->ejecutar($vacante, $candidato, fuente: $fuentes[crc32($email) % count($fuentes)]);
         });
 
         $this->competenciasManuales($postulacion->candidato()->firstOrFail(), $competencias, $empresa);

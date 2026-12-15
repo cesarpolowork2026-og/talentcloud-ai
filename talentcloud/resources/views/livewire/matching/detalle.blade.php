@@ -165,7 +165,7 @@
                         <li wire:key="pregunta-{{ $loop->index }}">{{ $pregunta }}</li>
                     @endforeach
                 </ol>
-                <p class="m-0 text-12 text-neutral-700">Se arman a partir de lo que el CV no respalda o respalda a medias. Son un punto de partida; adáptalas a la conversación.</p>
+                <p class="m-0 text-12 text-neutral-700">Se arman a partir de lo que el CV no respalda o respalda a medias y de los años mínimos que pide el puesto. Son un punto de partida; adáptalas a la conversación.</p>
             </x-ui.card>
         @endif
 
