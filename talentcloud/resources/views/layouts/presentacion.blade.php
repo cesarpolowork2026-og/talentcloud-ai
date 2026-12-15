@@ -55,16 +55,16 @@
                     <p class="mb-0 mt-3 text-13 text-neutral-700">Gratis con una vacante · {{ \App\Enums\PlanEmpresa::DIAS_DE_PRUEBA }} días del plan Pro al empezar · Sin tarjeta · <a href="{{ route('planes') }}" class="whitespace-nowrap underline">Ver planes</a> · <a href="#como-funciona" class="whitespace-nowrap underline">Cómo funciona</a></p>
                 </div>
 
-                {{-- Foto realista generada con IA: única excepción a «ilustraciones propias» (ver CLAUDE.md). Persona ficticia,
+                {{-- Fotos realistas generadas con IA: única excepción a «ilustraciones propias» (ver CLAUDE.md). Persona ficticia,
                      nunca presentada como cliente. Es la imagen principal de la portada: se carga con prioridad. --}}
-                <div class="presentacion-pantallas hero-foto">
+                <div class="presentacion-pantallas foto-fundida">
                     <img
                         src="{{ asset('presentacion/hero-1600.webp') }}"
                         srcset="{{ asset('presentacion/hero-800.webp') }} 800w, {{ asset('presentacion/hero-1200.webp') }} 1200w, {{ asset('presentacion/hero-1600.webp') }} 1600w"
                         sizes="(min-width: 1480px) 860px, (min-width: 1024px) 58vw, 100vw"
                         width="1600" height="900"
                         fetchpriority="high"
-                        alt="Una reclutadora trabaja en su laptop rodeada de los CV, el tablero de selección, la agenda de entrevistas y las evaluaciones de su equipo."
+                        alt="Una reclutadora señala el perfil de una candidata que la IA destacó entre varios; al fondo, un grupo de postulantes."
                     >
 
                     {{-- Ejemplos del producto sobre la foto (decorativos; los datos son ficticios). --}}
@@ -97,9 +97,24 @@
         {{-- Características: lo que hace el producto, junto a la pantalla que lo muestra (maquetas ilustrativas). --}}
         <section id="caracteristicas" class="bg-surface py-16" x-intersect.margin.-45%.0px.-45%.0px="seccion = 'caracteristicas'">
             <div class="mx-auto max-w-[1480px] px-4 sm:px-8">
-                <x-presentacion.encabezado rotulo="Características" titulo="De la vacante a la contratación, sin cambiar de herramienta" class="!mb-12">
-                    Requisitos, CV, tablero de selección, entrevistas, evaluaciones e indicadores en un mismo lugar, con los datos de cada empresa separados de los de las demás.
-                </x-presentacion.encabezado>
+                {{-- Encabezado con foto (excepción de fotos realistas, ver CLAUDE.md): todo el proceso alrededor de una persona. --}}
+                <div class="mb-16 grid items-center gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)] lg:gap-14">
+                    <div>
+                        <p class="mb-2 text-12 uppercase tracking-[0.12em] text-accent-700">Características</p>
+                        <h2 class="mb-4 text-[clamp(26px,3vw,34px)] leading-[1.15]">De la vacante a la contratación, sin cambiar de herramienta</h2>
+                        <p class="m-0 max-w-[52ch] text-16 text-neutral-800">Requisitos, CV, tablero de selección, entrevistas, evaluaciones e indicadores en un mismo lugar, con los datos de cada empresa separados de los de las demás.</p>
+                    </div>
+                    <div class="foto-fundida">
+                        <img
+                            src="{{ asset('presentacion/caracteristicas-1600.webp') }}"
+                            srcset="{{ asset('presentacion/caracteristicas-800.webp') }} 800w, {{ asset('presentacion/caracteristicas-1200.webp') }} 1200w, {{ asset('presentacion/caracteristicas-1600.webp') }} 1600w"
+                            sizes="(min-width: 1480px) 800px, (min-width: 1024px) 55vw, 100vw"
+                            width="1600" height="900"
+                            loading="lazy" decoding="async"
+                            alt="Una reclutadora trabaja en su laptop rodeada de los CV, el tablero de selección, la agenda de entrevistas y las evaluaciones de su equipo."
+                        >
+                    </div>
+                </div>
 
                 <div class="grid gap-16 lg:gap-20">
                     @foreach ([
