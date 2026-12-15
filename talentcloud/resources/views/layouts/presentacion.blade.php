@@ -38,7 +38,7 @@
     <x-presentacion.cabecera en-presentacion lema />
 
     <main>
-        {{-- Hero: mensaje, acciones y pantallas de la app. --}}
+        {{-- Hero: mensaje, acciones y la foto principal. --}}
         <section id="inicio" class="mx-auto max-w-[1480px] px-4 pb-16 pt-10 sm:px-8 xl:pt-14" x-intersect.margin.-45%.0px.-45%.0px="seccion = 'inicio'">
             <div class="presentacion-hero">
                 <div class="presentacion-texto">
@@ -54,7 +54,27 @@
                     <p class="mb-0 mt-3 text-13 text-neutral-700">Gratis con una vacante · {{ \App\Enums\PlanEmpresa::DIAS_DE_PRUEBA }} días del plan Pro al empezar · Sin tarjeta · <a href="{{ route('planes') }}" class="whitespace-nowrap underline">Ver planes</a> · <a href="#como-funciona" class="whitespace-nowrap underline">Cómo funciona</a></p>
                 </div>
 
-                <x-presentacion.carrusel class="presentacion-pantallas" :diapositivas="$diapositivas" />
+                {{-- Foto realista generada con IA: única excepción a «ilustraciones propias» (ver CLAUDE.md). Persona ficticia,
+                     nunca presentada como cliente. Es la imagen principal de la portada: se carga con prioridad. --}}
+                <img
+                    src="{{ asset('presentacion/hero-1600.webp') }}"
+                    srcset="{{ asset('presentacion/hero-800.webp') }} 800w, {{ asset('presentacion/hero-1200.webp') }} 1200w, {{ asset('presentacion/hero-1600.webp') }} 1600w"
+                    sizes="(min-width: 1480px) 860px, (min-width: 1024px) 58vw, 100vw"
+                    width="1600" height="900"
+                    fetchpriority="high"
+                    alt="Una reclutadora trabaja en su laptop rodeada de los CV, el tablero de selección, la agenda de entrevistas y las evaluaciones de su equipo."
+                    class="presentacion-pantallas block h-auto w-full rounded-md shadow-sm"
+                >
+            </div>
+        </section>
+
+        {{-- Por dentro: las pantallas del producto (maquetas con datos ficticios), justo después de la primera impresión. --}}
+        <section id="por-dentro" class="bg-surface py-16" aria-labelledby="por-dentro-titulo">
+            <div class="mx-auto max-w-[1480px] px-4 sm:px-8">
+                <x-presentacion.encabezado rotulo="Por dentro" titulo="Así se ve TalentCloud AI" id="por-dentro-titulo">
+                    Vacantes, matching explicable, selección, entrevistas y evaluaciones en las mismas pantallas que usará tu equipo. Ejemplos con datos ficticios.
+                </x-presentacion.encabezado>
+                <x-presentacion.carrusel class="mx-auto max-w-[880px]" :diapositivas="$diapositivas" />
             </div>
         </section>
 
