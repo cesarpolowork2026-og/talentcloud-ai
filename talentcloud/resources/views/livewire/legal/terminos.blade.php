@@ -39,6 +39,7 @@
             @else
                 <li>El cambio de plan se solicita desde «Mi empresa» y lo aplica el equipo de TalentCloud AI una vez coordinado el pago.</li>
             @endif
+            <li>En el plan Enterprise, el volumen de vacantes, usuarios y análisis con IA, el precio y, si se acuerdan, la integración por API, el inicio de sesión único y los niveles de servicio se fijan en el contrato. Se aplica una política de uso razonable: si el uso supera con amplitud lo acordado o afecta el servicio de otras empresas, lo conversamos para ajustar el contrato; no se bloquea lo existente.</li>
         </ul>
 
         <h2 id="contenido">6. Contenido de cada usuario</h2>

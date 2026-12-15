@@ -7,7 +7,9 @@ namespace App\Enums;
  * más IGV). Se cobra por vacantes activas, no por usuario. Starter y Pro se pagan
  * en línea si hay pasarela (App\Pagos); si no, y para Enterprise, el cambio lo
  * aplica el admin SaaS.
- * Origen de los precios: «Estudio de mercado y planes - TalentCloud AI.docx».
+ * Origen de los precios: «Estudio de mercado y planes - TalentCloud AI.docx»; límites revisados en
+ * «Analisis de mercado y planes - diciembre 2026.md» (Starter 5/5/500, Pro con usuarios sin límite,
+ * Gratis con 50 postulaciones con IA).
  */
 enum PlanEmpresa: string
 {
@@ -38,9 +40,9 @@ enum PlanEmpresa: string
     {
         return match ($this) {
             self::Gratis => 'Para conocer TalentCloud con una vacante.',
-            self::Starter => 'Para pequeñas empresas que contratan de vez en cuando.',
+            self::Starter => 'Para pequeñas empresas que contratan seguido.',
             self::Pro => 'Para equipos de RR. HH. con varios procesos a la vez.',
-            self::Enterprise => 'Para grandes empresas, con contrato y soporte a medida.',
+            self::Enterprise => 'Para grandes empresas: el volumen y las condiciones se acuerdan en el contrato.',
         };
     }
 
@@ -49,20 +51,22 @@ enum PlanEmpresa: string
     {
         return match ($this) {
             self::Gratis => 1,
-            self::Starter => 3,
+            self::Starter => 5,
             self::Pro => 15,
             self::Enterprise => null,
         };
     }
 
-    /** Usuarios activos de la empresa, su cuenta incluida (null = sin límite). */
+    /**
+     * Usuarios activos de la empresa, su cuenta incluida (null = sin límite). Se cobra por vacantes,
+     * no por persona: desde Pro, todo el equipo y los jefes de área entran sin costo.
+     */
     public function limiteUsuarios(): ?int
     {
         return match ($this) {
             self::Gratis => 2,
-            self::Starter => 3,
-            self::Pro => 10,
-            self::Enterprise => null,
+            self::Starter => 5,
+            self::Pro, self::Enterprise => null,
         };
     }
 
@@ -73,8 +77,8 @@ enum PlanEmpresa: string
     public function cupoIaMensual(): ?int
     {
         return match ($this) {
-            self::Gratis => 30,
-            self::Starter => 300,
+            self::Gratis => 50,
+            self::Starter => 500,
             self::Pro => 2000,
             self::Enterprise => null,
         };
@@ -119,11 +123,11 @@ enum PlanEmpresa: string
             self::Gratis => 'Ayuda en línea',
             self::Starter => 'Soporte por correo',
             self::Pro => 'Soporte prioritario y ayuda para empezar',
-            self::Enterprise => 'SLA, SSO, API y facturación a medida',
+            self::Enterprise => 'Soporte dedicado y facturación a medida; a pedido: API, SSO y SLA',
         };
     }
 
-    /** "Hasta 3 vacantes activas, 3 usuarios y 300 postulaciones con IA al mes." */
+    /** "Hasta 5 vacantes activas, 5 usuarios y 500 postulaciones con IA al mes." */
     public function descripcionDeLimites(): string
     {
         $partes = [

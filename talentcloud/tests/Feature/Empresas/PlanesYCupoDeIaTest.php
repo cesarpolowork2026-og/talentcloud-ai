@@ -147,7 +147,7 @@ it('consume un lugar del cupo por postulación, y recalcularla no consume otro',
 
 it('con el cupo del mes agotado usa el análisis básico, lo explica y no llama al servicio', function () {
     iaRespondeParaCupo();
-    ocuparCupo($this->vacante, 30, now());
+    ocuparCupo($this->vacante, PlanEmpresa::Gratis->cupoIaMensual(), now());
     $postulacion = postulacionParaCupo($this->vacante);
 
     CalcularMatch::dispatchSync($this->empresa->id, $postulacion->id);
@@ -169,7 +169,7 @@ it('con el cupo del mes agotado usa el análisis básico, lo explica y no llama 
 
 it('renueva el cupo cada mes: lo usado el mes anterior no cuenta', function () {
     iaRespondeParaCupo();
-    ocuparCupo($this->vacante, 30, now()->subMonthNoOverflow()->startOfMonth());
+    ocuparCupo($this->vacante, PlanEmpresa::Gratis->cupoIaMensual(), now()->subMonthNoOverflow()->startOfMonth());
     $postulacion = postulacionParaCupo($this->vacante);
 
     CalcularMatch::dispatchSync($this->empresa->id, $postulacion->id);
@@ -211,7 +211,7 @@ it('Enterprise no tiene tope de IA', function () {
 
 it('no cuenta el básico por cupo agotado como una falla del servicio de IA', function () {
     iaRespondeParaCupo();
-    ocuparCupo($this->vacante, 30, now());
+    ocuparCupo($this->vacante, PlanEmpresa::Gratis->cupoIaMensual(), now());
     $postulacion = postulacionParaCupo($this->vacante);
     CalcularMatch::dispatchSync($this->empresa->id, $postulacion->id);
 
@@ -225,7 +225,7 @@ it('no cuenta el básico por cupo agotado como una falla del servicio de IA', fu
 
 it('al cambiar de plan rehace con IA las postulaciones en curso que quedaron sin cupo', function () {
     iaRespondeParaCupo();
-    ocuparCupo($this->vacante, 30, now());
+    ocuparCupo($this->vacante, PlanEmpresa::Gratis->cupoIaMensual(), now());
     $postulacion = postulacionParaCupo($this->vacante);
     CalcularMatch::dispatchSync($this->empresa->id, $postulacion->id);
     expect($postulacion->fresh()->ia_sin_cupo)->toBeTrue();

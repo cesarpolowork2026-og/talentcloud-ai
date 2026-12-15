@@ -16,6 +16,8 @@
         default => null,
     };
     $soles = fn (int $monto) => 'S/ '.number_format($monto, 0, ',', ' ');
+    // Total con el IGV (18 %), para que el precio final no sorprenda al pagar.
+    $conIgv = fn (int $monto) => 'S/ '.number_format($monto * 1.18, 2, ',', ' ');
     $cantidad = fn (?int $n, string $uno, string $varios) => $n === null ? ucfirst($varios).' sin límite' : number_format($n, 0, ',', ' ').' '.($n === 1 ? $uno : $varios);
 @endphp
 
@@ -53,18 +55,23 @@
             </p>
             <p class="m-0 text-13 {{ $secundario }}">
                 @if ($plan->precioMensualAnual() !== null)
-                    {{ $soles($plan->precioMensualAnual()) }} al mes con pago anual. Más IGV.
+                    Más IGV ({{ $conIgv($plan->precioMensual()) }} en total).
+                    Con pago anual, {{ $soles($plan->precioMensualAnual()) }} al mes: ahorras {{ $soles(($plan->precioMensual() - $plan->precioMensualAnual()) * 12) }} al año.
                 @elseif ($plan->seCotiza())
-                    Contrato anual, cotizado a medida. Más IGV.
+                    Contrato anual, cotizado según tu volumen. Más IGV.
                 @else
                     Sin tarjeta y sin fecha de vencimiento.
                 @endif
             </p>
 
             <ul class="m-0 grid list-disc gap-1 pl-5 text-14">
-                <li>{{ $cantidad($plan->limiteVacantesActivas(), 'vacante activa', 'vacantes activas') }}</li>
-                <li>{{ $cantidad($plan->limiteUsuarios(), 'usuario', 'usuarios') }}</li>
-                <li>{{ $plan->cupoIaMensual() === null ? 'Matching con IA sin límite' : $cantidad($plan->cupoIaMensual(), 'postulación', 'postulaciones').' con IA al mes' }}</li>
+                @if ($plan->seCotiza())
+                    <li>Vacantes, usuarios y postulaciones con IA sin límites fijos: el volumen se acuerda en el contrato</li>
+                @else
+                    <li>{{ $cantidad($plan->limiteVacantesActivas(), 'vacante activa', 'vacantes activas') }}</li>
+                    <li>{{ $cantidad($plan->limiteUsuarios(), 'usuario', 'usuarios') }}</li>
+                    <li>{{ $cantidad($plan->cupoIaMensual(), 'postulación', 'postulaciones') }} con IA al mes; las demás, con el análisis básico, sin límite</li>
+                @endif
                 <li>{{ $plan->soporte() }}</li>
             </ul>
 
