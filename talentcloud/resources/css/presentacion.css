@@ -66,6 +66,22 @@
     }
   }
 
+  /* En el hero, un difuminado algo menor: es la primera imagen y debe verse nítida. */
+  @media (min-width: 1024px) {
+    .presentacion-hero .foto-fundida img {
+      -webkit-mask-image:
+        linear-gradient(to right, transparent 0, #000 22%),
+        linear-gradient(to left, transparent 0, #000 8%),
+        linear-gradient(to bottom, transparent 0, #000 10%),
+        linear-gradient(to top, transparent 0, #000 16%);
+              mask-image:
+        linear-gradient(to right, transparent 0, #000 22%),
+        linear-gradient(to left, transparent 0, #000 8%),
+        linear-gradient(to bottom, transparent 0, #000 10%),
+        linear-gradient(to top, transparent 0, #000 16%);
+    }
+  }
+
   /* Tarjetas translúcidas sobre la foto (ejemplos del producto, decorativas). */
   .hero-flotante {
     position: absolute; display: flex; align-items: center; gap: var(--space-2);
