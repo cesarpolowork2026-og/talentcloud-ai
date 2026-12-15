@@ -67,14 +67,14 @@
                         alt="Una reclutadora señala el perfil de una candidata que la IA destacó entre varios; al fondo, un grupo de postulantes."
                     >
 
-                    {{-- Ejemplos del producto sobre la foto (decorativos; los datos son ficticios). Simétricos: uno arriba a la izquierda y otro abajo a la derecha, a la misma distancia de sus bordes. --}}
+                    {{-- Ejemplos del producto sobre la foto (decorativos; los datos son ficticios). Uno arriba a la izquierda y otro abajo a la derecha, junto a sus esquinas. --}}
                     <div class="hero-flotante left-[3%] top-[2%] hidden sm:flex lg:left-[6%]" aria-hidden="true">
                         <x-ui.ia-sello />
                         <span><strong class="font-semibold">Encaje alto</strong> · Cumple 5 de 5 requisitos</span>
                     </div>
-                    <div class="hero-flotante bottom-[2%] right-[3%] hidden sm:flex lg:right-[6%]" aria-hidden="true">
+                    <div class="hero-flotante bottom-[0.5%] right-[3%] hidden sm:flex lg:right-[6%]" aria-hidden="true">
                         <x-ui.icon name="check-circle" class="text-exito-700" />
-                        <span><strong class="font-semibold">Entrevista confirmada</strong> · Mañana, 10:00</span>
+                        <span><strong class="font-semibold">Entrevista</strong> · Mañana, 10:00</span>
                     </div>
                 </div>
             </div>
