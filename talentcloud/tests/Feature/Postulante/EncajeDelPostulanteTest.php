@@ -9,6 +9,10 @@ use App\Jobs\AvisarVacanteParaTi;
 use App\Jobs\CalcularEncajes;
 use App\Livewire\Postulante\DetalleVacante;
 use App\Livewire\Postulante\Vacantes;
+use App\Matching\FakeMatchingEngine;
+use App\Matching\MatchingEngineInterface;
+use App\Matching\MatchInput;
+use App\Matching\MatchResult;
 use App\Models\Candidato;
 use App\Models\Competencia;
 use App\Models\Cv;
@@ -224,4 +228,48 @@ it('no dice «Cumples lo obligatorio» si la IA deja un obligatorio en «Revisar
     $this->blade('<x-postulante.encaje-resumen :encaje="$e" :requisitos="$r" />', ['e' => $encaje('coincide'), 'r' => $requisitos])
         ->assertSee('Cumples lo obligatorio')
         ->assertDontSee('Lo obligatorio, en parte');
+});
+
+/** Motor que responde como el servicio de IA (el análisis básico con la marca del motor http). */
+function motorDeIaParaEncajes(): void
+{
+    app()->instance(MatchingEngineInterface::class, new class implements MatchingEngineInterface
+    {
+        public function evaluar(MatchInput $entrada): MatchResult
+        {
+            $basico = app(FakeMatchingEngine::class)->evaluar($entrada);
+
+            return new MatchResult($basico->score, $basico->requisitos, MotorMatching::Http, $basico->resumen);
+        }
+    });
+}
+
+it('un encaje hecho con el análisis básico porque la IA no respondía se rehace con la IA cuando vuelve', function () {
+    calcularEncajesDelCv($this->cv); // la IA no estaba: análisis básico
+    expect(Encaje::sole()->motor)->toBe(MotorMatching::Fake);
+
+    motorDeIaParaEncajes();
+
+    // Recién calculado no se rehace (si la IA sigue caída, no se reintenta en bucle).
+    calcularEncajesDelCv($this->cv);
+    expect(Encaje::sole()->motor)->toBe(MotorMatching::Fake);
+
+    $this->travel(Encaje::REHACER_BASICO_TRAS_MINUTOS + 1)->minutes();
+
+    // Al abrir el detalle de la vacante se pide en segundo plano, sin dejar de mostrar el básico.
+    Livewire::test(DetalleVacante::class, ['id' => $this->vacante->id])->assertSee('Desarrollador Backend');
+    Queue::assertPushed(CalcularEncajes::class, fn (CalcularEncajes $job) => $job->cvId === $this->cv->id);
+
+    calcularEncajesDelCv($this->cv);
+    expect(Encaje::count())->toBe(1)->and(Encaje::sole()->motor)->toBe(MotorMatching::Http);
+});
+
+it('con la IA apagada, un encaje básico no se pide de nuevo', function () {
+    calcularEncajesDelCv($this->cv);
+    $this->travel(Encaje::REHACER_BASICO_TRAS_MINUTOS + 1)->minutes();
+
+    Livewire::test(Vacantes::class);
+    Livewire::test(DetalleVacante::class, ['id' => $this->vacante->id]);
+
+    Queue::assertNotPushed(CalcularEncajes::class);
 });

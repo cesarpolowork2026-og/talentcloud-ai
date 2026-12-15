@@ -154,6 +154,9 @@ class Vacantes extends Component
         $coberturas = $texto === null ? collect() : $this->coberturas($vacantes, $analisis, $texto);
         $resumenes = $texto === null ? collect() : $encajes->resumenes($cv->id);
         $calculando = $texto !== null && $encajes->pedirSiFaltan($cv->id, $coberturas->count(), $resumenes->intersectByKeys($coberturas)->count());
+        if ($texto !== null && ! $calculando) {
+            $encajes->rehacerBasicos($cv->id, $resumenes);
+        }
         $puntajes = $coberturas->map(fn (CoberturaDeRequisitos $c, int $id) => $this->puntaje($c, $resumenes->get($id)));
 
         $consulta = $vacantes->publicadasParaListado()

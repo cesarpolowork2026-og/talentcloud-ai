@@ -126,6 +126,9 @@ class DetalleVacante extends Component
         if ($vacante !== null && $cv?->estado_procesamiento === EstadoProcesamientoCv::Procesado) {
             $encaje = $encajes->de($cv->id, $vacante->id);
             $calculando = $encaje === null && $encajes->pedirSiFaltan($cv->id, 1, 0);
+            if ($encaje !== null) {
+                $encajes->rehacerBasicos($cv->id, [$encaje]);
+            }
         }
 
         return view('livewire.postulante.detalle-vacante', [

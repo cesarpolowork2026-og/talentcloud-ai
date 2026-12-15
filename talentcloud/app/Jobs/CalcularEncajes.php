@@ -3,6 +3,8 @@
 namespace App\Jobs;
 
 use App\Enums\EstadoProcesamientoCv;
+use App\Matching\FakeMatchingEngine;
+use App\Matching\MatchingEngineInterface;
 use App\Models\Cv;
 use App\Models\Encaje;
 use App\Repositories\Contracts\VacanteRepository;
@@ -35,7 +37,7 @@ class CalcularEncajes implements ShouldQueue
         $this->onQueue('ia');
     }
 
-    public function handle(EvaluadorDeEncaje $evaluador, VacanteRepository $vacantes): void
+    public function handle(EvaluadorDeEncaje $evaluador, VacanteRepository $vacantes, MatchingEngineInterface $motor): void
     {
         $cv = Cv::query()
             ->whereKey($this->cvId)
@@ -52,7 +54,8 @@ class CalcularEncajes implements ShouldQueue
 
         $pendientes = $vacantes->publicadas()
             ->setEagerLoads([])
-            ->whereNotIn('vacantes.id', Encaje::where('cv_id', $cv->id)->whereNotNull('calculado_at')->select('vacante_id'))
+            // Con la IA activa, también los básicos viejos (la IA no respondía cuando se calcularon).
+            ->whereNotIn('vacantes.id', Encaje::where('cv_id', $cv->id)->alDia(! $motor instanceof FakeMatchingEngine)->select('vacante_id'))
             ->orderByDesc('vacantes.publicada_at')
             ->limit(self::POR_TANDA + 1)
             ->get(['vacantes.id', 'vacantes.titulo', 'vacantes.descripcion']);

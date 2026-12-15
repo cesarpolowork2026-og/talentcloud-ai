@@ -5,6 +5,8 @@ namespace App\Services\Postulaciones;
 use App\Enums\EstadoProcesamientoCv;
 use App\Enums\NivelCoincidencia;
 use App\Jobs\CalcularEncajes;
+use App\Matching\FakeMatchingEngine;
+use App\Matching\MatchingEngineInterface;
 use App\Models\Cv;
 use App\Models\Encaje;
 use App\Models\Postulacion;
@@ -26,7 +28,10 @@ class EncajesDelPostulante
     /** Desde este encaje (%) una vacante cuenta como «encaja en parte» para buscar brechas. */
     public const ENCAJE_PARCIAL = 15;
 
-    public function __construct(private readonly VacanteRepository $vacantes) {}
+    public function __construct(
+        private readonly VacanteRepository $vacantes,
+        private readonly MatchingEngineInterface $motor,
+    ) {}
 
     /** Columnas para ordenar y resumir (sin el detalle JSON, que solo se lee para las tarjetas a la vista). */
     private const LIGERAS = ['id', 'cv_id', 'vacante_id', 'puntaje', 'motor', 'requisitos_total', 'requisitos_cubiertos', 'obligatorios_faltantes', 'calculado_at'];
@@ -88,6 +93,8 @@ class EncajesDelPostulante
             return collect();
         }
 
+        $this->rehacerBasicos($encajes->first()->cv_id, $encajes);
+
         $vacantes = $this->vacantes->publicadasParaListado()->whereIn('vacantes.id', $encajes->keys()->all())->get()->keyBy('id');
 
         return $encajes->map(fn (Encaje $e) => $vacantes->get($e->vacante_id)?->setRelation('encaje', $e))->filter()->values();
@@ -124,10 +131,36 @@ class EncajesDelPostulante
             return false;
         }
 
+        $this->pedir($cvId);
+
+        return true;
+    }
+
+    /**
+     * Si alguno de estos encajes se hizo con el análisis básico porque la IA no respondía y ahora el motor es el
+     * servicio de IA, pide rehacerlos en segundo plano (se ve el básico mientras tanto; la pantalla se pone al día sola).
+     *
+     * @param  iterable<Encaje>  $encajes
+     */
+    public function rehacerBasicos(int $cvId, iterable $encajes): void
+    {
+        if ($this->motor instanceof FakeMatchingEngine) {
+            return;
+        }
+
+        foreach ($encajes as $encaje) {
+            if ($encaje->basicoParaRehacer()) {
+                $this->pedir($cvId);
+
+                return;
+            }
+        }
+    }
+
+    private function pedir(int $cvId): void
+    {
         if (Cache::add("encajes-pedidos:{$cvId}", true, 60)) {
             CalcularEncajes::dispatch($cvId);
         }
-
-        return true;
     }
 }

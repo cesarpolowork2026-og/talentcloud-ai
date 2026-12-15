@@ -6,6 +6,7 @@ use App\Enums\MotorMatching;
 use App\Enums\NivelCoincidencia;
 use App\Enums\TipoRequisito;
 use App\Matching\MatchResult;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -29,6 +30,12 @@ use Illuminate\Support\Collection;
  */
 class Encaje extends Model
 {
+    /**
+     * Un encaje hecho con el análisis básico porque la IA no respondió se rehace pasado este tiempo, cuando el motor
+     * configurado es el servicio de IA (sin esto quedaría con el básico para siempre: el cálculo salta lo ya hecho).
+     */
+    public const REHACER_BASICO_TRAS_MINUTOS = 10;
+
     protected $fillable = ['cv_id', 'vacante_id', 'puntaje', 'detalle', 'motor', 'requisitos_total', 'requisitos_cubiertos', 'obligatorios_faltantes', 'calculado_at'];
 
     protected function casts(): array
@@ -40,6 +47,26 @@ class Encaje extends Model
             'calculado_at' => 'datetime',
             'avisado_at' => 'datetime',
         ];
+    }
+
+    /** Calculado con el análisis básico hace más de REHACER_BASICO_TRAS_MINUTOS (solo tiene sentido con la IA activa). */
+    public function basicoParaRehacer(): bool
+    {
+        return $this->motor === MotorMatching::Fake
+            && $this->calculado_at?->lt(now()->subMinutes(self::REHACER_BASICO_TRAS_MINUTOS)) === true;
+    }
+
+    /**
+     * Encajes que ya no hace falta calcular: todos los calculados salvo los básicos viejos (si se rehacen).
+     *
+     * @param  Builder<Encaje>  $consulta
+     */
+    public function scopeAlDia(Builder $consulta, bool $rehacerBasicos): void
+    {
+        $consulta->whereNotNull('calculado_at')->when($rehacerBasicos, fn (Builder $q) => $q->where(fn (Builder $q) => $q
+            ->whereNull('motor')
+            ->orWhere('motor', '!=', MotorMatching::Fake->value)
+            ->orWhere('calculado_at', '>=', now()->subMinutes(self::REHACER_BASICO_TRAS_MINUTOS))));
     }
 
     public function calculado(): bool
