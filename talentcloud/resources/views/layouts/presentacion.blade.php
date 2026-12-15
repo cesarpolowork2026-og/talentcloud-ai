@@ -67,8 +67,8 @@
                         alt="Una reclutadora señala el perfil de una candidata que la IA destacó entre varios; al fondo, un grupo de postulantes."
                     >
 
-                    {{-- Ejemplos del producto sobre la foto (decorativos; los datos son ficticios). Simétricos: misma altura y misma distancia a su borde. --}}
-                    <div class="hero-flotante bottom-[8%] left-[3%] hidden sm:flex lg:left-[6%]" aria-hidden="true">
+                    {{-- Ejemplos del producto sobre la foto (decorativos; los datos son ficticios). Simétricos: uno arriba a la izquierda y otro abajo a la derecha, a la misma distancia de sus bordes. --}}
+                    <div class="hero-flotante left-[3%] top-[8%] hidden sm:flex lg:left-[6%]" aria-hidden="true">
                         <x-ui.ia-sello />
                         <span><strong class="font-semibold">Encaje 94 %</strong> · Java, Spring Boot</span>
                     </div>
