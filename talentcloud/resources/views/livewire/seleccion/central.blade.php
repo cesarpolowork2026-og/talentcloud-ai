@@ -78,6 +78,9 @@
                         <strong>{{ $contratados === 1 ? 'Ya contrataste a 1 persona' : 'Ya contrataste a '.$contratados.' personas' }}.</strong>
                         @if ($enCurso > 0)
                             Si el puesto está cubierto, cierra la vacante: {{ $enCurso === 1 ? 'a la persona que sigue en el proceso se le avisará' : 'a las '.$enCurso.' personas que siguen en el proceso se les avisará' }} que terminó.
+                            @if ($enOferta > 0 || $enEntrevista > 0)
+                                Antes de cerrarla, {{ $enOferta > 0 ? ($enOferta === 1 ? 'registra la respuesta de la oferta abierta' : 'registra la respuesta de las '.$enOferta.' ofertas abiertas') : '' }}{{ $enOferta > 0 && $enEntrevista > 0 ? ' y ' : '' }}{{ $enEntrevista > 0 ? 'cancela las entrevistas que sigan pendientes' : '' }}.
+                            @endif
                         @else
                             Si el puesto está cubierto, cierra la vacante para que deje de recibir postulaciones.
                         @endif

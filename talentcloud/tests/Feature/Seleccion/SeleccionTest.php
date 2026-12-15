@@ -504,6 +504,14 @@ it('con alguien contratado sugiere cerrar la vacante y cuenta a quienes siguen e
         ->assertSee('Ir a cerrar la vacante');
 });
 
+it('al sugerir cerrar, anticipa lo que lo impediría: una oferta sin responder', function () {
+    Postulacion::factory()->paraVacante($this->backend)->enEtapa(EtapaPostulacion::Contratado)->create();
+    Postulacion::factory()->paraVacante($this->backend)->enEtapa(EtapaPostulacion::Oferta)->create();
+
+    Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->assertSee('Antes de cerrarla, registra la respuesta de la oferta abierta');
+});
+
 it('no sugiere cerrar sin contratados, con la vacante cerrada ni a quien solo supervisa', function () {
     Livewire::test(Central::class, ['vacante' => $this->backend])->assertDontSee('Ya contrataste');
 

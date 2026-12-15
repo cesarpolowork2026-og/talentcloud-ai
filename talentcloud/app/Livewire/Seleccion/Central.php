@@ -397,6 +397,9 @@ class Central extends Component
             'vacanteCerrada' => $vacante->estado === EstadoVacante::Cerrada,
             // Con alguien contratado, cerrar la vacante avisa a quienes siguen esperando (nada lo hace solo).
             'contratados' => $enEtapa(EtapaPostulacion::Contratado),
+            // Lo que impide cerrarla (CambiarEstadoVacante): ofertas sin responder y entrevistas por realizar.
+            'enOferta' => $enEtapa(EtapaPostulacion::Oferta),
+            'enEntrevista' => $enEtapa(EtapaPostulacion::Entrevista),
             'enCurso' => $enEtapa(EtapaPostulacion::Postulado) + $enEtapa(EtapaPostulacion::EnRevision)
                 + $enEtapa(EtapaPostulacion::Entrevista) + $enEtapa(EtapaPostulacion::Oferta),
             'puedeCerrar' => $vacante->estado !== EstadoVacante::Cerrada && $this->usuario()->can('cambiarEstado', $vacante),

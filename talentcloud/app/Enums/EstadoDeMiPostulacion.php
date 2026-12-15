@@ -64,7 +64,7 @@ enum EstadoDeMiPostulacion: string
         return match ($this) {
             self::Postulado => 'Siguiente: la empresa revisa tu CV. Te avisamos de cada cambio.',
             self::EnRevision => 'Siguiente: si avanzas, te invitarán a una entrevista.',
-            self::Entrevista => 'Siguiente: prepara tu entrevista; confirma tu asistencia si aún no lo hiciste.',
+            self::Entrevista => 'Siguiente: prepara tu entrevista; la fecha y los datos para asistir están en «Próximas entrevistas».',
             self::Oferta => 'Siguiente: la empresa te contactará para conversar la oferta.',
             self::Contratado => 'Proceso terminado: ¡éxitos en tu nuevo puesto!',
             self::NoSeleccionado, self::Cerrada => 'Sigue adelante: mira las vacantes donde mejor encaja tu CV.',
