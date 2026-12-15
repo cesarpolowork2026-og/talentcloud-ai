@@ -326,3 +326,21 @@ it('muestra en Mi empresa los días que le quedan a la prueba', function () {
         ->assertSee('Pro (prueba)')
         ->assertSee('quedan 10 días');
 });
+
+it('el admin baja a Gratis una empresa con plan que vence: la fecha anterior (campo oculto) no lo impide', function () {
+    app(TenantContext::class)->ejecutarGlobal(fn () => app(CambiarPlanEmpresa::class)
+        ->ejecutar($this->empresa, PlanEmpresa::Starter, $this->admin, now()->addMonth()->endOfDay()));
+    actuarComo($this->admin);
+
+    Livewire::test(Empresas::class)
+        ->call('abrirCambioDePlan', $this->empresa->id)
+        ->assertSet('planNuevo', 'starter')
+        ->assertNotSet('planVenceEl', '')
+        ->set('planNuevo', 'gratis')
+        ->call('cambiarPlan')
+        ->assertHasNoErrors()
+        ->assertSet('mostrarCambioDePlan', false);
+
+    $empresa = $this->empresa->fresh();
+    expect($empresa->plan)->toBe(PlanEmpresa::Gratis)->and($empresa->plan_vence_at)->toBeNull();
+});

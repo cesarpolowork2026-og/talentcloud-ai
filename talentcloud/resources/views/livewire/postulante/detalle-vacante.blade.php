@@ -26,7 +26,8 @@
 
         @if ($invitado)
             <div class="ia-bloque mb-5 text-14 text-neutral-800" role="note">
-                <strong class="font-semibold">{{ $vacante->empresa?->nombre }} te invitó a postular:</strong> vio que tu CV encaja con esta vacante, sin conocer tu nombre. Si te interesa, postula; si no, no tienes que hacer nada.
+                {{-- En un solo párrafo: .ia-bloque apila a sus hijos y partiría la frase. --}}
+                <p class="m-0"><strong class="font-semibold">{{ $vacante->empresa?->nombre }} te invitó a postular:</strong> vio que tu CV encaja con esta vacante, sin conocer tu nombre. Si te interesa, postula; si no, no tienes que hacer nada.</p>
             </div>
         @endif
 

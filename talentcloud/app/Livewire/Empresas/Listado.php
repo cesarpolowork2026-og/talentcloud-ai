@@ -182,7 +182,8 @@ class Listado extends Component
 
         $anterior = $empresa->plan->etiqueta();
         // «Vence el 30 oct» incluye ese día: el plan rige hasta el final de la fecha, en la zona de la aplicación.
-        $venceAt = $datos['planVenceEl'] === null || $datos['planVenceEl'] === ''
+        // Con Gratis el campo se oculta, pero conserva la fecha del plan anterior: no cuenta (Gratis no vence).
+        $venceAt = $datos['planNuevo'] === PlanEmpresa::Gratis->value || $datos['planVenceEl'] === null || $datos['planVenceEl'] === ''
             ? null
             : Carbon::createFromFormat('Y-m-d', $datos['planVenceEl'], config('app.timezone'))->endOfDay();
 
