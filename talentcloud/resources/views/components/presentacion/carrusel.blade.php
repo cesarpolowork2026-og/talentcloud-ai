@@ -72,7 +72,7 @@
             @foreach ($diapositivas as $indice => $diapositiva)
                 <button
                     type="button"
-                    class="grid h-7 w-7 place-items-center lg:hidden"
+                    class="grid h-7 w-7 place-items-center"
                     x-on:click="ir({{ $indice }})"
                     :aria-current="actual === {{ $indice }} ? 'true' : 'false'"
                     aria-label="Ver pantalla {{ $indice + 1 }}: {{ $diapositiva['etiqueta'] }}"
