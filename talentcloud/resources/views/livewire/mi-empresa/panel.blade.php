@@ -55,8 +55,13 @@
                 @foreach ($invitaciones as $invitacion)
                     <tr wire:key="invitacion-{{ $invitacion->id }}">
                         <td>
-                            {{ $invitacion->nombre ?? $invitacion->email }}
-                            <span class="block text-13 text-neutral-600">{{ $invitacion->email }}</span>
+                            <div class="flex items-center gap-3">
+                                <x-ui.avatar :usuario="null" :inicial="mb_strtoupper(mb_substr($invitacion->nombre ?? $invitacion->email, 0, 1))" :tam="32" class="text-13" />
+                                <div class="min-w-0">
+                                    {{ $invitacion->nombre ?? $invitacion->email }}
+                                    <span class="block text-13 text-neutral-600">{{ $invitacion->email }}</span>
+                                </div>
+                            </div>
                         </td>
                         <td>{{ $invitacion->rol->etiquetaEnEmpresa() }}</td>
                         <td><x-ui.tag>Invitado</x-ui.tag></td>

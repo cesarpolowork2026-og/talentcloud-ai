@@ -165,10 +165,10 @@
                 </x-ui.field>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.field label="Sueldo mínimo (S/ al mes)" for="vacante-sueldo-minimo" error="sueldoMinimo" hint="Opcional. Quien postula lo ve en la bolsa de empleos.">
-                        <x-ui.input wire:model="sueldoMinimo" id="vacante-sueldo-minimo" inputmode="numeric" placeholder="1500" error="sueldoMinimo" :disabled="! $editable" />
+                        <x-ui.input wire:model="sueldoMinimo" id="vacante-sueldo-minimo" inputmode="numeric" placeholder="Ej.: 1500" error="sueldoMinimo" :disabled="! $editable" />
                     </x-ui.field>
                     <x-ui.field label="Sueldo máximo (S/ al mes)" for="vacante-sueldo-maximo" error="sueldoMaximo">
-                        <x-ui.input wire:model="sueldoMaximo" id="vacante-sueldo-maximo" inputmode="numeric" placeholder="2200" error="sueldoMaximo" :disabled="! $editable" />
+                        <x-ui.input wire:model="sueldoMaximo" id="vacante-sueldo-maximo" inputmode="numeric" placeholder="Ej.: 2200" error="sueldoMaximo" :disabled="! $editable" />
                     </x-ui.field>
                 </div>
                 <x-ui.field label="Descripción" for="vacante-descripcion" error="descripcion">

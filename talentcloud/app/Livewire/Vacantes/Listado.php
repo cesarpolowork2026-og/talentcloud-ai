@@ -17,6 +17,7 @@ use App\Models\Vacante;
 use App\Repositories\Contracts\VacanteRepository;
 use App\Services\Vacantes\CrearVacante;
 use App\Services\Vacantes\OperacionNoPermitida;
+use App\Services\Vacantes\SugerenciasDeRequisitos;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -161,6 +162,17 @@ class Listado extends Component
         $this->mostrarFormulario = true;
     }
 
+    /** Agrega una competencia sugerida por vacantes parecidas (la misma lista que edita el selector). */
+    public function usarSugerencia(string $nombre): void
+    {
+        $nombre = trim($nombre);
+        $ya = array_map(fn (string $c) => mb_strtolower($c), $this->competencias);
+
+        if ($nombre !== '' && ! in_array(mb_strtolower($nombre), $ya, true) && count($this->competencias) < 20) {
+            $this->competencias[] = $nombre;
+        }
+    }
+
     /** Al pasar a remoto el lugar deja de ser una ubicación: se limpia para no arrastrar «Lima». */
     public function updatedModalidad(string $valor): void
     {
@@ -260,7 +272,29 @@ class Listado extends Component
             'catalogo' => $this->mostrarFormulario
                 ? Competencia::catalogoCompleto()
                 : [],
+            'sugeridas' => $this->sugerenciasDelFormulario($esAdmin),
         ]);
+    }
+
+    /**
+     * Competencias que piden las vacantes de título parecido, mientras se escribe el título (las ya elegidas no se repiten).
+     *
+     * @return list<string>
+     */
+    private function sugerenciasDelFormulario(bool $esAdmin): array
+    {
+        $empresaId = $esAdmin ? (int) $this->empresaId : (int) $this->usuario()->empresa_id;
+
+        if (! $this->mostrarFormulario || mb_strlen(trim($this->titulo)) < 3 || $empresaId === 0) {
+            return [];
+        }
+
+        $ya = array_map(fn (string $c) => mb_strtolower($c), $this->competencias);
+
+        return array_values(array_filter(
+            app(SugerenciasDeRequisitos::class)->paraTitulo($this->titulo, $empresaId, limite: 8),
+            fn (string $n) => ! in_array(mb_strtolower($n), $ya, true),
+        ));
     }
 
     private function vacante(int $id): Vacante

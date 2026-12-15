@@ -376,3 +376,21 @@ it('las vacantes de la propia empresa pesan más y sin vacantes parecidas no se 
 
     expect(app(SugerenciasDeRequisitos::class)->para($qa))->toBe(['Cypress', 'Selenium']);
 });
+
+it('al crear una vacante sugiere requisitos mientras se escribe el título y los agrega con un clic', function () {
+    vacanteParecidaCon($this->vela, 'Ingeniero de Datos', ['SQL', 'Python']);
+    vacanteParecidaCon($this->vela, 'Analista de datos (BI)', ['SQL', 'Power BI']);
+
+    $componente = Livewire::test(Listado::class)
+        ->call('abrirFormulario')
+        ->assertViewHas('sugeridas', [])
+        ->set('titulo', 'Analista de Datos')
+        ->assertViewHas('sugeridas', ['SQL', 'Power BI', 'Python'])
+        ->assertSee('Se piden en vacantes parecidas')
+        ->call('usarSugerencia', 'SQL')
+        ->call('usarSugerencia', 'sql');
+
+    // Elegida una vez (sin repetir por mayúsculas) y fuera de las sugerencias.
+    expect($componente->get('competencias'))->toBe(['SQL']);
+    $componente->assertViewHas('sugeridas', ['Power BI', 'Python']);
+});

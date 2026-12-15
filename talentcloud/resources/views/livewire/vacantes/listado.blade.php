@@ -78,7 +78,7 @@
     <x-ui.dialog wire:model="mostrarFormulario" title="Nueva vacante" max-width="520px">
         <form wire:submit="crear" id="form-nueva-vacante" class="grid gap-3">
             <x-ui.field label="Título del puesto" for="vacante-titulo" error="titulo">
-                <x-ui.input wire:model="titulo" id="vacante-titulo" placeholder="Desarrollador Backend" error="titulo" />
+                <x-ui.input wire:model.live.debounce.600ms="titulo" id="vacante-titulo" placeholder="Desarrollador Backend" error="titulo" />
             </x-ui.field>
             @if ($esAdmin)
                 <x-ui.field label="Empresa" for="vacante-empresa" error="empresaId">
@@ -102,6 +102,16 @@
             <x-ui.field label="Competencias requeridas" for="vacante-competencias" error="competencias">
                 <x-vacantes.selector-competencias modelo="competencias" :catalogo="$catalogo" error="competencias" />
             </x-ui.field>
+            @if ($sugeridas !== [])
+                <div class="ia-bloque -mt-1 grid gap-2">
+                    <p class="m-0 text-13 text-neutral-800"><span class="font-semibold">Se piden en vacantes parecidas:</span> elige las que quieras agregar.</p>
+                    <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+                        @foreach ($sugeridas as $sugerida)
+                            <li wire:key="sugerida-{{ $loop->index }}-{{ $sugerida }}"><button type="button" class="tag tag-outline" wire:click="usarSugerencia(@js($sugerida))">+ {{ $sugerida }}</button></li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </form>
         <x-slot:actions>
             <x-ui.button x-on:click="open = false">Cancelar</x-ui.button>

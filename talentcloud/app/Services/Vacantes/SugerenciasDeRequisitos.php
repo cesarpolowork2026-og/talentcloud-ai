@@ -35,7 +35,18 @@ class SugerenciasDeRequisitos
     /** @return list<string> nombres de competencias, las más pedidas primero */
     public function para(Vacante $vacante, int $limite = 6): array
     {
-        $palabras = self::palabrasDelTitulo($vacante->titulo);
+        return $this->paraTitulo($vacante->titulo, $vacante->empresa_id, $vacante->id, $limite);
+    }
+
+    /**
+     * Lo mismo a partir del título, antes de que la vacante exista (formulario «Nueva vacante»). Con `$vacanteId`, deja
+     * fuera esa vacante y lo que ya pide.
+     *
+     * @return list<string>
+     */
+    public function paraTitulo(string $titulo, int $empresaId, ?int $vacanteId = null, int $limite = 6): array
+    {
+        $palabras = self::palabrasDelTitulo($titulo);
         $especialidad = $palabras->reject(fn (string $p) => in_array($p, self::CARGOS, true))->values();
         // Un título hecho solo de cargos («Asistente», «Jefe de Zona» sin más) exige todas sus palabras.
         $claves = ($especialidad->isNotEmpty() ? $especialidad : $palabras)->take(4)->values();
@@ -54,17 +65,17 @@ class SugerenciasDeRequisitos
         $patrones = $claves->map(fn (string $p) => '(?<![a-z0-9])'.preg_replace('/[^a-z0-9]/', '\\\\$0', $p).(mb_strlen($p) <= 3 ? '(?![a-z0-9])' : ''))->all();
 
         $parecidas = Vacante::sinFiltroDeEmpresa()
-            ->whereKeyNot($vacante->id)
+            ->when($vacanteId !== null, fn ($q) => $q->whereKeyNot($vacanteId))
             ->where(fn ($q) => $q
                 ->whereIn('vacantes.id', $this->vacantes->publicadas()->setEagerLoads([])->select('vacantes.id'))
-                ->orWhere('vacantes.empresa_id', $vacante->empresa_id))
+                ->orWhere('vacantes.empresa_id', $empresaId))
             ->whereRaw("($condiciones) >= ?", [...$patrones, $minimo])
-            ->selectRaw("vacantes.id, ($condiciones) AS coincidencias, (vacantes.empresa_id = ?) AS propia", [...$patrones, $vacante->empresa_id]);
+            ->selectRaw("vacantes.id, ($condiciones) AS coincidencias, (vacantes.empresa_id = ?) AS propia", [...$patrones, $empresaId]);
 
         return Requisito::withoutGlobalScope(EmpresaScope::class)
             ->join('competencias', 'competencias.id', '=', 'requisitos.competencia_id')
             ->joinSub($parecidas, 'parecidas', 'parecidas.id', '=', 'requisitos.vacante_id')
-            ->whereNotIn('requisitos.competencia_id', Requisito::withoutGlobalScope(EmpresaScope::class)->where('vacante_id', $vacante->id)->select('competencia_id'))
+            ->when($vacanteId !== null, fn ($q) => $q->whereNotIn('requisitos.competencia_id', Requisito::withoutGlobalScope(EmpresaScope::class)->where('vacante_id', $vacanteId)->select('competencia_id')))
             ->groupBy('competencias.nombre')
             ->havingRaw('COUNT(DISTINCT requisitos.vacante_id) >= 2 OR MAX(parecidas.coincidencias) >= ?', [$total])
             ->orderByRaw('SUM(parecidas.coincidencias * CASE WHEN parecidas.propia THEN 2 ELSE 1 END) DESC')
