@@ -271,6 +271,9 @@
                     <div
                         class="flex min-h-[90px] flex-col gap-3"
                         data-etapa="{{ $etapa->value }}"
+                        {{-- Si la vacante se cierra con el tablero abierto (se actualiza solo), la clave cambia y la columna se
+                             crea de nuevo sin Sortable: Alpine no vuelve a leer x-data en el mismo elemento. --}}
+                        wire:key="tarjetas-{{ $etapa->value }}-{{ $editable ? 'editable' : 'lectura' }}"
                         x-data="columnaKanban(@js($editable))"
                     >
                         @foreach ($columna['postulaciones'] as $postulacion)
