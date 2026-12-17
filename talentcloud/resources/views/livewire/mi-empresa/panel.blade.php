@@ -135,10 +135,15 @@
             <x-ui.card kicker="Datos de la empresa" :title="$empresa->nombre">
                 <p class="card-body">
                     {{ $empresa->sector ?? 'Sector sin indicar' }}
+                    @if ($empresa->ciudad) · {{ $empresa->ciudad }} @endif
+                    @if ($empresa->tamano) · {{ $empresa->tamano->etiqueta() }} @endif
                     @if ($sitioWeb = \App\Support\EnlaceExterno::seguro($empresa->sitio_web))
                         · <a href="{{ $sitioWeb }}" target="_blank" rel="noopener noreferrer">{{ \App\Support\EnlaceExterno::dominio($sitioWeb) }}</a>
                     @endif
                 </p>
+                @if ($empresa->ruc)
+                    <p class="card-body text-14 text-neutral-700">RUC {{ $empresa->ruc }}</p>
+                @endif
                 @if ($empresa->descripcion)
                     <p class="card-body">{{ $empresa->descripcion }}</p>
                 @endif
@@ -232,9 +237,20 @@
             <x-ui.field label="Nombre de la empresa" for="empresa-nombre" error="nombre">
                 <x-ui.input wire:model="nombre" id="empresa-nombre" error="nombre" />
             </x-ui.field>
+            <x-ui.field label="RUC (opcional)" for="empresa-ruc" error="ruc" hint="Solo lo ven tu empresa y el administrador de TalentCloud AI.">
+                <x-ui.input wire:model="ruc" id="empresa-ruc" inputmode="numeric" maxlength="13" placeholder="20123456789" error="ruc" />
+            </x-ui.field>
             <x-ui.field label="Sector" for="empresa-sector" error="sector">
                 <x-ui.input wire:model="sector" id="empresa-sector" placeholder="Tecnología" error="sector" />
             </x-ui.field>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <x-ui.field label="Ciudad o sede (opcional)" for="empresa-ciudad" error="ciudad">
+                    <x-ui.input wire:model="ciudad" id="empresa-ciudad" maxlength="80" placeholder="Chimbote, Áncash" error="ciudad" />
+                </x-ui.field>
+                <x-ui.field label="Tamaño (opcional)" for="empresa-tamano" error="tamano">
+                    <x-ui.select wire:model="tamano" id="empresa-tamano" :options="\App\Enums\TamanoEmpresa::opciones()" placeholder="Sin indicar" class="w-full" error="tamano" />
+                </x-ui.field>
+            </div>
             <x-ui.field label="Sitio web" for="empresa-web" error="sitioWeb">
                 <x-ui.input wire:model="sitioWeb" id="empresa-web" type="url" placeholder="https://empresa.com" error="sitioWeb" />
             </x-ui.field>

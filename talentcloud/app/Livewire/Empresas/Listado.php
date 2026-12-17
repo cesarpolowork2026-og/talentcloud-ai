@@ -87,7 +87,7 @@ class Listado extends Component
     /** @return list<string> */
     protected function camposBusqueda(): array
     {
-        return ['nombre'];
+        return ['nombre', 'ruc'];
     }
 
     /** @return array<string, string> */

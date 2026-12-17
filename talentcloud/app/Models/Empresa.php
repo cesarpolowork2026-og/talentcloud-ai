@@ -6,6 +6,7 @@ use App\Enums\EstadoEmpresa;
 use App\Enums\EstadoSuscripcion;
 use App\Enums\Periodicidad;
 use App\Enums\PlanEmpresa;
+use App\Enums\TamanoEmpresa;
 use App\Support\BolsaPublica;
 use Database\Factories\EmpresaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,9 @@ use Illuminate\Support\Facades\Cache;
  *
  * @property int $id
  * @property string $nombre
+ * @property string|null $ruc RUC de SUNAT (opcional; solo lo ven la empresa y el admin SaaS)
+ * @property string|null $ciudad ciudad o sede principal (opcional)
+ * @property TamanoEmpresa|null $tamano tamaño por número de trabajadores (opcional)
  * @property PlanEmpresa $plan plan contratado (durante la prueba, Gratis)
  * @property Carbon|null $prueba_hasta
  * @property Carbon|null $plan_vence_at vencimiento de un plan asignado a mano (null = no vence)
@@ -48,7 +52,10 @@ class Empresa extends Model
 
     protected $fillable = [
         'nombre',
+        'ruc',
         'sector',
+        'ciudad',
+        'tamano',
         'sitio_web',
         'descripcion',
         'plan',
@@ -100,6 +107,7 @@ class Empresa extends Model
             'plan_solicitado' => PlanEmpresa::class,
             'plan_solicitado_at' => 'datetime',
             'estado' => EstadoEmpresa::class,
+            'tamano' => TamanoEmpresa::class,
             'onboarding' => 'array',
             'suscripcion_estado' => EstadoSuscripcion::class,
             'suscripcion_periodicidad' => Periodicidad::class,

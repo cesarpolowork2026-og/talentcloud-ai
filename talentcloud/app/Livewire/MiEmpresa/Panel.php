@@ -7,6 +7,7 @@ use App\DTO\InvitacionData;
 use App\Enums\Periodicidad;
 use App\Enums\PlanEmpresa;
 use App\Enums\Rol;
+use App\Enums\TamanoEmpresa;
 use App\Livewire\Concerns\SeActualizaSola;
 use App\Models\Empresa;
 use App\Models\Invitacion;
@@ -15,6 +16,7 @@ use App\Models\Vacante;
 use App\Pagos\CobroEnLinea;
 use App\Repositories\Contracts\EmpresaRepository;
 use App\Repositories\Contracts\EquipoRepository;
+use App\Rules\RucPeruano;
 use App\Services\Empresas\ActualizarEmpresa;
 use App\Services\Empresas\LimitesDelPlan;
 use App\Services\Empresas\SolicitarCambioDePlan;
@@ -50,7 +52,13 @@ class Panel extends Component
 
     public string $nombre = '';
 
+    public string $ruc = '';
+
     public string $sector = '';
+
+    public string $ciudad = '';
+
+    public string $tamano = '';
 
     public string $sitioWeb = '';
 
@@ -257,7 +265,10 @@ class Panel extends Component
 
         $this->resetValidation();
         $this->nombre = $empresa->nombre;
+        $this->ruc = (string) $empresa->ruc;
         $this->sector = (string) $empresa->sector;
+        $this->ciudad = (string) $empresa->ciudad;
+        $this->tamano = (string) $empresa->tamano?->value;
         $this->sitioWeb = (string) $empresa->sitio_web;
         $this->descripcion = (string) $empresa->descripcion;
         $this->mostrarDatos = true;
@@ -268,18 +279,27 @@ class Panel extends Component
         $empresa = $this->empresa();
         $this->authorize('update', $empresa);
 
+        // El RUC se escribe a veces con espacios o guiones: se guardan solo los dígitos.
+        $this->ruc = (string) preg_replace('/\D/', '', $this->ruc);
+
         $datos = $this->validate([
             'nombre' => ['required', 'string', 'max:255', Rule::unique('empresas', 'nombre')->ignore($empresa->id)],
+            'ruc' => ['nullable', new RucPeruano, Rule::unique('empresas', 'ruc')->ignore($empresa->id)],
             'sector' => ['nullable', 'string', 'max:120'],
+            'ciudad' => ['nullable', 'string', 'max:80'],
+            'tamano' => ['nullable', Rule::enum(TamanoEmpresa::class)],
             'sitioWeb' => ['nullable', 'url', 'max:255'],
             'descripcion' => ['nullable', 'string', 'max:2000'],
-        ], attributes: ['sitioWeb' => 'sitio web']);
+        ], ['ruc.unique' => 'Ese RUC ya está registrado en otra cuenta de TalentCloud AI.'], attributes: ['sitioWeb' => 'sitio web', 'ruc' => 'RUC', 'tamano' => 'tamaño']);
 
         $actualizar->ejecutar($empresa, new DatosEmpresaData(
             nombre: $datos['nombre'],
             sector: $datos['sector'] ?: null,
             sitioWeb: $datos['sitioWeb'] ?: null,
             descripcion: $datos['descripcion'] ?: null,
+            ruc: $datos['ruc'] ?: null,
+            ciudad: $datos['ciudad'] ?: null,
+            tamano: TamanoEmpresa::tryFrom((string) $datos['tamano']),
         ));
 
         $this->mostrarDatos = false;

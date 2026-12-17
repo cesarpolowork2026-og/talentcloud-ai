@@ -39,11 +39,14 @@
         </section>
     @endif
 
-    @if ($empresa && ($empresa->sector || $empresa->descripcion || $sitioWeb))
+    @if ($empresa && ($empresa->sector || $empresa->descripcion || $sitioWeb || $empresa->ciudad || $empresa->tamano))
         <section>
             <h2 class="mb-2 text-16">Sobre {{ $empresa->nombre }}</h2>
-            @if ($empresa->sector)
-                <p class="mb-2 text-13 text-neutral-700">{{ $empresa->sector }}</p>
+            @php
+                $datosDeLaEmpresa = array_filter([$empresa->sector, $empresa->ciudad, $empresa->tamano?->etiqueta()]);
+            @endphp
+            @if ($datosDeLaEmpresa)
+                <p class="mb-2 text-13 text-neutral-700">{{ implode(' · ', $datosDeLaEmpresa) }}</p>
             @endif
             @if ($empresa->descripcion)
                 <p class="m-0 whitespace-pre-line text-15 text-neutral-800">{{ $empresa->descripcion }}</p>

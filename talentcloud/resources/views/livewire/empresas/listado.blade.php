@@ -74,6 +74,10 @@
 
             <dl class="m-0 mt-4 grid gap-0 text-14">
                 <div class="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-divider py-2">
+                    <dt class="text-neutral-700">RUC</dt>
+                    <dd class="m-0 text-right font-semibold" data-dato="ruc">{{ $seleccionada->ruc ?? 'Sin indicar' }}</dd>
+                </div>
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-divider py-2">
                     <dt class="text-neutral-700">Plan</dt>
                     <dd class="m-0 text-right font-semibold">
                         {{ $seleccionada->etiquetaDelPlan() }}

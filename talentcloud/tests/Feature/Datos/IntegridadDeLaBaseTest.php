@@ -18,6 +18,7 @@ use App\Enums\OrigenPostulacion;
 use App\Enums\Periodicidad;
 use App\Enums\PlanEmpresa;
 use App\Enums\Rol;
+use App\Enums\TamanoEmpresa;
 use App\Enums\TipoActividad;
 use App\Enums\TipoRequisito;
 use App\Models\Empresa;
@@ -82,6 +83,7 @@ dataset('enums de la base', [
     'evaluaciones.estado' => ['evaluaciones', 'estado', EstadoEvaluacion::class],
     'empresas.estado' => ['empresas', 'estado', EstadoEmpresa::class],
     'empresas.plan' => ['empresas', 'plan', PlanEmpresa::class],
+    'empresas.tamano' => ['empresas', 'tamano', TamanoEmpresa::class],
     'empresas.plan_solicitado' => ['empresas', 'plan_solicitado', PlanEmpresa::class],
     'empresas.suscripcion_estado' => ['empresas', 'suscripcion_estado', EstadoSuscripcion::class],
     'empresas.suscripcion_periodicidad' => ['empresas', 'suscripcion_periodicidad', Periodicidad::class],

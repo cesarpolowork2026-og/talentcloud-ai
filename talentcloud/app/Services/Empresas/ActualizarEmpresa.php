@@ -16,7 +16,10 @@ class ActualizarEmpresa
     {
         $empresa = $this->empresas->actualizar($empresa, [
             'nombre' => $datos->nombre,
+            'ruc' => $datos->ruc,
             'sector' => $datos->sector,
+            'ciudad' => $datos->ciudad,
+            'tamano' => $datos->tamano,
             'sitio_web' => $datos->sitioWeb,
             'descripcion' => $datos->descripcion,
         ]);
