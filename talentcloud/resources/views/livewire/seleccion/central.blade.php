@@ -43,13 +43,18 @@
                     <x-ui.seg-option name="vista" value="ranking" wire:model.live="vista">Ranking por encaje</x-ui.seg-option>
                 </x-ui.seg>
             </div>
-            <x-ui.checkbox wire:model.live="soloObligatorios" id="seleccion-obligatorios" name="soloObligatorios">Solo quienes cubren lo obligatorio</x-ui.checkbox>
             <x-ui.checkbox wire:model.live="aCiegas" id="seleccion-ciegas" name="aCiegas">A ciegas (ocultar nombres)</x-ui.checkbox>
             @if ($vista === 'ranking')
                 <x-ui.checkbox wire:model.live="verDescartados" id="seleccion-descartados" name="verDescartados">Incluir descartados</x-ui.checkbox>
             @endif
+            {{-- Los filtros que ponen las cifras del recuadro de la IA, siempre a la vista y fáciles de quitar (también con una búsqueda, que oculta el recuadro). --}}
+            @if ($grupo !== '')
+                <button type="button" class="tag tag-outline inline-flex items-center gap-1" wire:click="alternarGrupo('{{ $grupo }}')">
+                    {{ $grupo === 'cumplen' ? 'Solo quienes cumplen lo obligatorio' : 'Solo a quienes les falta algo obligatorio' }}
+                    <x-ui.icon name="x" :size="12" /><span class="sr-only">(quitar este filtro)</span>
+                </button>
+            @endif
             @if ($vista === 'ranking' && $soloPorRevisar)
-                {{-- Filtro que puso «Ver a esas N»: visible y fácil de quitar. --}}
                 <button type="button" class="tag tag-outline inline-flex items-center gap-1" wire:click="$set('soloPorRevisar', false)">
                     Solo Postulado y En revisión
                     <x-ui.icon name="x" :size="12" /><span class="sr-only">(quitar este filtro)</span>
@@ -103,8 +108,9 @@
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
                     <h2 id="grupos-titulo" class="ia-bloque-titulo m-0 text-15">{{ $grupos['enCurso'] === 1 ? '1 en curso' : $grupos['enCurso'].' en curso' }}</h2>
                     <dl class="m-0 flex flex-wrap gap-x-5 gap-y-1 text-14">
-                        <div class="flex items-baseline gap-1"><dt class="order-2 text-neutral-700">cumplen lo obligatorio</dt><dd class="tabular order-1 m-0 font-semibold text-exito-700">{{ $grupos['cumplen'] }}</dd></div>
-                        <div class="flex items-baseline gap-1"><dt class="order-2 text-neutral-700">les falta algo obligatorio</dt><dd class="tabular order-1 m-0 font-semibold text-neutral-900">{{ $grupos['faltan'] }}</dd></div>
+                        {{-- Cada cifra es un filtro: pulsarla muestra solo ese grupo; otra vez, a todas. --}}
+                        <div class="flex items-baseline gap-1"><dt class="order-2"><button type="button" @class(['grupo-filtro', 'grupo-filtro-activo' => $grupo === 'cumplen']) aria-pressed="{{ $grupo === 'cumplen' ? 'true' : 'false' }}" @disabled($grupos['cumplen'] === 0 && $grupo !== 'cumplen') wire:click="alternarGrupo('cumplen')">cumplen lo obligatorio</button></dt><dd class="tabular order-1 m-0 font-semibold text-exito-700">{{ $grupos['cumplen'] }}</dd></div>
+                        <div class="flex items-baseline gap-1"><dt class="order-2"><button type="button" @class(['grupo-filtro', 'grupo-filtro-activo' => $grupo === 'faltan']) aria-pressed="{{ $grupo === 'faltan' ? 'true' : 'false' }}" @disabled($grupos['faltan'] === 0 && $grupo !== 'faltan') wire:click="alternarGrupo('faltan')">les falta algo obligatorio</button></dt><dd class="tabular order-1 m-0 font-semibold text-neutral-900">{{ $grupos['faltan'] }}</dd></div>
                         <div class="flex items-baseline gap-1"><dt class="order-2 text-neutral-700">sin análisis</dt><dd class="tabular order-1 m-0 font-semibold text-neutral-900">{{ $grupos['sinAnalisis'] }}</dd></div>
                     </dl>
                     <x-ui.ia-sello class="ml-auto">Clasificadas con IA</x-ui.ia-sello>
@@ -123,9 +129,9 @@
                         @endif
                     </p>
                     {{-- Lleva justo a quienes nombra la sugerencia: cumplen lo obligatorio y siguen antes de la entrevista. --}}
-                    @if ($grupos['cumplenPorRevisar'] > 0 && ! ($vista === 'ranking' && $soloObligatorios && $soloPorRevisar))
+                    @if ($grupos['cumplenPorRevisar'] > 0 && ! ($vista === 'ranking' && $grupo === 'cumplen' && $soloPorRevisar))
                         <x-ui.button size="sm" variant="ia" wire:click="verQuienesCumplen">{{ $grupos['cumplenPorRevisar'] === 1 ? 'Ver a esa persona' : 'Ver a esas '.$grupos['cumplenPorRevisar'] }}</x-ui.button>
-                    @elseif ($grupos['cumplenPorRevisar'] === 0 && $grupos['cumplen'] > 0 && ! ($vista === 'ranking' && $soloObligatorios))
+                    @elseif ($grupos['cumplenPorRevisar'] === 0 && $grupos['cumplen'] > 0 && ! ($vista === 'ranking' && $grupo === 'cumplen'))
                         <x-ui.button size="sm" variant="ia" wire:click="verQuienesCumplen">Ver quienes cumplen</x-ui.button>
                     @endif
                 </div>
@@ -135,7 +141,7 @@
         @if ($vista === 'ranking')
             {{-- Ranking: el porcentaje ordena y explica; no mueve ni descarta a nadie. --}}
             @if ($ranking->isEmpty())
-                <x-ui.empty-state icon="funnel" :message="$soloObligatorios ? 'Nadie cubre todos los requisitos obligatorios todavía.' : (trim($buscarPostulante) !== '' ? 'Nadie coincide con esa búsqueda.' : 'Esta vacante aún no tiene postulaciones.')" />
+                <x-ui.empty-state icon="funnel" :message="$grupo === 'cumplen' ? 'Nadie cubre todos los requisitos obligatorios todavía.' : ($grupo === 'faltan' ? 'A nadie le falta un requisito obligatorio.' : (trim($buscarPostulante) !== '' ? 'Nadie coincide con esa búsqueda.' : 'Esta vacante aún no tiene postulaciones.'))" />
             @else
                 <p class="mb-3 max-w-[80ch] text-13 text-neutral-700">
                     Ordenado por encaje con lo que pide la vacante. Cada competencia indica si el CV la respalda
@@ -148,7 +154,7 @@
                     $paraElMapa = collect($ranking->items())->take(10)->filter(fn ($p) => $cumplimiento[$p->id]->hayCalculo())->values();
                     $columnasDelMapa = $paraElMapa->isEmpty() ? [] : array_map(fn (array $r) => ['competencia' => $r['competencia'], 'obligatorio' => $r['obligatorio']], $cumplimiento[$paraElMapa->first()->id]->requisitos);
                 @endphp
-                <x-ui.actualizable target="vista,soloObligatorios,soloPorRevisar,verDescartados,buscarPostulante,gotoPage,nextPage,previousPage,setPage">
+                <x-ui.actualizable target="vista,grupo,alternarGrupo,verQuienesCumplen,soloPorRevisar,verDescartados,buscarPostulante,gotoPage,nextPage,previousPage,setPage">
                 @if ($paraElMapa->count() >= 2 && $columnasDelMapa !== [])
                     <x-ui.card class="mb-6 !bg-white">
                         <div class="card-kicker">Cobertura de requisitos</div>
@@ -236,7 +242,7 @@
             <p class="-mt-2 mb-4 max-w-[90ch] text-13 text-neutral-700">«Cubre X de Y requisitos» compara los requisitos de la vacante con el texto del CV (búsqueda exacta de la competencia o sus sinónimos) y con las competencias que anotó tu equipo. Es una ayuda para revisar: la decisión es tuya y nunca mueve ni descarta a nadie.</p>
         @endif
 
-        <x-ui.actualizable target="vista,soloObligatorios,verDescartados,verMas,mover,buscarPostulante">
+        <x-ui.actualizable target="vista,grupo,alternarGrupo,verQuienesCumplen,verDescartados,verMas,mover,buscarPostulante">
         {{-- Con más columnas de las que caben, una segunda barra de desplazamiento arriba (sincronizada con la de abajo)
              evita bajar hasta el final del tablero para moverse de izquierda a derecha. --}}
         <div x-data="desplazamientoDoble">

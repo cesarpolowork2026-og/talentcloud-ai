@@ -317,7 +317,7 @@ it('ordena el ranking por coincidencia y oculta a los descartados salvo que se p
 it('el ranking solo ordena: no mueve ni descarta a nadie', function () {
     $antes = Postulacion::where('vacante_id', $this->backend->id)->pluck('etapa', 'id')->all();
 
-    Livewire::test(Central::class, ['vacante' => $this->backend])->set('vista', 'ranking')->set('soloObligatorios', true);
+    Livewire::test(Central::class, ['vacante' => $this->backend])->set('vista', 'ranking')->call('alternarGrupo', 'cumplen');
 
     expect(Postulacion::where('vacante_id', $this->backend->id)->pluck('etapa', 'id')->all())->toEqual($antes);
 });
@@ -343,19 +343,29 @@ it('muestra qué requisitos de la vacante cubre cada CV y filtra por los obligat
         ->assertSee('falta 1 obligatorio');
 
     // Solo Elena cubre el obligatorio (Java): Sofía y quienes no tienen análisis quedan fuera.
-    $pantalla->set('soloObligatorios', true)
+    $pantalla->call('alternarGrupo', 'cumplen')
         ->assertSee('Elena Ruiz')
         ->assertDontSee('Sofía Nieto')
         ->assertDontSee('Marco Díaz')
         ->assertSee('postulaciones ocultas por el filtro');
+
+    // La otra cifra del recuadro: solo a quienes les falta algo obligatorio (Sofía); pulsarla de nuevo muestra a todas.
+    $pantalla->call('alternarGrupo', 'faltan')
+        ->assertSet('grupo', 'faltan')
+        ->assertSee('Sofía Nieto')
+        ->assertDontSee('Elena Ruiz')
+        ->assertSee('Solo a quienes les falta algo obligatorio')
+        ->call('alternarGrupo', 'faltan')
+        ->assertSet('grupo', '')
+        ->assertSee('Elena Ruiz');
 
     // Los procesos en curso en tres grupos (Pablo, descartado, no cuenta) y por dónde empezar.
     $html = Livewire::test(Central::class, ['vacante' => $this->backend])
         ->assertSee('3 en curso')
         ->assertSee('empieza por la persona que cumple lo obligatorio')
         ->html();
-    expect($html)->toMatch('/cumplen lo obligatorio<\/dt><dd[^>]*>1</')
-        ->and($html)->toMatch('/les falta algo obligatorio<\/dt><dd[^>]*>1</')
+    expect($html)->toMatch('/cumplen lo obligatorio<\/button><\/dt><dd[^>]*>1</')
+        ->and($html)->toMatch('/les falta algo obligatorio<\/button><\/dt><dd[^>]*>1</')
         ->and($html)->toMatch('/sin análisis<\/dt><dd[^>]*>1</');
 
     // El botón lleva justo a quienes nombra la sugerencia: cumplen lo obligatorio y siguen antes de la entrevista.
@@ -363,7 +373,7 @@ it('muestra qué requisitos de la vacante cubre cada CV y filtra por los obligat
         ->assertSee('Ver a esa persona')
         ->call('verQuienesCumplen')
         ->assertSet('vista', 'ranking')
-        ->assertSet('soloObligatorios', true)
+        ->assertSet('grupo', 'cumplen')
         ->assertSet('soloPorRevisar', true)
         ->assertSee('Solo Postulado y En revisión')
         ->assertSee('Elena Ruiz')
@@ -375,7 +385,7 @@ it('muestra qué requisitos de la vacante cubre cada CV y filtra por los obligat
     $pantalla->call('$refresh')->assertDontSee('Elena Ruiz');
 
     // Quitar «solo lo obligatorio» o ir al tablero quita también el filtro por etapa.
-    $pantalla->set('soloObligatorios', false)->assertSet('soloPorRevisar', false);
+    $pantalla->call('alternarGrupo', 'cumplen')->assertSet('grupo', '')->assertSet('soloPorRevisar', false);
     $pantalla->call('verQuienesCumplen')->assertSet('soloPorRevisar', false)->assertSee('Elena Ruiz');
 });
 

@@ -376,6 +376,11 @@
   /* Tarjeta destacada por urgencia (requiere atención) o por éxito. Fondo suave y borde del mismo tono. */
   .card-urgente { background: var(--color-accent-2-100); border-color: var(--color-accent-2-300); }
   .card-urgente .card-kicker { color: var(--color-accent-2-800); }
+  /* TalentCloud: cifras del recuadro de Selección que filtran (botón con aspecto de texto subrayado). */
+  .grupo-filtro { padding: 0; border: 0; background: none; font: inherit; color: var(--color-neutral-700); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; cursor: pointer; }
+  .grupo-filtro:hover, .grupo-filtro:focus-visible { color: var(--color-ia-800); text-decoration-style: solid; }
+  .grupo-filtro-activo { color: var(--color-ia-800); font-weight: 600; text-decoration-style: solid; }
+  .grupo-filtro:disabled { cursor: default; text-decoration: none; }
   .card-ia { background: color-mix(in srgb, var(--color-ia-100) 60%, #fff); border-color: var(--color-ia-200); }
   .card-ia .card-kicker { color: var(--color-ia-800); }
 

@@ -75,13 +75,18 @@ class Central extends Component
     #[Url(as: 'vista', except: 'tablero')]
     public string $vista = 'tablero';
 
-    /** Solo quienes no tienen requisitos obligatorios sin cubrir según el matching. */
-    #[Url(as: 'obligatorios', except: false)]
-    public bool $soloObligatorios = false;
+    /**
+     * Filtro por grupo del análisis, desde las cifras del recuadro de la IA: «cumplen» (ningún obligatorio sin cubrir),
+     * «faltan» (les falta alguno) o '' (todas).
+     */
+    #[Url(as: 'grupo', except: '')]
+    public string $grupo = '';
+
+    private const GRUPOS = ['', 'cumplen', 'faltan'];
 
     /**
      * Ranking: solo quienes siguen antes de la entrevista (Postulado y En revisión). Lo activa la sugerencia «Ver a
-     * esas N» junto con $soloObligatorios; se quita con su etiqueta, al desmarcar lo obligatorio o al ir al tablero.
+     * esas N» junto con el grupo «cumplen»; se quita con su etiqueta, al cambiar de grupo o al ir al tablero.
      */
     #[Url(as: 'por-revisar', except: false)]
     public bool $soloPorRevisar = false;
@@ -158,10 +163,20 @@ class Central extends Component
         return max(self::TARJETAS_POR_COLUMNA, min(self::MAXIMO_POR_COLUMNA, $pedidas));
     }
 
-    public function updatedSoloObligatorios(bool $valor): void
+    /** Pulsar una cifra del recuadro de la IA la aplica como filtro; pulsarla otra vez lo quita. */
+    public function alternarGrupo(string $grupo): void
     {
-        // Sin el filtro de lo obligatorio, «antes de la entrevista» deja de tener sentido (lo puso la sugerencia).
-        if (! $valor) {
+        $this->grupo = $this->grupo === $grupo ? '' : $grupo;
+        $this->updatedGrupo();
+    }
+
+    public function updatedGrupo(): void
+    {
+        if (! in_array($this->grupo, self::GRUPOS, true)) {
+            $this->grupo = '';
+        }
+        // «Antes de la entrevista» solo acompaña a quienes cumplen (lo puso la sugerencia).
+        if ($this->grupo !== 'cumplen') {
             $this->soloPorRevisar = false;
         }
         $this->resetPage();
@@ -333,9 +348,11 @@ class Central extends Component
 
         // Cada consulta pide solo lo que se ve: el tablero, las primeras tarjetas de cada columna; el
         // ranking, una página. Con miles de postulaciones nada recorre ni hidrata la vacante entera.
-        $filtrar = fn (Builder $q) => $this->conBusqueda($this->soloObligatorios
-            ? $q->whereNotNull('match_calculado_at')->where('obligatorios_faltantes', 0)
-            : $q);
+        $filtrar = fn (Builder $q) => $this->conBusqueda(match ($this->grupo) {
+            'cumplen' => $q->whereNotNull('match_calculado_at')->where('obligatorios_faltantes', 0),
+            'faltan' => $q->whereNotNull('match_calculado_at')->where('obligatorios_faltantes', '>', 0),
+            default => $q,
+        });
 
         $totales = $this->conBusqueda(Postulacion::query()->where('vacante_id', $vacante->id))
             ->toBase()
@@ -344,7 +361,11 @@ class Central extends Component
             ->get()
             ->keyBy('etapa');
 
-        $enEtapa = fn (EtapaPostulacion $e): int => (int) ($this->soloObligatorios ? ($totales[$e->value]->cubren ?? 0) : ($totales[$e->value]->total ?? 0));
+        $enEtapa = fn (EtapaPostulacion $e): int => (int) match ($this->grupo) {
+            'cumplen' => $totales[$e->value]->cubren ?? 0,
+            'faltan' => $totales[$e->value]->faltan ?? 0,
+            default => $totales[$e->value]->total ?? 0,
+        };
         $todas = (int) $totales->sum('total');
         $visibles = array_sum(array_map($enEtapa, EtapaPostulacion::cases()));
 
@@ -467,7 +488,7 @@ class Central extends Component
     public function verQuienesCumplen(): void
     {
         $this->vista = 'ranking';
-        $this->soloObligatorios = true;
+        $this->grupo = 'cumplen';
         $this->soloPorRevisar = $this->hayCumplenPorRevisar();
         $this->resetPage();
     }
