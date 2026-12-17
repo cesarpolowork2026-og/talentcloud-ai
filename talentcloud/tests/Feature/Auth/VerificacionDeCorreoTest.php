@@ -44,6 +44,16 @@ test('la pantalla de verificación muestra el correo al que se envió el enlace'
     $this->actingAs($user)->get('/verify-email')->assertOk()->assertSee('ana.torres@mailprueba.pe');
 });
 
+test('con el correo ya verificado, la pantalla de verificación lleva al panel', function () {
+    $user = User::factory()->postulante()->unverified()->create();
+
+    $this->actingAs($user)->get('/verify-email')->assertOk();
+
+    $user->markEmailAsVerified();
+
+    $this->actingAs($user)->get('/verify-email')->assertRedirect();
+});
+
 test('el sitemap responde un XML válido', function () {
     $respuesta = $this->get('/sitemap.xml');
 

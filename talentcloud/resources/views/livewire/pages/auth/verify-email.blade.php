@@ -11,6 +11,26 @@ use Livewire\Volt\Component;
 new #[Layout('layouts.guest')] #[Title('Verificar correo')] class extends Component
 {
     /**
+     * Si el correo ya se verificó (p. ej. desde el enlace abierto en otra pestaña), esta pantalla sobra.
+     */
+    public function mount(): void
+    {
+        $this->irAlPanelSiYaVerifico();
+    }
+
+    /**
+     * La pantalla lo comprueba sola cada pocos segundos: quien abre el enlace en otra pestaña no tiene que recargar.
+     */
+    public function irAlPanelSiYaVerifico(): void
+    {
+        $user = Auth::user()?->fresh();
+
+        if ($user?->hasVerifiedEmail()) {
+            $this->redirectIntended(default: Navegacion::rutaInicio($user), navigate: true);
+        }
+    }
+
+    /**
      * Send an email verification notification to the user.
      */
     public function sendVerification(): void
@@ -37,7 +57,7 @@ new #[Layout('layouts.guest')] #[Title('Verificar correo')] class extends Compon
     }
 }; ?>
 
-<div class="contents">
+<div class="contents" wire:poll.5s.visible="irAlPanelSiYaVerifico">
     <h2 class="mb-2 text-28">Verifica tu correo</h2>
     <p class="mb-6 text-15 text-neutral-700">Te enviamos un enlace de verificación a <strong class="text-ink break-all">{{ auth()->user()->email }}</strong>. Ábrelo para activar tu cuenta. Si no lo ves en unos minutos, revisa la carpeta de spam o correo no deseado; si tampoco está allí, podemos enviarte otro.</p>
 
