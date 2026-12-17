@@ -11,9 +11,14 @@
 >
     <div class="flex flex-wrap gap-2" x-show="seleccion.length > 0" x-cloak>
         <template x-for="(nombre, posicion) in seleccion" :key="nombre">
-            <span class="tag inline-flex items-center gap-1 pr-1" :class="esNueva(nombre) ? 'tag-accent-2' : 'tag-accent'">
+            <span
+                class="tag inline-flex items-center gap-1.5 pr-1"
+                :class="esNueva(nombre) ? 'tag-accent-2' : 'tag-accent'"
+                :title="esNueva(nombre) ? 'No está en el catálogo: se creará al guardar la vacante' : null"
+            >
+                <span x-show="esNueva(nombre)" class="inline-flex items-center"><x-ui.icon name="plus-circle" :size="14" /></span>
                 <span x-text="nombre"></span>
-                <span x-show="esNueva(nombre)" class="text-11 uppercase tracking-wide">nueva</span>
+                <span x-show="esNueva(nombre)" class="rounded-sm bg-surface px-1 text-11 font-semibold uppercase tracking-wide">Nueva</span>
                 <button
                     type="button"
                     class="grid h-6 w-6 place-items-center rounded text-14 leading-none hover:bg-neutral-200"
@@ -23,6 +28,10 @@
             </span>
         </template>
     </div>
+
+    <p class="m-0 text-13 text-neutral-700" x-show="seleccion.some((n) => esNueva(n))" x-cloak>
+        Las marcadas como <span class="font-semibold">Nueva</span> no están en el catálogo: se crearán al guardar y el matching las buscará por ese nombre exacto.
+    </p>
 
     <div class="relative" x-on:click.outside="abierto = false">
         <input

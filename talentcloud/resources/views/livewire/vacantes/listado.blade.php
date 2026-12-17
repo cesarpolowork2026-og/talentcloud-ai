@@ -100,14 +100,18 @@
                 @endif
             </div>
             <x-ui.field label="Competencias requeridas" for="vacante-competencias" error="competencias">
-                <x-vacantes.selector-competencias modelo="competencias" :catalogo="$catalogo" error="competencias" />
+                {{-- La clave cambia al abrir el formulario: así Alpine arranca de nuevo con el catálogo (cerrado viaja vacío
+                     y Alpine no relee x-data; sin esto, todo lo que se escribía parecía una competencia nueva). --}}
+                <div class="contents" wire:key="selector-competencias-{{ $catalogo === [] ? 'sin-catalogo' : 'con-catalogo' }}">
+                    <x-vacantes.selector-competencias modelo="competencias" :catalogo="$catalogo" error="competencias" />
+                </div>
             </x-ui.field>
             @if ($sugeridas !== [])
                 <div class="ia-bloque -mt-1 grid gap-2">
                     <p class="m-0 text-13 text-neutral-800"><span class="font-semibold">Se piden en vacantes parecidas:</span> elige las que quieras agregar.</p>
                     <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
                         @foreach ($sugeridas as $sugerida)
-                            <li wire:key="sugerida-{{ $loop->index }}-{{ $sugerida }}"><button type="button" class="tag tag-outline" wire:click="usarSugerencia(@js($sugerida))">+ {{ $sugerida }}</button></li>
+                            <li wire:key="sugerida-{{ $loop->index }}-{{ $sugerida }}" x-data x-show="! ($wire.competencias ?? []).some((c) => c.toLowerCase() === @js(mb_strtolower($sugerida)))"><button type="button" class="tag tag-outline" wire:click="usarSugerencia(@js($sugerida))">+ {{ $sugerida }}</button></li>
                         @endforeach
                     </ul>
                 </div>
