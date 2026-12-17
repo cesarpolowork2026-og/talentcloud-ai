@@ -81,6 +81,15 @@ it('calcula los indicadores con el alcance de la empresa', function () {
         ->and($resumen->vacantesConMovimiento->pluck('titulo')->all())->not->toContain('Product Designer', 'DevOps Engineer');
 });
 
+it('no pide atención por una entrevista de hoy que ya se realizó, aunque siga contando en la agenda del día', function () {
+    Entrevista::query()->where('estado', EstadoEntrevista::Confirmada)->update(['estado' => EstadoEntrevista::Completada]);
+
+    $this->get('/dashboard')
+        ->assertOk()
+        ->assertSeeInOrder(['Entrevistas hoy', '1'])
+        ->assertDontSee('Tienes 1 entrevista hoy.');
+});
+
 it('calcula las horas ahorradas con el supuesto de minutos por CV y lo declara', function () {
     config(['talentcloud.ahorro.minutos_por_cv' => 6]);
 

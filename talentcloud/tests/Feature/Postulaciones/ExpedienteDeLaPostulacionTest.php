@@ -122,7 +122,7 @@ it('muestra el historial con quién hizo cada cosa, también la entrevista reali
 
     Livewire::test(Detalle::class, ['postulacion' => $this->postulacion])
         ->assertSee('Historial')
-        ->assertSee('Elena Ruiz avanzó a la etapa de entrevista.')
+        ->assertSee('Elena Ruiz avanzó a «Entrevista».')
         ->assertSee('Se realizó la entrevista de Elena Ruiz')
         ->assertSee('Marta Solís');
 });

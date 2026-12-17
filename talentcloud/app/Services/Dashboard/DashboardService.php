@@ -73,7 +73,7 @@ class DashboardService
             entrevistasProximas: $entrevistas->proximas,
             analizadasConIa: (int) $postulaciones->con_ia,
             minutosPorCv: (int) config('talentcloud.ahorro.minutos_por_cv'),
-            atencion: $this->atencion($entrevistas->hoy, $entrevistas->sin_confirmar, $cifras, $vacantes),
+            atencion: $this->atencion($entrevistas->hoy_por_realizar, $entrevistas->sin_confirmar, $cifras, $vacantes),
             estancadas: $cifras->estancadas,
             vacantesConMovimiento: $this->vacantesConMovimiento($cifras, $vacantes),
         );

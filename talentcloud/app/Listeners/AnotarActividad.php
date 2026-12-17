@@ -47,8 +47,8 @@ class AnotarActividad
         $descripcion = match (true) {
             // Sin género gramatical: no se conoce ni se deduce el del candidato.
             $evento->destino === EtapaPostulacion::Descartado => "Se descartó a {$nombre} de {$postulacion->vacante?->titulo}.",
-            $this->avanza($evento->origen, $evento->destino) => "{$nombre} avanzó a la etapa de ".mb_strtolower($evento->destino->etiqueta()).'.',
-            default => "{$nombre} volvió a la etapa de ".mb_strtolower($evento->destino->etiqueta()).'.',
+            $this->avanza($evento->origen, $evento->destino) => "{$nombre} avanzó a «{$evento->destino->etiqueta()}».",
+            default => "{$nombre} volvió a «{$evento->destino->etiqueta()}».",
         };
 
         $this->anotar($postulacion, TipoActividad::EtapaCambiada, $descripcion, $evento->actor);
@@ -235,7 +235,8 @@ class AnotarActividad
         $this->actividad->registrar(
             $vacante->empresa_id,
             TipoActividad::VacanteCreada,
-            "{$vacante->empresa?->nombre} creó la vacante {$vacante->titulo}.",
+            // Quien la creó (como en el resto de la actividad); sin autor, la empresa.
+            ($evento->autor !== null ? $evento->autor->name : $vacante->empresa?->nombre)." creó la vacante {$vacante->titulo}.",
             $vacante,
             $evento->autor,
         );
