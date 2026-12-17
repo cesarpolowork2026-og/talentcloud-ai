@@ -139,14 +139,42 @@
     {{-- Detalle (prototipo: título = vacante) --}}
     <x-ui.dialog wire:model="mostrarDetalle" :title="$seleccionada?->vacante?->titulo" max-width="460px">
         @if ($seleccionada)
+            @php($estadoSel = EstadoDeMiPostulacion::de($seleccionada))
             @php($competencias = MisPostulaciones::competenciasIdentificadas($seleccionada))
-            <x-postulante.progreso :estado="EstadoDeMiPostulacion::de($seleccionada)" class="mb-4" />
-            <p class="m-0 whitespace-pre-line">{{ $seleccionada->vacante?->empresa?->nombre }}
-Estado: {{ EstadoDeMiPostulacion::de($seleccionada)->etiqueta() }} — {{ EstadoDeMiPostulacion::de($seleccionada)->explicacion() }}
-{{ EstadoDeMiPostulacion::de($seleccionada)->siguientePaso() }}
-Postulación enviada el {{ Formato::fechaCorta($seleccionada->created_at) }}.@if ($competencias)
+            <x-postulante.progreso :estado="$estadoSel" :enviada="$seleccionada->created_at" :desde="$seleccionada->etapa_cambiada_at" class="mb-4" />
 
-La IA identificó en tu CV {{ $competencias[0] }} de {{ $competencias[1] }} {{ $competencias[1] === 1 ? 'competencia' : 'competencias' }} que pide la vacante.@endif</p>
+            <div class="grid gap-1 rounded border border-accent-200 bg-accent-100 p-3" role="note" aria-label="Siguiente paso">
+                <p class="m-0 text-12 font-semibold uppercase tracking-[0.06em] text-accent-800">{{ $estadoSel->puedeRetirarse() ? 'Siguiente paso' : 'Qué sigue' }}</p>
+                <p class="m-0 text-14 text-neutral-900">{{ $estadoSel->siguientePasoSinRotulo() }}</p>
+            </div>
+
+            <dl class="m-0 mt-4 grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-2 text-14">
+                <dt class="text-neutral-700">Empresa</dt>
+                <dd class="m-0 text-neutral-900">{{ $seleccionada->vacante?->empresa?->nombre }}</dd>
+                <dt class="text-neutral-700">Estado</dt>
+                <dd class="m-0 grid gap-1 justify-items-start">
+                    <x-ui.estado :valor="$estadoSel" />
+                    <span class="text-13 text-neutral-700">{{ $estadoSel->explicacion() }}</span>
+                </dd>
+                <dt class="text-neutral-700">Enviada</dt>
+                <dd class="m-0 text-neutral-900">{{ Formato::fechaCorta($seleccionada->created_at) }}</dd>
+                @if ($competencias)
+                    <dt class="text-neutral-700">Tu CV</dt>
+                    <dd class="m-0 text-neutral-900">
+                        {{-- En positivo y completo: lo que cumple y lo que cumple en parte (no solo «0 de 6»). --}}
+                        @if ($competencias[0] === 0 && $competencias[1] > 0)
+                            Cumples en parte {{ $competencias[1] }} de {{ $competencias[2] }} {{ $competencias[2] === 1 ? 'requisito' : 'requisitos' }}
+                        @else
+                            Cumples {{ $competencias[0] }} de {{ $competencias[2] }} {{ $competencias[2] === 1 ? 'requisito' : 'requisitos' }}{{ $competencias[1] > 0 ? ' y '.$competencias[1].' en parte' : '' }}
+                        @endif
+                        <span class="text-13 text-neutral-700">· según la IA</span>
+                    </dd>
+                @endif
+            </dl>
+            @if ($seleccionada->vacante && $estadoSel->puedeRetirarse())
+                <p class="m-0 mt-3 text-13"><a href="{{ route('postulante.vacantes.show', $seleccionada->vacante_id) }}" wire:navigate class="underline">Ver la vacante y cómo ve la IA tu CV</a></p>
+            @endif
+
             {{-- No seleccionado: en lugar de un «no» sin más, el motivo (si la empresa lo dio) y qué reforzar. --}}
             @if (EstadoDeMiPostulacion::de($seleccionada) === EstadoDeMiPostulacion::NoSeleccionado)
                 @php($retro = MisPostulaciones::retroalimentacion($seleccionada))
@@ -181,15 +209,17 @@ La IA identificó en tu CV {{ $competencias[0] }} de {{ $competencias[1] }} {{ $
             <x-ui.action-message on="postulacion-retirada" class="mt-3">Retiraste tu postulación. Avisamos a la empresa.</x-ui.action-message>
         @endif
         <x-slot:actions>
-            <x-ui.button x-on:click="open = false">Cerrar</x-ui.button>
-            @if ($seleccionada?->oculta_para_postulante_at)
-                <x-ui.button variant="ghost" wire:click="volverAMostrar">Volver a mostrar en mi lista</x-ui.button>
-            @elseif ($seleccionada)
-                <x-ui.button variant="ghost" wire:click="confirmarQuitar">Quitar de mi lista</x-ui.button>
-                @if (EstadoDeMiPostulacion::de($seleccionada)->puedeRetirarse())
-                    <x-ui.button variant="ghost" wire:click="confirmarRetiro">Retirar postulación</x-ui.button>
+            {{-- Lo irreversible a la izquierda y aparte; «Quitar de mi lista» solo cuando el proceso terminó (en curso, antes habría que retirarse). --}}
+            <div class="mr-auto flex flex-wrap gap-2">
+                @if ($seleccionada?->oculta_para_postulante_at)
+                    <x-ui.button variant="ghost" wire:click="volverAMostrar">Volver a mostrar en mi lista</x-ui.button>
+                @elseif ($seleccionada && EstadoDeMiPostulacion::de($seleccionada)->puedeRetirarse())
+                    <x-ui.button variant="ghost" class="!text-accent-2-700" wire:click="confirmarRetiro">Retirar postulación</x-ui.button>
+                @elseif ($seleccionada)
+                    <x-ui.button variant="ghost" wire:click="confirmarQuitar">Quitar de mi lista</x-ui.button>
                 @endif
-            @endif
+            </div>
+            <x-ui.button variant="primary" x-on:click="open = false">Cerrar</x-ui.button>
         </x-slot:actions>
     </x-ui.dialog>
 

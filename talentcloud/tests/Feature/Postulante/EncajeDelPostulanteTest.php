@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Models\Vacante;
 use App\Notifications\AvisoVacanteParaTi;
 use App\Services\Postulaciones\EncajesDelPostulante;
+use App\Services\Postulaciones\PostularmeAVacante;
 use App\Services\Vacantes\CambiarEstadoVacante;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Notification;
@@ -132,6 +133,18 @@ it('el detalle de la vacante explica requisito por requisito, con la frase del C
         ->assertSee('La empresa verá este mismo análisis')
         ->assertSee('Si lo tienes, cuéntalo en tu CV')
         ->assertSee('Postular con mi CV');
+});
+
+it('después de postular, el detalle sigue explicando cómo ve la IA su CV, sin invitar a postular', function () {
+    calcularEncajesDelCv($this->cv);
+    app(PostularmeAVacante::class)->ejecutar($this->renzo, $this->vacante->id);
+
+    Livewire::test(DetalleVacante::class, ['id' => $this->vacante->id])
+        ->assertSee('Ya postulaste')
+        ->assertSee('Tu CV frente a esta vacante')
+        ->assertSee('Así ve la IA tu CV actual frente a esta vacante')
+        ->assertDontSee('tú puedes postular igual')
+        ->assertDontSee('Postular con mi CV');
 });
 
 it('el postulante nunca ve el encaje de otra persona', function () {

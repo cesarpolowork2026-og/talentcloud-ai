@@ -217,9 +217,10 @@ class MisPostulaciones extends Component
     }
 
     /**
-     * "La IA identificó 2 de 3 competencias requeridas en tu CV." (null sin matching).
+     * Requisitos de la vacante que el CV cumple, que cumple en parte («Revisar») y el total, según el matching
+     * guardado: «Cumples 2 de 6 requisitos y 1 en parte» (null sin matching).
      *
-     * @return array{0: int, 1: int}|null
+     * @return array{0: int, 1: int, 2: int}|null
      */
     public static function competenciasIdentificadas(Postulacion $postulacion): ?array
     {
@@ -229,9 +230,9 @@ class MisPostulaciones extends Component
             return null;
         }
 
-        $coinciden = count(array_filter($requisitos, fn ($r) => is_array($r) && ($r['nivel'] ?? null) === NivelCoincidencia::Coincide->value));
+        $contar = fn (NivelCoincidencia $nivel) => count(array_filter($requisitos, fn ($r) => is_array($r) && ($r['nivel'] ?? null) === $nivel->value));
 
-        return [$coinciden, count($requisitos)];
+        return [$contar(NivelCoincidencia::Coincide), $contar(NivelCoincidencia::Revisar), count($requisitos)];
     }
 
     /** La postulación abierta en el detalle, completa; siempre una del propio postulante. */

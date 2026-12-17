@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 use App\Models\Postulacion;
+use Illuminate\Support\Str;
 
 /**
  * Estado de una postulación como lo ve el postulante. Coincide siempre con lo
@@ -70,6 +71,12 @@ enum EstadoDeMiPostulacion: string
             self::NoSeleccionado, self::Cerrada => 'Sigue adelante: mira las vacantes donde mejor encaja tu CV.',
             self::Retirada => 'Ya no participas en este proceso.',
         };
+    }
+
+    /** El siguiente paso sin el rótulo «Siguiente:», para mostrarlo bajo un título propio. */
+    public function siguientePasoSinRotulo(): string
+    {
+        return Str::ucfirst(Str::after($this->siguientePaso(), 'Siguiente: '));
     }
 
     /** El postulante puede retirarse mientras su proceso sigue abierto. */

@@ -219,7 +219,7 @@ async function sinDesborde(pagina, url) {
     await pagina.getByRole('button', { name: 'Retirar postulación' }).first().click();
     await pagina.getByText('Retirar tu postulación a').first().waitFor({ timeout: 8000 }); // el diálogo de confirmación
     await pagina.locator('[role="dialog"]:visible').filter({ hasText: 'Retirar tu postulación a' }).getByRole('button', { name: 'Retirar postulación' }).click();
-    await pagina.getByText('Estado: Retirada').first().waitFor({ timeout: 8000 });
+    await pagina.locator('[role="dialog"]:visible').getByText('Retirada', { exact: true }).first().waitFor({ timeout: 8000 });
   });
 
   await paso('P5 sin errores de consola ni de servidor en el recorrido del postulante', pagina, async () => {

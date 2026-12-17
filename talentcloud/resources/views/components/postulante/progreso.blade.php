@@ -6,10 +6,11 @@
     texto: el color y las marcas no son lo único que informa.
 
     estado: EstadoDeMiPostulacion. compacto: solo las marcas (para una fila de tabla, donde la etiqueta de estado ya
-    lo dice con texto).
+    lo dice con texto). En el detalle, los pasos van numerados y dicen su fecha: enviada (día en que postuló, bajo
+    «Postulado») y desde (día en que llegó a la etapa actual); el paso que sigue dice «Siguiente».
 --}}
 @use('App\Enums\EstadoDeMiPostulacion')
-@props(['estado', 'compacto' => false])
+@props(['estado', 'compacto' => false, 'enviada' => null, 'desde' => null])
 
 @php
     $actual = match ($estado) {
@@ -31,9 +32,20 @@
                 $situacion = $i < $actual || $estado === EstadoDeMiPostulacion::Contratado ? 'hecho' : ($i === $actual ? 'actual' : 'pendiente');
             @endphp
             <li class="progreso-paso" data-situacion="{{ $situacion }}" @if ($situacion === 'actual') aria-current="step" @endif>
-                <span class="progreso-marca" aria-hidden="true">{{ $situacion === 'hecho' ? '✓' : '' }}</span>
+                <span class="progreso-marca" aria-hidden="true">{{ $situacion === 'hecho' ? '✓' : ($compacto ? '' : $i + 1) }}</span>
                 @unless ($compacto)
                     <span class="progreso-texto">{{ $paso }}</span>
+                    @php
+                        $nota = match (true) {
+                            $i === 0 && $enviada !== null => \App\Support\Formato::fechaCorta($enviada),
+                            $situacion === 'actual' && $desde !== null => 'Desde el '.\App\Support\Formato::fechaCorta($desde),
+                            $i === $actual + 1 && $estado !== EstadoDeMiPostulacion::Contratado => 'Siguiente',
+                            default => null,
+                        };
+                    @endphp
+                    @if ($nota)
+                        <span class="progreso-nota">{{ $nota }}</span>
+                    @endif
                     <span class="sr-only">{{ match ($situacion) { 'hecho' => ' (completado)', 'actual' => ' (etapa actual)', default => ' (pendiente)' } }}</span>
                 @endunless
             </li>

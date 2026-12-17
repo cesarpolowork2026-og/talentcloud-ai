@@ -79,9 +79,8 @@
                 @endif
             </x-ui.card>
 
-            @if (! $yaPostulo && ! $postulado)
-                <x-postulante.encaje-detalle :encaje="$encaje" :requisitos="$vacante->requisitos" :calculando="$calculando" />
-            @endif
+            {{-- También después de postular: explica cómo ve la IA su CV frente a cada requisito (la empresa decide). --}}
+            <x-postulante.encaje-detalle :encaje="$encaje" :requisitos="$vacante->requisitos" :calculando="$calculando" :postulo="$yaPostulo || $postulado" />
             </div>
         </div>
 

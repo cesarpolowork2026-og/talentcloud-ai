@@ -109,6 +109,19 @@ it('quitar una postulación en curso primero la retira (la empresa la ve como re
         ->and($fila->oculta_para_postulante_at)->not->toBeNull();
 });
 
+it('el detalle ordena el proceso: pasos con fecha, siguiente paso destacado y datos en filas', function () {
+    $enCurso = postulacionDeRenzo($this, $this->backend, EtapaPostulacion::EnRevision);
+
+    Livewire::test(MisPostulaciones::class)
+        ->call('verDetalle', $enCurso->id)
+        ->assertSeeHtml('aria-current="step"')
+        ->assertSee('Siguiente paso')
+        ->assertSee('Si avanzas, te invitarán a una entrevista.')
+        ->assertSee('Enviada')
+        ->assertSee('Retirar postulación')
+        ->assertDontSee('Estado: En revisión');
+});
+
 it('«Quitar las finalizadas» no toca las que siguen en curso', function () {
     $descartada = postulacionDeRenzo($this, $this->backend, EtapaPostulacion::Descartado);
     $enCurso = postulacionDeRenzo($this, $this->cocina, EtapaPostulacion::Entrevista);

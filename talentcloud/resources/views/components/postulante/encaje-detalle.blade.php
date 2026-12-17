@@ -2,10 +2,11 @@
     «Tu CV frente a esta vacante»: el encaje explicado requisito por requisito, con la frase del CV que lo respalda.
     encaje: App\Models\Encaje calculado (o null mientras la IA trabaja). requisitos: los de la vacante, con competencia.
     Orienta, en positivo: lo que cumples primero, luego lo que conviene destacar. Nunca impide postular.
+    postulo: ya postuló a esta vacante; el análisis se muestra igual (con su CV actual) y el texto ya no invita a postular.
 --}}
 @use('App\Enums\NivelCoincidencia')
 @use('App\Enums\TipoRequisito')
-@props(['encaje' => null, 'requisitos', 'calculando' => false])
+@props(['encaje' => null, 'requisitos', 'calculando' => false, 'postulo' => false])
 
 <section {{ $attributes->class(['ia-bloque']) }} aria-labelledby="encaje-titulo">
     <div class="flex items-start justify-between gap-3">
@@ -28,7 +29,11 @@
                 })->values();
         @endphp
         <x-postulante.encaje-resumen :encaje="$encaje" :requisitos="$requisitos" :sello="false" :faltantes="false" />
-        <p class="m-0 text-13 text-neutral-700">La empresa verá este mismo análisis y decide; tú puedes postular igual.</p>
+        @if ($postulo)
+            <p class="m-0 text-13 text-neutral-700">Así ve la IA tu CV actual frente a esta vacante. Es una orientación: una persona de la empresa revisa tu postulación y decide.</p>
+        @else
+            <p class="m-0 text-13 text-neutral-700">La empresa verá este mismo análisis y decide; tú puedes postular igual.</p>
+        @endif
 
         <ul class="m-0 grid list-none gap-2 p-0" role="list">
             @foreach ($filas as $f)
@@ -62,6 +67,6 @@
             <div class="barra-encaje barra-calculando" aria-hidden="true"></div>
         </div>
     @else
-        <p class="m-0 text-14 text-neutral-800">Con tu CV, la IA te dirá qué requisitos cumples (con la frase de tu CV que lo respalda) y qué conviene destacar antes de postular.</p>
+        <p class="m-0 text-14 text-neutral-800">Con tu CV, la IA te dirá qué requisitos cumples (con la frase de tu CV que lo respalda) y qué conviene destacar{{ $postulo ? '' : ' antes de postular' }}.</p>
     @endif
 </section>

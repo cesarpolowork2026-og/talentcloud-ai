@@ -203,6 +203,13 @@
 .progreso-paso[data-situacion='actual'] .progreso-marca { border-color: var(--viz-ord-4); box-shadow: inset 0 0 0 4px var(--viz-ord-2); background: var(--viz-ord-2); }
 .progreso-paso[data-situacion='actual'] .progreso-texto { color: var(--viz-tinta); font-weight: 600; }
 .progreso-paso[data-situacion='hecho'] .progreso-texto { color: var(--viz-tinta); }
+.progreso-paso[data-situacion='pendiente'] .progreso-marca { color: var(--viz-tinta-2); }
+.progreso:not(.progreso-compacto) .progreso-paso[data-situacion='actual'] .progreso-marca { color: #ffffff; background: var(--viz-ord-4); box-shadow: 0 0 0 3px var(--viz-ord-1); }
+/* TalentCloud: en el celular los cinco nombres caben sin tocar el borde del diálogo. */
+@media (max-width: 420px) { .progreso-paso { font-size: 11px; } .progreso-nota { font-size: 10px; } }
+/* TalentCloud: fecha o «Siguiente» bajo cada paso del detalle. */
+.progreso-nota { margin-top: -3px; font-size: 11px; color: var(--viz-tinta-2); font-variant-numeric: tabular-nums; }
+.progreso-paso[data-situacion='actual'] .progreso-nota { color: var(--viz-tinta); }
 .progreso-compacto { max-width: 150px; }
 .progreso-compacto .progreso-marca { width: 14px; height: 14px; border-width: 2px; font-size: 9px; }
 .progreso-compacto .progreso-paso + .progreso-paso::before { top: 6px; }
