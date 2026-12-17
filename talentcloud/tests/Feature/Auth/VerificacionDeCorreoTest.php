@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Notifications\VerificarCorreo;
 use Illuminate\Support\Facades\URL;
 
 test('el enlace de verificación marca el correo y avisa que la cuenta quedó activa', function () {
@@ -52,6 +53,19 @@ test('con el correo ya verificado, la pantalla de verificación lleva al panel',
     $user->markEmailAsVerified();
 
     $this->actingAs($user)->get('/verify-email')->assertRedirect();
+});
+
+test('el logo de los correos usa la dirección pública configurada (Gmail no alcanza localhost)', function () {
+    $user = User::factory()->postulante()->unverified()->create();
+    $correo = fn () => (string) (new VerificarCorreo)->toMail($user)->render();
+
+    config(['talentcloud.correo.logo_url' => null]);
+
+    expect($correo())->toContain(asset('marca/talentcloud-ai-correo.png'));
+
+    config(['talentcloud.correo.logo_url' => 'https://talentcloudia.online/marca/talentcloud-ai-correo.png']);
+
+    expect($correo())->toContain('src="https://talentcloudia.online/marca/talentcloud-ai-correo.png"');
 });
 
 test('el sitemap responde un XML válido', function () {

@@ -156,6 +156,10 @@ return [
     'correo' => [
         'dominios_sin_envio' => array_values(array_filter(array_map('trim', explode(',', (string) (env('CORREO_DOMINIOS_SIN_ENVIO')
             ?: 'correo.com,nimbus.com,vela.studio,rutasur.pe,nunasalud.pe,brioretail.pe,orbita.dev,alturacafe.pe,talentcloud.ai,example.com,example.org,example.net'))))),
+
+        // El logo de la cabecera de los correos. Gmail y Outlook descargan las imágenes desde sus servidores:
+        // con APP_URL=http://localhost no lo alcanzan y el logo sale roto. En local se apunta a la copia pública.
+        'logo_url' => env('CORREO_LOGO_URL'),
     ],
 
 ];
