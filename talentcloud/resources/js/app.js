@@ -184,13 +184,87 @@ document.addEventListener('alpine:init', () => {
                     }
                 }
 
-                const exacta = this.enCatalogo(this.texto) !== null || this.elegidas.has(consulta);
+                // Lo escrito tal cual (nombre o sinónimo del catálogo) va primero: «Excel» no es «Excel avanzado».
+                const exacta = this.enCatalogo(this.texto);
+                const posicionExacta = exacta ? lista.findIndex((o) => o.nombre === exacta.nombre) : -1;
 
-                if (! exacta) {
-                    lista.push({ tipo: 'nueva', nombre: this.texto.trim().replace(/\s+/g, ' '), detalle: 'Crear competencia nueva', orden: 2 });
+                if (posicionExacta > 0) {
+                    lista.unshift(...lista.splice(posicionExacta, 1));
                 }
 
-                return lista.slice(0, 8);
+                const recortada = lista.slice(0, 7);
+
+                // «Crear» siempre cabe en la lista (antes, con muchas coincidencias, quedaba fuera).
+                if (exacta === null && ! this.elegidas.has(consulta)) {
+                    recortada.push({ tipo: 'nueva', nombre: this.texto.trim().replace(/\s+/g, ' '), detalle: 'Crear competencia nueva', orden: 2 });
+                }
+
+                return recortada;
+            },
+
+            /**
+             * La opción que agregan Enter y la coma si no se eligió otra con las flechas (y la que se ve resaltada):
+             * la coincidencia exacta; si no, la corrección de un error de tipeo; si no, crear lo escrito.
+             * Nunca otra competencia que solo empieza igual: escribir «Ventas» no agrega «Ventas consultivas».
+             */
+            get resaltada() {
+                const lista = this.opciones;
+
+                if (this.activa >= 0 && this.activa < lista.length) {
+                    return this.activa;
+                }
+
+                if (lista.length === 0) {
+                    return -1;
+                }
+
+                const exacta = this.enCatalogo(this.texto);
+
+                if (exacta !== null) {
+                    return Math.max(0, lista.findIndex((o) => o.nombre === exacta.nombre));
+                }
+
+                const sugerida = lista.findIndex((o) => o.tipo === 'sugerida');
+
+                if (sugerida >= 0) {
+                    return sugerida;
+                }
+
+                const nueva = lista.findIndex((o) => o.tipo === 'nueva');
+
+                return nueva >= 0 ? nueva : 0;
+            },
+
+            // Pegar «Excel, Inglés; Word» agrega tres: lo que está en el catálogo con su nombre, lo demás como nuevo.
+            pegar(evento) {
+                const texto = evento.clipboardData?.getData('text') ?? '';
+
+                if (! /[,;\n]/.test(texto)) {
+                    return;
+                }
+
+                evento.preventDefault();
+
+                for (const parte of texto.split(/[,;\n]+/)) {
+                    const nombre = parte.trim().replace(/\s+/g, ' ');
+
+                    if (nombre === '' || this.lleno || this.elegidas.has(limpiar(nombre))) {
+                        continue;
+                    }
+
+                    const delCatalogo = this.enCatalogo(nombre);
+
+                    if (delCatalogo !== null && this.elegidas.has(limpiar(delCatalogo.nombre))) {
+                        continue;
+                    }
+
+                    this.seleccion.push(delCatalogo?.nombre ?? nombre.slice(0, 120));
+                }
+
+                this.sincronizar();
+                this.texto = '';
+                this.activa = -1;
+                this.abierto = false;
             },
 
             get lleno() {
@@ -228,7 +302,7 @@ document.addEventListener('alpine:init', () => {
                     return;
                 }
 
-                this.agregar(lista[this.activa >= 0 ? this.activa : 0]);
+                this.agregar(lista[this.resaltada]);
             },
 
             mover(paso) {
@@ -239,7 +313,7 @@ document.addEventListener('alpine:init', () => {
                 }
 
                 this.abierto = true;
-                this.activa = (this.activa + paso + total) % total;
+                this.activa = (this.resaltada + paso + total) % total;
             },
 
             retroceso() {

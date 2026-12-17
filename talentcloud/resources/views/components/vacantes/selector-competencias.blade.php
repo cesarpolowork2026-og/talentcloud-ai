@@ -45,7 +45,7 @@
             aria-autocomplete="list"
             aria-controls="{{ $id }}-lista"
             :aria-expanded="(abierto && opciones.length > 0).toString()"
-            :aria-activedescendant="activa >= 0 ? '{{ $id }}-opcion-' + activa : null"
+            :aria-activedescendant="abierto && resaltada >= 0 ? '{{ $id }}-opcion-' + resaltada : null"
             :disabled="lleno"
             :placeholder="seleccion.length === 0 ? 'Escribe una competencia: Java, Figma, Atención al cliente…' : (lleno ? 'Máximo {{ $maximo }} competencias' : 'Agregar otra competencia')"
             @if ($error && $errors->has($error)) aria-invalid="true" @endif
@@ -57,6 +57,7 @@
             x-on:keydown.comma.prevent="confirmar()"
             x-on:keydown.escape="if (abierto) { $event.stopPropagation(); abierto = false }"
             x-on:keydown.backspace="retroceso()"
+            x-on:paste="pegar($event)"
         >
 
         <ul
@@ -71,9 +72,9 @@
                 <li
                     :id="'{{ $id }}-opcion-' + posicion"
                     role="option"
-                    :aria-selected="(activa === posicion).toString()"
+                    :aria-selected="(resaltada === posicion).toString()"
                     class="flex cursor-pointer items-baseline justify-between gap-3 rounded px-3 py-2 text-14"
-                    :class="activa === posicion ? 'bg-accent-100' : 'hover:bg-neutral-100'"
+                    :class="resaltada === posicion ? 'bg-accent-100' : 'hover:bg-neutral-100'"
                     x-on:mousedown.prevent="agregar(opcion)"
                     x-on:mousemove="activa = posicion"
                 >
@@ -88,6 +89,6 @@
 
     <p class="field-hint m-0">
         Elige del catálogo para que el matching reconozca la competencia aunque el CV use otro nombre (por ejemplo «PowerBI» para Power BI).
-        Enter agrega, × quita. Podrás ajustar tipo, importancia y años de cada una antes de publicar.
+        Enter o coma agrega la opción resaltada; también puedes pegar una lista separada por comas. × quita. Podrás ajustar tipo, importancia y años de cada una antes de publicar.
     </p>
 </div>
