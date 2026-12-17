@@ -45,7 +45,8 @@ final readonly class ExplicacionDelPuntaje
 
             return [
                 'id' => $r->id,
-                'competencia' => $match->competencia !== '' ? $match->competencia : (string) $r->competencia?->nombre,
+                // El nombre vigente del catálogo: un renombre («Excel avanzado» → «Excel») se ve sin recalcular.
+                'competencia' => $r->competencia->nombre,
                 'obligatorio' => $r->tipo === TipoRequisito::Obligatorio,
                 'peso' => $peso,
                 'anios_minimos' => $r->anios_minimos,
