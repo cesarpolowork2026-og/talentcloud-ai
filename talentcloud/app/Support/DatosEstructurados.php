@@ -34,6 +34,10 @@ final class DatosEstructurados
             'url' => route('empleos.show', $vacante->id),
         ];
 
+        if ($vacante->puestos > 1) {
+            $oferta['totalJobOpenings'] = $vacante->puestos;
+        }
+
         if ($vacante->jornada !== null) {
             $oferta['employmentType'] = $vacante->jornada->tipoDeEmpleo();
         }

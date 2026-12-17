@@ -87,18 +87,26 @@
                 <p class="m-0 flex min-w-0 flex-1 items-start gap-2">
                     <x-ui.icon name="check-circle" :size="18" class="mt-0.5 shrink-0 text-accent-700" />
                     <span>
-                        <strong>{{ $contratados === 1 ? 'Ya contrataste a 1 persona' : 'Ya contrataste a '.$contratados.' personas' }}.</strong>
-                        @if ($enCurso > 0)
-                            Si el puesto está cubierto, cierra la vacante: {{ $enCurso === 1 ? 'a la persona que sigue en el proceso se le avisará' : 'a las '.$enCurso.' personas que siguen en el proceso se les avisará' }} que terminó.
+                        @if ($contratados < $puestos)
+                            {{-- Faltan puestos: es un avance, no una invitación a cerrar. --}}
+                            <strong>Llevas {{ $contratados }} de {{ $puestos }} puestos cubiertos.</strong>
+                            Falta contratar a {{ $puestos - $contratados === 1 ? '1 persona' : ($puestos - $contratados).' personas' }}: sigue con quienes están en entrevista u oferta.
+                        @else
+                            <strong>{{ $puestos === 1 ? 'Ya cubriste el puesto' : 'Ya cubriste los '.$puestos.' puestos' }}{{ $contratados > $puestos ? ' (contrataste a '.$contratados.' personas)' : '' }}.</strong>
+                            @if ($enCurso > 0)
+                            Cierra la vacante: {{ $enCurso === 1 ? 'a la persona que sigue en el proceso se le avisará' : 'a las '.$enCurso.' personas que siguen en el proceso se les avisará' }} que terminó.
                             @if ($enOferta > 0 || $enEntrevista > 0)
                                 Antes de cerrarla, {{ $enOferta > 0 ? ($enOferta === 1 ? 'registra la respuesta de la oferta abierta' : 'registra la respuesta de las '.$enOferta.' ofertas abiertas') : '' }}{{ $enOferta > 0 && $enEntrevista > 0 ? ' y ' : '' }}{{ $enEntrevista > 0 ? 'cancela las entrevistas que sigan pendientes' : '' }}.
                             @endif
-                        @else
-                            Si el puesto está cubierto, cierra la vacante para que deje de recibir postulaciones.
+                            @else
+                                Cierra la vacante para que deje de recibir postulaciones.
+                            @endif
                         @endif
                     </span>
                 </p>
-                <x-ui.button size="sm" class="shrink-0" :href="route('vacantes.show', $vacante)" wire:navigate>Ir a cerrar la vacante</x-ui.button>
+                @if ($contratados >= $puestos)
+                    <x-ui.button size="sm" class="shrink-0" :href="route('vacantes.show', $vacante)" wire:navigate>Ir a cerrar la vacante</x-ui.button>
+                @endif
             </div>
         @endif
 

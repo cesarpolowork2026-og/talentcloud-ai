@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property Jornada|null $jornada
  * @property int|null $sueldo_minimo Soles al mes.
  * @property int|null $sueldo_maximo Soles al mes.
+ * @property int $puestos Cuántas personas se contratan (1 a Vacante::MAXIMO_DE_PUESTOS).
  * @property EstadoVacante $estado
  * @property Carbon|null $publicada_at
  * @property list<array{texto: string, esperada: bool}>|null $preguntas_filtro
@@ -31,6 +32,9 @@ use Illuminate\Support\Carbon;
  */
 class Vacante extends Model
 {
+    /** Tope de «Puestos a cubrir» (lo repite el CHECK de la base). */
+    public const MAXIMO_DE_PUESTOS = 50;
+
     /** @use HasFactory<VacanteFactory> */
     use BelongsToEmpresa, HasFactory;
 
@@ -44,6 +48,7 @@ class Vacante extends Model
         'jornada',
         'sueldo_minimo',
         'sueldo_maximo',
+        'puestos',
         'estado',
         'publicada_at',
         'cerrada_at',
@@ -53,6 +58,7 @@ class Vacante extends Model
     protected $attributes = [
         'modalidad' => 'remoto',
         'estado' => 'borrador',
+        'puestos' => 1,
     ];
 
     protected static function booted(): void
@@ -68,6 +74,7 @@ class Vacante extends Model
             'jornada' => Jornada::class,
             'sueldo_minimo' => 'integer',
             'sueldo_maximo' => 'integer',
+            'puestos' => 'integer',
             'estado' => EstadoVacante::class,
             'publicada_at' => 'datetime',
             'cerrada_at' => 'datetime',

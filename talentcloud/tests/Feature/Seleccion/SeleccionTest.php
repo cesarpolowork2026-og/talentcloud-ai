@@ -528,7 +528,7 @@ it('con alguien contratado sugiere cerrar la vacante y cuenta a quienes siguen e
 
     // Elena, Marco y Sofía siguen en el proceso (Pablo está descartado).
     Livewire::test(Central::class, ['vacante' => $this->backend])
-        ->assertSee('Ya contrataste a 1 persona.')
+        ->assertSee('Ya cubriste el puesto.')
         ->assertSee('a las 3 personas que siguen en el proceso se les avisará que terminó.')
         ->assertSee('Ir a cerrar la vacante');
 });
@@ -542,7 +542,7 @@ it('al sugerir cerrar, anticipa lo que lo impediría: una oferta sin responder',
 });
 
 it('no sugiere cerrar sin contratados, con la vacante cerrada ni a quien solo supervisa', function () {
-    Livewire::test(Central::class, ['vacante' => $this->backend])->assertDontSee('Ya contrataste');
+    Livewire::test(Central::class, ['vacante' => $this->backend])->assertDontSee('Ya cubriste');
 
     Postulacion::factory()->paraVacante($this->backend)->enEtapa(EtapaPostulacion::Contratado)->create();
     actuarComo(User::factory()->admin()->create());
@@ -550,7 +550,23 @@ it('no sugiere cerrar sin contratados, con la vacante cerrada ni a quien solo su
 
     actuarComo($this->marta);
     $this->backend->update(['estado' => EstadoVacante::Cerrada]);
-    Livewire::test(Central::class, ['vacante' => $this->backend])->assertDontSee('Ya contrataste');
+    Livewire::test(Central::class, ['vacante' => $this->backend])->assertDontSee('Ya cubriste');
+});
+
+it('con varios puestos, cuenta el avance y solo sugiere cerrar cuando están todos cubiertos', function () {
+    $this->backend->update(['puestos' => 3]);
+    Postulacion::factory()->paraVacante($this->backend)->enEtapa(EtapaPostulacion::Contratado)->create();
+
+    Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->assertSee('Llevas 1 de 3 puestos cubiertos.')
+        ->assertSee('Falta contratar a 2 personas')
+        ->assertDontSee('Ir a cerrar la vacante');
+
+    Postulacion::factory()->count(2)->paraVacante($this->backend)->enEtapa(EtapaPostulacion::Contratado)->create();
+
+    Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->assertSee('Ya cubriste los 3 puestos.')
+        ->assertSee('Ir a cerrar la vacante');
 });
 
 it('un movimiento que se guarda borra el aviso de uno rechazado antes', function () {

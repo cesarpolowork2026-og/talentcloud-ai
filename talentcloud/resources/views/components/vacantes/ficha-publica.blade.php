@@ -19,7 +19,7 @@
         @endif
     </section>
 
-    @if ($vacante->jornada || $vacante->sueldoEnTexto())
+    @if ($vacante->jornada || $vacante->sueldoEnTexto() || $vacante->puestos > 1)
         <section>
             <h2 class="mb-2 text-16">Condiciones</h2>
             <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-15">
@@ -30,6 +30,10 @@
                 @if ($vacante->sueldoEnTexto())
                     <dt class="text-neutral-700">Sueldo</dt>
                     <dd class="m-0">{{ $vacante->sueldoEnTexto() }}</dd>
+                @endif
+                @if ($vacante->puestos > 1)
+                    <dt class="text-neutral-700">Puestos</dt>
+                    <dd class="m-0">{{ $vacante->puestos }} personas</dd>
                 @endif
             </dl>
         </section>

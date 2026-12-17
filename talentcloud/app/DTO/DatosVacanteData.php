@@ -15,5 +15,6 @@ final readonly class DatosVacanteData
         public ?Jornada $jornada = null,
         public ?int $sueldoMinimo = null,
         public ?int $sueldoMaximo = null,
+        public int $puestos = 1,
     ) {}
 }

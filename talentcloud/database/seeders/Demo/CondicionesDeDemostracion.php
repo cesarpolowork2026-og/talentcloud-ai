@@ -79,6 +79,13 @@ final class CondicionesDeDemostracion
         'Supervisor(a) de Distribución' => ['completa', 3000, 4000],
     ];
 
+    /** Vacantes de la demo que contratan a más de una persona (el resto, 1): título => puestos. */
+    public const PUESTOS = [
+        'Analista de Soporte TI' => 3,
+        'Desarrollador Frontend React' => 3,
+        'QA Engineer' => 2,
+    ];
+
     /** @return int cuántas vacantes se completaron */
     public static function aplicar(): int
     {
@@ -89,6 +96,10 @@ final class CondicionesDeDemostracion
                 ->where('titulo', $titulo)
                 ->whereNull('jornada')
                 ->update(['jornada' => $jornada, 'sueldo_minimo' => $minimo, 'sueldo_maximo' => $maximo]);
+        }
+
+        foreach (self::PUESTOS as $titulo => $puestos) {
+            Vacante::sinFiltroDeEmpresa()->where('titulo', $titulo)->where('puestos', 1)->update(['puestos' => $puestos]);
         }
 
         BolsaPublica::olvidar();

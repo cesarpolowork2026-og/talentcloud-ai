@@ -71,6 +71,7 @@ curl "https://talentcloudia.online/api/v1/vacantes?modalidad=remoto&q=desarrolla
       "modalidad": "remoto",
       "ubicacion": null,
       "jornada": "completa",
+      "puestos": 1,
       "sueldo": {
         "minimo": 4500,
         "maximo": 6500,
@@ -116,6 +117,7 @@ Si la vacante no existe **o no es pública** (borrador, cerrada, empresa suspend
 | `modalidad` | texto | `remoto`, `presencial`, `hibrido`. |
 | `ubicacion` | texto o `null` | En remoto es una cobertura opcional; en presencial/híbrido siempre viene. |
 | `jornada` | texto o `null` | `completa` o `parcial`; `null` = no indicada. |
+| `puestos` | número | Cuántas personas se contratan con esta vacante (1 a 50). |
 | `sueldo.minimo` / `sueldo.maximo` | entero o `null` | Soles (`PEN`) al mes, sin descuentos. Ambos `null` = a convenir. |
 | `sueldo.texto` | texto o `null` | Lectura humana del rango. |
 | `publicada_en` | fecha ISO 8601 | |

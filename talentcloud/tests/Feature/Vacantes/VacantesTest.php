@@ -282,6 +282,22 @@ it('guarda los datos de la vacante', function () {
     expect($this->backend->fresh()->descripcion)->toBe('APIs REST con Java.');
 });
 
+it('guarda cuántos puestos cubre la vacante (1 a 50) y los muestra en la ficha pública', function () {
+    expect($this->backend->fresh()->puestos)->toBe(1);
+
+    Livewire::test(Detalle::class, ['vacante' => $this->backend])
+        ->assertSet('puestos', '1')
+        ->set('puestos', '0')->call('guardarDatos')->assertHasErrors(['puestos'])
+        ->set('puestos', '51')->call('guardarDatos')->assertHasErrors(['puestos'])
+        ->set('puestos', '3')->call('guardarDatos')->assertHasNoErrors()
+        ->assertSee('3 puestos');
+
+    expect($this->backend->fresh()->puestos)->toBe(3);
+
+    $this->backend->update(['estado' => EstadoVacante::Abierta, 'publicada_at' => now()]);
+    $this->get(route('empleos.show', $this->backend->id))->assertOk()->assertSee('3 personas')->assertSee('"totalJobOpenings":3', false);
+});
+
 it('no cierra una vacante con entrevistas por realizar y nombra a quién', function () {
     $elena = Postulacion::factory()->paraVacante($this->backend)
         ->create(['candidato_id' => Candidato::factory()->create(['nombre' => 'Elena Ruiz'])->id]);

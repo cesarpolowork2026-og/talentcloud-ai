@@ -26,7 +26,7 @@
 
     <div class="mb-6 flex flex-wrap items-center gap-2 text-15 text-neutral-700">
         <x-ui.estado :valor="$vacante->estado" />
-        <span>{{ $vacante->empresa?->nombre }} · {{ $vacante->lugarYModalidad() }} · {{ $vacante->postulaciones_count }} {{ $vacante->postulaciones_count === 1 ? 'candidato' : 'candidatos' }}</span>
+        <span>{{ $vacante->empresa?->nombre }} · {{ $vacante->lugarYModalidad() }} · {{ $vacante->postulaciones_count }} {{ $vacante->postulaciones_count === 1 ? 'candidato' : 'candidatos' }}{{ $vacante->puestos > 1 ? ' · '.$vacante->puestos.' puestos' : '' }}</span>
         {{-- Responsable: quien la lleva; recibe los avisos de nuevas postulaciones y la ve primero en «Mi día». --}}
         @if ($puedeAsignar && $equipo !== [])
             <label class="flex items-center gap-2 text-14">
@@ -162,6 +162,9 @@
                 {{-- La jornada en su propia fila: en la columna lateral, tres campos juntos cortaban «Tiempo completo». --}}
                 <x-ui.field label="Jornada (opcional)" for="vacante-jornada" error="jornada">
                     <x-ui.select wire:model="jornada" id="vacante-jornada" :options="$jornadas" placeholder="Sin indicar" class="w-full" error="jornada" :disabled="! $editable" />
+                </x-ui.field>
+                <x-ui.field label="Puestos a cubrir" for="vacante-puestos" error="puestos" hint="Cuántas personas vas a contratar con esta vacante. Con todos cubiertos, Selección te sugiere cerrarla.">
+                    <x-ui.input type="number" wire:model="puestos" id="vacante-puestos" min="1" max="{{ \App\Models\Vacante::MAXIMO_DE_PUESTOS }}" inputmode="numeric" class="!w-28" error="puestos" :disabled="! $editable" />
                 </x-ui.field>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.field label="Sueldo mínimo (S/ al mes)" for="vacante-sueldo-minimo" error="sueldoMinimo" hint="Opcional. Quien postula lo ve en la bolsa de empleos.">

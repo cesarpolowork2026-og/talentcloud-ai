@@ -56,6 +56,8 @@ class Detalle extends Component
 
     public string $sueldoMaximo = '';
 
+    public string $puestos = '1';
+
     // Nuevo requisito / edición.
     public string $competencia = '';
 
@@ -117,12 +119,14 @@ Qué ofrecemos:
             'jornada' => ['nullable', Rule::enum(Jornada::class)],
             'sueldoMinimo' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'sueldoMaximo' => ['nullable', 'integer', 'min:1', 'max:1000000', 'gte:sueldoMinimo'],
+            'puestos' => ['required', 'integer', 'min:1', 'max:'.Vacante::MAXIMO_DE_PUESTOS],
         ], messages: [
             'ubicacion.required' => 'Indica dónde se trabajará: una vacante presencial o híbrida necesita ubicación.',
             'sueldoMaximo.gte' => 'El sueldo máximo no puede ser menor que el mínimo.',
             'sueldoMinimo.integer' => 'Escribe el sueldo en soles, sin decimales.',
             'sueldoMaximo.integer' => 'Escribe el sueldo en soles, sin decimales.',
-        ], attributes: ['titulo' => 'título del puesto', 'sueldoMinimo' => 'sueldo mínimo', 'sueldoMaximo' => 'sueldo máximo']);
+            'puestos.integer' => 'Escribe cuántas personas vas a contratar, sin decimales.',
+        ], attributes: ['titulo' => 'título del puesto', 'sueldoMinimo' => 'sueldo mínimo', 'sueldoMaximo' => 'sueldo máximo', 'puestos' => 'puestos a cubrir']);
 
         try {
             $actualizar->ejecutar($vacante, new DatosVacanteData(
@@ -133,6 +137,7 @@ Qué ofrecemos:
                 jornada: ($datos['jornada'] ?? '') !== '' ? Jornada::from($datos['jornada']) : null,
                 sueldoMinimo: ($datos['sueldoMinimo'] ?? '') !== '' ? (int) $datos['sueldoMinimo'] : null,
                 sueldoMaximo: ($datos['sueldoMaximo'] ?? '') !== '' ? (int) $datos['sueldoMaximo'] : null,
+                puestos: (int) $datos['puestos'],
             ));
         } catch (OperacionNoPermitida $e) {
             $this->addError($e->campo ?? 'titulo', $e->getMessage());
@@ -334,6 +339,7 @@ Qué ofrecemos:
         $this->jornada = (string) $vacante->jornada?->value;
         $this->sueldoMinimo = (string) $vacante->sueldo_minimo;
         $this->sueldoMaximo = (string) $vacante->sueldo_maximo;
+        $this->puestos = (string) $vacante->puestos;
     }
 
     /** Con el filtro por empresa, una vacante de otra empresa no se encuentra. */

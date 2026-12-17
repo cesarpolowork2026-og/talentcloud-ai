@@ -93,6 +93,7 @@ paths:
                     modalidad: remoto
                     ubicacion: null
                     jornada: completa
+                    puestos: 1
                     sueldo: { minimo: 4500, maximo: 6500, moneda: PEN, periodo: mes, texto: 'S/ 4 500 – 6 500 al mes' }
                     publicada_en: '2026-10-02T08:45:00-05:00'
                     empresa: { nombre: Brío Retail, sector: Retail, sitio_web: null }
@@ -161,6 +162,7 @@ paths:
                   modalidad: remoto
                   ubicacion: null
                   jornada: completa
+                  puestos: 1
                   sueldo: { minimo: 4500, maximo: 6500, moneda: PEN, periodo: mes, texto: 'S/ 4 500 – 6 500 al mes' }
                   publicada_en: '2026-10-02T08:45:00-05:00'
                   empresa: { nombre: Brío Retail, sector: Retail, sitio_web: null }
@@ -239,7 +241,7 @@ components:
         anios_minimos: { type: [integer, 'null'] }
     Vacante:
       type: object
-      required: [id, titulo, modalidad, ubicacion, jornada, sueldo, publicada_en, empresa, requisitos, url]
+      required: [id, titulo, modalidad, ubicacion, jornada, puestos, sueldo, publicada_en, empresa, requisitos, url]
       properties:
         id: { type: integer }
         titulo: { type: string }
@@ -249,6 +251,7 @@ components:
           type: [string, 'null']
           description: En remoto es una cobertura opcional; en presencial e híbrido siempre viene.
         jornada: { type: [string, 'null'], enum: [completa, parcial, null] }
+        puestos: { type: integer, minimum: 1, maximum: 50, description: Cuántas personas se contratan con esta vacante. }
         sueldo:
           $ref: '#/components/schemas/Sueldo'
         publicada_en: { type: string, format: date-time }

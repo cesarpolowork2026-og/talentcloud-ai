@@ -34,6 +34,7 @@ class ActualizarVacante
             'jornada' => $datos->jornada,
             'sueldo_minimo' => $datos->sueldoMinimo,
             'sueldo_maximo' => $datos->sueldoMaximo,
+            'puestos' => max(1, min(Vacante::MAXIMO_DE_PUESTOS, $datos->puestos)),
         ]);
     }
 }
