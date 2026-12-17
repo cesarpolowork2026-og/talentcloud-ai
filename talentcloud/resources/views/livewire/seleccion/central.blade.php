@@ -138,6 +138,9 @@
                         @else
                             revisa los CV: la IA aún no los analizó.
                         @endif
+                        @if ($grupos['cumplenPorRevisar'] > 0 && $grupos['porRevisarSinFiltro'] > 0)
+                            {{ $grupos['porRevisarSinFiltro'] === $grupos['cumplenPorRevisar'] && $grupos['cumplenPorRevisar'] === 1 ? 'Esa persona' : ($grupos['porRevisarSinFiltro'] === 1 ? 'Una de ellas' : $grupos['porRevisarSinFiltro'].' de ellas') }} no {{ $grupos['porRevisarSinFiltro'] === 1 ? 'cumple' : 'cumplen' }} el filtro de la vacante: revisa sus respuestas antes de decidir.
+                        @endif
                     </p>
                     {{-- Lleva justo a quienes nombra la sugerencia: cumplen lo obligatorio y siguen antes de la entrevista. --}}
                     @if ($grupos['cumplenPorRevisar'] > 0 && ! ($vista === 'ranking' && $grupo === 'cumplen' && $soloPorRevisar))

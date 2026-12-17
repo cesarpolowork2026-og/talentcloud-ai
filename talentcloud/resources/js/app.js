@@ -76,6 +76,33 @@ document.addEventListener('alpine:init', () => {
     }));
 
     /**
+     * Formulario con cambios sin guardar: se marca al escribir (o con `marcar()`), se limpia con el
+     * evento de Livewire que confirma el guardado y, mientras tanto, avisa antes de dejar la página
+     * (cerrar o recargar con el aviso del navegador; un enlace con wire:navigate, con una confirmación).
+     */
+    window.Alpine.data('cambiosSinGuardar', (eventoGuardado) => ({
+        sinGuardar: false,
+        init() {
+            this.$wire.on(eventoGuardado, () => { this.sinGuardar = false; });
+            this.alCerrar = (e) => {
+                if (! this.sinGuardar) return;
+                e.preventDefault();
+                e.returnValue = '';
+            };
+            this.alNavegar = (e) => {
+                if (this.sinGuardar && ! window.confirm('Tienes cambios sin guardar. ¿Salir sin guardarlos?')) e.preventDefault();
+            };
+            window.addEventListener('beforeunload', this.alCerrar);
+            document.addEventListener('livewire:navigate', this.alNavegar);
+        },
+        destroy() {
+            window.removeEventListener('beforeunload', this.alCerrar);
+            document.removeEventListener('livewire:navigate', this.alNavegar);
+        },
+        marcar() { this.sinGuardar = true; },
+    }));
+
+    /**
      * Selector de competencias: etiquetas elegidas del catálogo (por nombre o sinónimo),
      * con «¿Quisiste decir…?» ante un error de tipeo y «Crear» para una que no existe.
      * El catálogo viene del servidor; la selección es la lista de nombres de la propiedad

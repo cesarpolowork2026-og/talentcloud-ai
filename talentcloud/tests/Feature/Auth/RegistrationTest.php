@@ -5,9 +5,12 @@ namespace Tests\Feature\Auth;
 use App\Enums\EstadoEmpresa;
 use App\Enums\PlanEmpresa;
 use App\Enums\Rol;
+use App\Livewire\Onboarding\Checklist;
 use App\Models\Candidato;
 use App\Models\User;
+use App\Support\Formato;
 use App\Support\LimiteDeRegistros;
+use Livewire\Livewire;
 use Livewire\Volt\Volt;
 
 test('registration screen can be rendered', function () {
@@ -43,6 +46,11 @@ test('crear empresa registra la empresa y su cuenta con rol empresa', function (
         ->and($user->empresa->prueba_hasta->isSameDay(now()->addDays(PlanEmpresa::DIAS_DE_PRUEBA)))->toBeTrue()
         ->and($user->empresa->estado)->toBe(EstadoEmpresa::Activa)
         ->and($user->empresa->onboarding)->toEqualCanonicalizing(['perfil' => false, 'vacante' => false, 'invitar' => false]);
+
+    // La bienvenida dice que tiene el plan Pro de prueba y hasta cuándo.
+    actuarComo($user->fresh());
+    Livewire::test(Checklist::class)
+        ->assertSee('de prueba, gratis, hasta el '.Formato::fechaLarga($user->empresa->prueba_hasta), false);
 });
 
 test('crear empresa exige el nombre de la empresa', function () {

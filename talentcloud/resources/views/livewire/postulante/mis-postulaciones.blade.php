@@ -10,7 +10,8 @@
     @if (! $verQuitadas && $postulaciones->isNotEmpty())
         <div class="mb-5 grid grid-cols-3 gap-3">
             <x-ui.stat label="En curso" :value="$resumen['en_curso']" />
-            <x-ui.stat label="Entrevistas próximas" :value="$resumen['entrevistas']" :tono="$resumen['entrevistas'] > 0 ? 'urgente' : null" />
+            {{-- Una entrevista es una buena noticia, no una alarma: cifra destacada en el color de «en curso», no en el rosa de lo urgente. --}}
+            <x-ui.stat label="Entrevistas próximas" :value="$resumen['entrevistas']" :highlight="$resumen['entrevistas'] > 0" />
             <x-ui.stat label="Finalizadas" :value="$resumen['finalizadas']" />
         </div>
     @endif
@@ -73,7 +74,7 @@
             <div class="hidden md:block">
             <x-ui.table>
                 <x-slot:head>
-                    <th>Vacante</th><th>Empresa</th><th>Estado</th><th>Fecha</th>
+                    <th>Vacante</th><th>Empresa</th><th>Estado</th><th>Fecha de postulación</th>
                 </x-slot:head>
                 @foreach ($postulaciones as $postulacion)
                     <tr class="tc-row" wire:key="mi-postulacion-{{ $postulacion->id }}" wire:click="verDetalle({{ $postulacion->id }})">

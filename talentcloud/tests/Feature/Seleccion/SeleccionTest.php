@@ -392,7 +392,16 @@ it('muestra qué requisitos de la vacante cubre cada CV y filtra por los obligat
     $guardar($this->sofia->fresh(), $detalle(NivelCoincidencia::Coincide, NivelCoincidencia::Coincide));
     Livewire::test(Central::class, ['vacante' => $this->backend])
         ->assertSee('de las 2 que cumplen lo obligatorio, 1 ya está en entrevista u oferta y 1 aún no pasa a entrevista: empieza por esa persona.')
-        ->assertSee('Ver a esa persona');
+        ->assertSee('Ver a esa persona')
+        ->assertDontSee('no cumple el filtro de la vacante');
+
+    // Si esa persona respondió distinto a lo esperado en las preguntas de filtro, la sugerencia lo dice (no la descuenta).
+    $sofia = $this->sofia->fresh();
+    $sofia->cumple_filtro = false;
+    $sofia->save();
+    Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->assertSee('empieza por esa persona.')
+        ->assertSee('Esa persona no cumple el filtro de la vacante: revisa sus respuestas antes de decidir.');
 });
 
 it('cuenta como «sin calcular» el requisito que se agregó después del cálculo', function () {

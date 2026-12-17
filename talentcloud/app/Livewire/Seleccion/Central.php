@@ -357,7 +357,7 @@ class Central extends Component
 
         $totales = $this->conBusqueda(Postulacion::query()->where('vacante_id', $vacante->id))
             ->toBase()
-            ->selectRaw('etapa, COUNT(*) AS total, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND obligatorios_faltantes = 0) AS cubren, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND obligatorios_faltantes > 0) AS faltan')
+            ->selectRaw('etapa, COUNT(*) AS total, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND obligatorios_faltantes = 0) AS cubren, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND obligatorios_faltantes > 0) AS faltan, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND obligatorios_faltantes = 0 AND cumple_filtro IS FALSE) AS cubren_sin_filtro')
             ->groupBy('etapa')
             ->get()
             ->keyBy('etapa');
@@ -468,8 +468,8 @@ class Central extends Component
      * Las postulaciones en curso en tres grupos según el análisis guardado (lo obligatorio pesa más) y por dónde
      * empezar. Sale de los totales por etapa que ya se leyeron: ninguna consulta más. Orienta; no mueve a nadie.
      *
-     * @param  Collection<int|string, \stdClass>  $totales  etapa => {total, cubren, faltan}
-     * @return array{cumplen: int, faltan: int, sinAnalisis: int, cumplenPorRevisar: int, enCurso: int}
+     * @param  Collection<int|string, \stdClass>  $totales  etapa => {total, cubren, faltan, cubren_sin_filtro}
+     * @return array{cumplen: int, faltan: int, sinAnalisis: int, cumplenPorRevisar: int, porRevisarSinFiltro: int, enCurso: int}
      */
     private function grupos(Collection $totales): array
     {
@@ -484,6 +484,8 @@ class Central extends Component
             'faltan' => $faltan,
             'sinAnalisis' => max(0, $total - $cumplen - $faltan),
             'cumplenPorRevisar' => $suma('cubren', [EtapaPostulacion::Postulado, EtapaPostulacion::EnRevision]),
+            // De esas, cuántas respondieron distinto a lo esperado en las preguntas de filtro (se dice; no se descuentan).
+            'porRevisarSinFiltro' => $suma('cubren_sin_filtro', [EtapaPostulacion::Postulado, EtapaPostulacion::EnRevision]),
             'enCurso' => $total,
         ];
     }

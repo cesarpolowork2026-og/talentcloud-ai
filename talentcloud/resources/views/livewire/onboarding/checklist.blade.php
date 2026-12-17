@@ -3,6 +3,12 @@
     <x-ui.se-actualiza />
     <h1 class="mb-1 text-30">Bienvenido a TalentCloud</h1>
     <p class="mb-3 text-15 text-neutral-700">Configuremos {{ $empresa->nombre }} en {{ count($pasos) }} pasos.</p>
+    @if ($empresa->enPrueba())
+        {{-- Sin esto, la empresa nueva no sabe que tiene el plan de prueba ni hasta cuándo. --}}
+        <p class="mb-3 text-14 text-neutral-800" data-prueba>
+            Tienes el plan <strong class="font-semibold">{{ \App\Enums\PlanEmpresa::PLAN_DE_PRUEBA->etiqueta() }}</strong> de prueba, gratis, hasta el {{ \App\Support\Formato::fechaLarga($empresa->prueba_hasta) }}. Al terminar sigues en el plan Gratis y conservas todo lo creado.
+        </p>
+    @endif
     <p class="mb-4 text-13 text-neutral-600">{{ $completados }} de {{ count($pasos) }} completadas</p>
 
     <div class="grid gap-3">

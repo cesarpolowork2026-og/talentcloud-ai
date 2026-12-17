@@ -13,7 +13,8 @@
             @can('cambiarEstado', $vacante)
                 @foreach ($transiciones as $destino)
                     @if ($destino === EstadoVacante::Cerrada)
-                        <x-ui.button variant="danger" wire:click="$set('mostrarCierre', true)">{{ $destino->accionDesde($vacante->estado) }}</x-ui.button>
+                        {{-- Secundario: cerrar es el último paso, no la acción principal de la página (pide confirmación; Selección sugiere cerrarla con los puestos cubiertos). --}}
+                        <x-ui.button variant="secondary" wire:click="$set('mostrarCierre', true)">{{ $destino->accionDesde($vacante->estado) }}</x-ui.button>
                     @else
                         <x-ui.button :variant="$destino === EstadoVacante::Abierta ? 'primary' : 'secondary'" wire:click="cambiarEstado('{{ $destino->value }}')">
                             {{ $destino->accionDesde($vacante->estado) }}
@@ -147,7 +148,7 @@
 
         {{-- Datos de la vacante --}}
         <x-ui.card kicker="Datos de la vacante" class="!p-6">
-            <form wire:submit="guardarDatos" class="contents">
+            <form wire:submit="guardarDatos" class="contents" x-data="cambiosSinGuardar('vacante-guardada')" x-on:input="marcar()" x-on:change="marcar()">
                 <x-ui.field label="Título del puesto" for="vacante-titulo" error="titulo">
                     <x-ui.input wire:model="titulo" id="vacante-titulo" error="titulo" :disabled="! $editable" />
                 </x-ui.field>
@@ -191,6 +192,7 @@
                 </x-ui.field>
                 @if ($editable)
                     <x-ui.button type="submit" variant="primary" wire:loading.attr="disabled">Guardar cambios</x-ui.button>
+                    <p x-show="sinGuardar" x-cloak class="m-0 text-13 text-aviso-800" role="status" data-sin-guardar>Tienes cambios sin guardar.</p>
                     <x-ui.action-message on="vacante-guardada" />
                 @else
                     <p class="card-body">{{ $vacante->estado->esEditable() ? 'Solo la empresa puede modificar esta vacante: tú la estás supervisando.' : 'Una vacante cerrada no se puede modificar.' }}</p>
