@@ -75,7 +75,7 @@ final class EventoIcs
             'DESCRIPTION:'.self::escapar(implode("\n", $descripcion)),
             'LOCATION:'.self::escapar($entrevista->lugar ?: ($enlace ?? $entrevista->modalidad->etiqueta())),
             'STATUS:'.match ($entrevista->estado) {
-                EstadoEntrevista::Cancelada => 'CANCELLED',
+                EstadoEntrevista::Cancelada, EstadoEntrevista::NoSePresento => 'CANCELLED',
                 EstadoEntrevista::Pendiente => 'TENTATIVE',
                 default => 'CONFIRMED',
             },

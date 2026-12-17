@@ -78,11 +78,13 @@
                         {{-- Solo las acciones posibles: una realizada o cancelada no muestra botones apagados. --}}
                         @can('update', $entrevista)
                             <div class="flex flex-wrap gap-1">
-                                @if ($entrevista->estado->puedeConfirmarse())
+                                {{-- Una entrevista que ya empezó no se confirma: se completa o se indica que la persona no llegó. --}}
+                                @if ($entrevista->estado->puedeConfirmarse() && $entrevista->inicia_at->isFuture())
                                     <x-ui.button variant="ghost" size="sm" wire:click="confirmar({{ $entrevista->id }})">Confirmar</x-ui.button>
                                 @endif
                                 @if ($entrevista->estado->puedeCompletarse() && ! $entrevista->inicia_at->isFuture())
                                     <x-ui.button variant="ghost" size="sm" wire:click="completar({{ $entrevista->id }})">Completar</x-ui.button>
+                                    <x-ui.button variant="ghost" size="sm" wire:click="noSePresento({{ $entrevista->id }})">No se presentó</x-ui.button>
                                 @endif
                                 @if ($entrevista->estado->puedeCancelarse())
                                     <x-ui.button variant="ghost" size="sm" wire:click="confirmarCancelacion({{ $entrevista->id }})">Cancelar</x-ui.button>
@@ -123,12 +125,13 @@ Notas: {{ $seleccionada->notas }}@endif</p>
                 @endif
                 @can('update', $seleccionada)
                     @if ($seleccionada->estado->puedeCompletarse() && ! $seleccionada->inicia_at->isFuture())
+                        <x-ui.button wire:click="noSePresento({{ $seleccionada->id }})">No se presentó</x-ui.button>
                         <x-ui.button wire:click="completar({{ $seleccionada->id }})">Marcar como completada</x-ui.button>
                     @endif
                     @if ($seleccionada->estado->puedeReprogramarse())
                         <x-ui.button wire:click="abrirReprogramacion({{ $seleccionada->id }})">Reprogramar</x-ui.button>
                     @endif
-                    @if ($seleccionada->estado->puedeConfirmarse())
+                    @if ($seleccionada->estado->puedeConfirmarse() && $seleccionada->inicia_at->isFuture())
                         <x-ui.button variant="primary" wire:click="confirmar({{ $seleccionada->id }})">Confirmar</x-ui.button>
                     @endif
                 @endcan

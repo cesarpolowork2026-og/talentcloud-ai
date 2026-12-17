@@ -95,17 +95,28 @@ class Panel extends Component
     }
 
     /**
-     * «Se realizó» desde «Entrevistas por cerrar» de Mi día: la misma acción que en Entrevistas, sin salir del panel.
-     * Cancelar sigue en Entrevistas (avisa al candidato y pide confirmación).
+     * «Se realizó» y «No se presentó» desde «Entrevistas por cerrar» de Mi día: las mismas acciones que en
+     * Entrevistas, sin salir del panel. Cancelar sigue en Entrevistas (avisa al candidato y pide confirmación).
      */
     public function marcarRealizada(int $id, EntrevistaRepository $entrevistas, CambiarEstadoEntrevista $cambiar): void
+    {
+        $this->cerrarEntrevista($id, $entrevistas, fn (Entrevista $e) => $cambiar->completar($e));
+    }
+
+    public function marcarNoSePresento(int $id, EntrevistaRepository $entrevistas, CambiarEstadoEntrevista $cambiar): void
+    {
+        $this->cerrarEntrevista($id, $entrevistas, fn (Entrevista $e) => $cambiar->noSePresento($e));
+    }
+
+    /** @param  \Closure(Entrevista): Entrevista  $accion */
+    private function cerrarEntrevista(int $id, EntrevistaRepository $entrevistas, \Closure $accion): void
     {
         $entrevista = $entrevistas->buscar($id);
         abort_if($entrevista === null, 404);
         $this->authorize('update', $entrevista);
 
         try {
-            $cambiar->completar($entrevista);
+            $accion($entrevista);
         } catch (OperacionNoPermitida $e) {
             $this->addError('entrevista', $e->getMessage());
 

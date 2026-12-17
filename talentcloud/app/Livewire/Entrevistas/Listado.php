@@ -154,6 +154,11 @@ class Listado extends Component
         $this->cambiarEstado($id, fn (Entrevista $e) => $cambiar->completar($e));
     }
 
+    public function noSePresento(int $id, CambiarEstadoEntrevista $cambiar): void
+    {
+        $this->cambiarEstado($id, fn (Entrevista $e) => $cambiar->noSePresento($e));
+    }
+
     public function confirmarCancelacion(int $id): void
     {
         $entrevista = $this->entrevista($id);

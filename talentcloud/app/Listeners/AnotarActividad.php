@@ -5,6 +5,7 @@ namespace App\Listeners;
 use App\Enums\EtapaPostulacion;
 use App\Enums\OrigenPostulacion;
 use App\Enums\TipoActividad;
+use App\Events\CandidatoNoSePresento;
 use App\Events\CandidatoSePostulo;
 use App\Events\CvAnalizado;
 use App\Events\EntrevistaCancelada;
@@ -199,6 +200,19 @@ class AnotarActividad
     public function handleEntrevistaRealizada(EntrevistaRealizada $evento): void
     {
         $this->anotarEntrevista($evento->entrevista, TipoActividad::EntrevistaRealizada, 'Se realizó');
+    }
+
+    public function handleCandidatoNoSePresento(CandidatoNoSePresento $evento): void
+    {
+        $entrevista = $evento->entrevista->loadMissing('postulacion.candidato');
+
+        if ($entrevista->postulacion !== null) {
+            $this->anotar(
+                $entrevista->postulacion,
+                TipoActividad::EntrevistaSinAsistencia,
+                "{$entrevista->postulacion->candidato?->nombre} no se presentó a la entrevista del ".Formato::fechaHora($entrevista->inicia_at).'.',
+            );
+        }
     }
 
     private function anotarEntrevista(Entrevista $entrevista, TipoActividad $tipo, string $verbo): void

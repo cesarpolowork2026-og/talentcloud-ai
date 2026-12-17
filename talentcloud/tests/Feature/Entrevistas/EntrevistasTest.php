@@ -7,6 +7,7 @@ use App\Enums\ModalidadEntrevista;
 use App\Events\EntrevistaCancelada;
 use App\Events\EntrevistaProgramada;
 use App\Livewire\Entrevistas\Listado;
+use App\Models\Actividad;
 use App\Models\Candidato;
 use App\Models\Empresa;
 use App\Models\Entrevista;
@@ -14,9 +15,12 @@ use App\Models\Postulacion;
 use App\Models\User;
 use App\Models\Vacante;
 use App\Services\Entrevistas\ResumenDeAgenda;
+use App\Services\Evaluaciones\GuardarEvaluacion;
+use App\Services\Vacantes\OperacionNoPermitida;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -252,12 +256,53 @@ it('muestra en cada fila solo las acciones posibles según el estado y la hora',
         ->toContain("confirmarCancelacion({$id})")
         ->not->toContain("wire:click=\"completar({$id})\"");
 
-    // Confirmada y ya empezada: completar o cancelar.
+    // Confirmada y ya empezada: completar, no se presentó o cancelar.
     $this->entrevista->update(['estado' => EstadoEntrevista::Confirmada, 'inicia_at' => now()->subHour()]);
     expect(Livewire::test(Listado::class)->html())
         ->toContain("wire:click=\"completar({$id})\"")
+        ->toContain("wire:click=\"noSePresento({$id})\"")
         ->toContain("confirmarCancelacion({$id})")
         ->not->toContain("wire:click=\"confirmar({$id})\"");
+
+    // Pendiente pero ya pasada: no se confirma algo que ya ocurrió.
+    $this->entrevista->update(['estado' => EstadoEntrevista::Pendiente, 'inicia_at' => now()->subHour()]);
+    expect(Livewire::test(Listado::class)->html())
+        ->not->toContain("wire:click=\"confirmar({$id})\"")
+        ->toContain("wire:click=\"noSePresento({$id})\"");
+});
+
+it('no confirma una entrevista que ya empezó', function () {
+    $this->entrevista->update(['estado' => EstadoEntrevista::Pendiente, 'inicia_at' => now()->subHour()]);
+
+    Livewire::test(Listado::class)->call('confirmar', $this->entrevista->id)
+        ->assertHasErrors(['entrevista'])
+        ->assertSee('La entrevista ya empezó: márcala como completada o indica que la persona no se presentó.');
+    expect($this->entrevista->fresh()->estado)->toBe(EstadoEntrevista::Pendiente);
+});
+
+it('registra que la persona no se presentó: sin aviso de cancelación, sin habilitar la evaluación y con actividad', function () {
+    Notification::fake();
+    $this->entrevista->update(['estado' => EstadoEntrevista::Confirmada, 'inicia_at' => now()->addDay()]);
+
+    // Antes de la hora no se puede.
+    Livewire::test(Listado::class)->call('noSePresento', $this->entrevista->id)
+        ->assertSee('Solo se puede indicar que la persona no se presentó una vez que la entrevista empezó.');
+
+    $this->entrevista->update(['inicia_at' => now()->subHours(2)]);
+    Livewire::test(Listado::class)->call('noSePresento', $this->entrevista->id)->assertHasNoErrors();
+
+    $entrevista = $this->entrevista->fresh();
+    expect($entrevista->estado)->toBe(EstadoEntrevista::NoSePresento)
+        ->and(Entrevista::porCerrar()->whereKey($entrevista->id)->exists())->toBeFalse()
+        ->and(Actividad::where('tipo', 'entrevista.no_se_presento')->value('descripcion'))->toContain('no se presentó a la entrevista');
+    Notification::assertNothingSent();
+
+    // Es un estado final: ya no tiene acciones y no cuenta como entrevista realizada.
+    expect(Livewire::test(Listado::class)->html())
+        ->not->toContain("wire:click=\"completar({$entrevista->id})\"")
+        ->not->toContain("confirmarCancelacion({$entrevista->id})");
+    expect(fn () => app(GuardarEvaluacion::class)->verificarEvaluable($entrevista->postulacion, $entrevista->entrevistador))
+        ->toThrow(OperacionNoPermitida::class);
 });
 
 // — Aislamiento y permisos —

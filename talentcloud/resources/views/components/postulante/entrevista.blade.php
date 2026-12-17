@@ -8,7 +8,7 @@
 @use('App\Support\Formato')
 @props(['entrevista', 'vacante' => null])
 
-@php($enlace = $entrevista->estado !== EstadoEntrevista::Cancelada ? EnlaceExterno::seguro($entrevista->enlace) : null)
+@php($enlace = ! $entrevista->estado->quedoSinEfecto() ? EnlaceExterno::seguro($entrevista->enlace) : null)
 
 <li {{ $attributes->class('grid gap-1 border-b border-divider pb-2 last:border-0 last:pb-0') }}>
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -19,9 +19,9 @@
         <span class="text-13 text-neutral-800">{{ $vacante }}</span>
     @endif
     <span class="text-13 text-neutral-700">{{ $entrevista->modalidad->etiqueta() }} · {{ $entrevista->duracion_min }} min</span>
-    @if ($entrevista->lugar && $entrevista->estado !== EstadoEntrevista::Cancelada)
+    @if ($entrevista->lugar && ! $entrevista->estado->quedoSinEfecto())
         <span class="text-13 text-neutral-800"><strong>{{ $entrevista->modalidad->etiquetaDelLugar() }}:</strong> {{ $entrevista->lugar }}</span>
-    @elseif ($entrevista->modalidad->llevaLugar() && $entrevista->estado !== EstadoEntrevista::Cancelada)
+    @elseif ($entrevista->modalidad->llevaLugar() && ! $entrevista->estado->quedoSinEfecto())
         {{-- Una entrevista anterior a este dato: se dice que la empresa lo confirmará, no se deja a la persona sin saber. --}}
         <span class="text-13 text-neutral-700">{{ $entrevista->modalidad->exigeLugar() ? 'La empresa te confirmará la dirección.' : 'La empresa te llamará.' }}</span>
     @endif

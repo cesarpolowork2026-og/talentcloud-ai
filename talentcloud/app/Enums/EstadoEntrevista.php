@@ -11,6 +11,7 @@ enum EstadoEntrevista: string
     case Confirmada = 'confirmada';
     case Completada = 'completada';
     case Cancelada = 'cancelada';
+    case NoSePresento = 'no_se_presento';
 
     public function etiqueta(): string
     {
@@ -19,10 +20,11 @@ enum EstadoEntrevista: string
             self::Confirmada => 'Confirmada',
             self::Completada => 'Completada',
             self::Cancelada => 'Cancelada',
+            self::NoSePresento => 'No se presentó',
         };
     }
 
-    /** Pendiente a Confirmada. */
+    /** Pendiente a Confirmada (solo antes de la hora: lo valida el servicio). */
     public function puedeConfirmarse(): bool
     {
         return $this === self::Pendiente;
@@ -34,7 +36,23 @@ enum EstadoEntrevista: string
         return in_array($this, [self::Pendiente, self::Confirmada], true);
     }
 
-    /** Completada y Cancelada son estados finales. */
+    /**
+     * La persona no llegó: se registra en lugar de completarla (sin evaluación posible)
+     * o de cancelarla (no se le avisa de una cancelación después de la fecha).
+     * Igual que completar, solo una vez que la entrevista empezó: lo valida el servicio.
+     */
+    public function puedeMarcarseNoSePresento(): bool
+    {
+        return $this->puedeCompletarse();
+    }
+
+    /** No se celebró: ni enlace ni lugar que mostrar. */
+    public function quedoSinEfecto(): bool
+    {
+        return in_array($this, [self::Cancelada, self::NoSePresento], true);
+    }
+
+    /** Completada, Cancelada y No se presentó son estados finales. */
     public function puedeCancelarse(): bool
     {
         return in_array($this, [self::Pendiente, self::Confirmada], true);
@@ -49,7 +67,7 @@ enum EstadoEntrevista: string
     /** Ocupa la agenda del entrevistador (para detectar solapamientos). */
     public function ocupaAgenda(): bool
     {
-        return $this !== self::Cancelada;
+        return ! $this->quedoSinEfecto();
     }
 
     /** Tono de <x-ui.tag>, según tagFor() del prototipo. */
@@ -59,7 +77,7 @@ enum EstadoEntrevista: string
             self::Pendiente => 'aviso',
             self::Confirmada => 'accent',
             self::Completada => 'exito',
-            self::Cancelada => 'neutral',
+            self::Cancelada, self::NoSePresento => 'neutral',
         };
     }
 }

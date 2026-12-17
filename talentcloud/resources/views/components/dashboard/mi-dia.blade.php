@@ -37,7 +37,7 @@
 @if ($dia->totalPorCerrar > 0)
     <section class="mb-8" aria-labelledby="por-cerrar-titulo">
         <h2 id="por-cerrar-titulo" class="mb-1 text-16">Entrevistas por cerrar</h2>
-        <p class="mb-3 mt-0 text-13 text-neutral-700">Ya terminaron y siguen como pendientes o confirmadas. Si se hizo, márcala como realizada para poder evaluarla; si no, cancélala desde Entrevistas.</p>
+        <p class="mb-3 mt-0 text-13 text-neutral-700">Ya terminaron y siguen como pendientes o confirmadas. Si se hizo, márcala como realizada para poder evaluarla; si la persona no llegó, indícalo con «No se presentó».</p>
         @error('entrevista') <p class="mb-3 mt-0 text-14 text-accent-2-700" role="alert">{{ $message }}</p> @enderror
         <x-ui.card class="!gap-0 !p-0">
             <ul class="m-0 list-none p-0">
@@ -55,7 +55,8 @@
                             </span>
                             <x-ui.estado :valor="$entrevista->estado" />
                         </a>
-                        <x-ui.button size="sm" variant="primary" class="shrink-0" wire:click="marcarRealizada({{ $entrevista->id }})" wire:loading.attr="disabled" wire:target="marcarRealizada({{ $entrevista->id }})" aria-label="Se realizó la entrevista con {{ $entrevista->postulacion?->candidato?->nombre }}">Se realizó</x-ui.button>
+                        <x-ui.button size="sm" variant="ghost" class="shrink-0" wire:click="marcarNoSePresento({{ $entrevista->id }})" wire:loading.attr="disabled" wire:target="marcarNoSePresento({{ $entrevista->id }})" aria-label="{{ $entrevista->postulacion?->candidato?->nombre }} no se presentó a la entrevista">No se presentó</x-ui.button>
+                        <x-ui.button size="sm" variant="primary" class="ml-2 shrink-0" wire:click="marcarRealizada({{ $entrevista->id }})" wire:loading.attr="disabled" wire:target="marcarRealizada({{ $entrevista->id }})" aria-label="Se realizó la entrevista con {{ $entrevista->postulacion?->candidato?->nombre }}">Se realizó</x-ui.button>
                     </li>
                 @endforeach
             </ul>
