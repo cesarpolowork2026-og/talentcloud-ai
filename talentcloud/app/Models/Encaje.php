@@ -110,12 +110,16 @@ class Encaje extends Model
     /** Nivel en palabras, para no leer el porcentaje como una nota: alto (≥ 70), medio (≥ 40) o bajo. */
     public function nivel(): ?string
     {
-        $pct = $this->porcentaje();
+        return $this->calculado() ? self::nivelDe($this->porcentaje()) : null;
+    }
 
+    /** El mismo nivel a partir solo del porcentaje (para los resúmenes, que no cargan el detalle por requisito). */
+    public static function nivelDe(?int $porcentaje): ?string
+    {
         return match (true) {
-            ! $this->calculado() || $pct === null => null,
-            $pct >= 70 => 'alto',
-            $pct >= 40 => 'medio',
+            $porcentaje === null => null,
+            $porcentaje >= 70 => 'alto',
+            $porcentaje >= 40 => 'medio',
             default => 'bajo',
         };
     }

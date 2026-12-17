@@ -218,7 +218,8 @@ it('muestra "Mi currículo" al postulante y le deja subir un CV nuevo', function
     Candidato::factory()->conCuenta($user)->create();
     actuarComo($user);
 
-    $this->get('/postulante/postulaciones')->assertOk()->assertSee('Mi currículo')->assertSee('Aún no subiste tu CV');
+    $this->get('/postulante/mi-cv')->assertOk()->assertSee('Mi currículo')->assertSee('Aún no subiste tu CV');
+    $this->get('/postulante/postulaciones')->assertOk()->assertSee('Subir mi CV')->assertDontSee('Descargar mis datos');
 
     Livewire::test(MiCurriculo::class)
         ->set('archivoCv', UploadedFile::fake()->createWithContent('CV_Marco.pdf', DocumentosDePrueba::pdf("Marco Díaz\nDesarrollador backend junior con Java y MySQL.")))

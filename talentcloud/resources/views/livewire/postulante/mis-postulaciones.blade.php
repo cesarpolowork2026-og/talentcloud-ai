@@ -41,8 +41,13 @@
                 <x-ui.button variant="primary" class="mt-4" :href="route('postulante.vacantes')" wire:navigate>Ver vacantes abiertas</x-ui.button>
             </x-ui.empty-state>
         @elseif ($postulaciones->isEmpty())
-            <x-ui.empty-state ilustracion="sin-postulaciones" titulo="Todavía no tienes postulaciones" :message="$sinCv ? 'Empieza por subir tu CV en «Mi currículo»: con él verás dónde encajas y postularás en un clic.' : 'Postula en un clic a las vacantes que te interesen: tu CV ya está listo.'">
-                <x-ui.button :variant="$sinCv ? 'secondary' : 'primary'" class="mt-4" :href="route('postulante.vacantes')" wire:navigate>Ver vacantes abiertas</x-ui.button>
+            <x-ui.empty-state ilustracion="sin-postulaciones" titulo="Todavía no tienes postulaciones" :message="$sinCv ? 'Empieza por subir tu CV en «Mi CV»: con él verás dónde encajas y postularás en un clic.' : 'Postula en un clic a las vacantes que te interesen: tu CV ya está listo.'">
+                <div class="mt-4 flex flex-wrap justify-center gap-2">
+                    @if ($sinCv)
+                        <x-ui.button variant="primary" :href="route('postulante.cv')" wire:navigate>Subir mi CV</x-ui.button>
+                    @endif
+                    <x-ui.button :variant="$sinCv ? 'secondary' : 'primary'" :href="route('postulante.vacantes')" wire:navigate>Ver vacantes abiertas</x-ui.button>
+                </div>
             </x-ui.empty-state>
         @else
             {{-- Desde 768 px, la tabla; en el teléfono una tarjeta por postulación (la tabla recortaba la columna Fecha). --}}
@@ -128,11 +133,12 @@
                     <x-ui.button size="sm" :href="route('postulante.vacantes').'?ordenar=compatibles'" wire:navigate>Ver todas por encaje</x-ui.button>
                 </x-ui.card>
             @endif
-            <livewire:postulante.mi-curriculo />
-            <p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-13">
-                <a href="{{ route('postulante.mis-datos') }}" download class="text-neutral-700 underline hover:text-accent-700">Descargar mis datos</a>
-                <a href="{{ route('profile') }}" wire:navigate class="text-neutral-700 underline hover:text-accent-700">Eliminar mi cuenta y mis datos</a>
-            </p>
+            {{-- El CV vive en «Mi CV»; aquí, solo cuál es y el acceso. --}}
+            <x-ui.card elev="sm">
+                <h2 class="card-kicker m-0">Mi CV</h2>
+                <p class="m-0 text-14 text-neutral-900">{{ $nombreCv ?? 'Aún no subiste tu CV.' }}</p>
+                <div><x-ui.button size="sm" :variant="$nombreCv ? 'secondary' : 'primary'" :href="route('postulante.cv')" wire:navigate>{{ $nombreCv ? 'Ver mi CV' : 'Subir mi CV' }}</x-ui.button></div>
+            </x-ui.card>
         </div>
     </div>
 

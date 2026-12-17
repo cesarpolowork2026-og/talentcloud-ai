@@ -226,7 +226,7 @@ it('exige un CV que la IA haya podido leer', function (string $situacion, string
 
     expect(Postulacion::sinFiltroDeEmpresa()->where('candidato_id', $this->candidato->id)->exists())->toBeFalse();
 })->with([
-    'sin CV' => ['sin CV', 'Sube tu CV en "Mi currículo" para poder postular.'],
+    'sin CV' => ['sin CV', 'Sube tu CV en «Mi CV» para poder postular.'],
     'CV ilegible' => ['ilegible', 'Tu CV no se pudo leer. Sube una versión en PDF con texto o en Word para postular.'],
     'CV en análisis' => ['en análisis', 'Tu CV todavía se está analizando. Inténtalo en unos segundos.'],
 ]);

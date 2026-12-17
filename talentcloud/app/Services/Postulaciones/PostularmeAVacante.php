@@ -75,7 +75,7 @@ class PostularmeAVacante
     private static function motivoDelCv(?Cv $cv): string
     {
         return match ($cv?->estado_procesamiento) {
-            null => 'Sube tu CV en "Mi currículo" para poder postular.',
+            null => 'Sube tu CV en «Mi CV» para poder postular.',
             EstadoProcesamientoCv::Error => 'Tu CV no se pudo leer. Sube una versión en PDF con texto o en Word para postular.',
             default => 'Tu CV todavía se está analizando. Inténtalo en unos segundos.',
         };

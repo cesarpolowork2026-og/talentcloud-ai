@@ -175,8 +175,10 @@ class MisPostulaciones extends Component
                 'finalizadas' => $estados->reject(fn (EstadoDeMiPostulacion $e) => $e->puedeRetirarse())->count(),
             ],
             'paraTi' => $this->vacantesParaTi($encajes),
+            // Nombre del CV actual (null sin CV): la tarjeta breve que lleva a «Mi CV».
+            'nombreCv' => $nombreCv = $usuario->candidato?->cvActual()->value('nombre_original'),
             // Solo cuando la lista está vacía: sin CV, el primer paso es subirlo (no ir a ver vacantes).
-            'sinCv' => $postulaciones->isEmpty() && ! $this->verQuitadas && ! $usuario->candidato?->cvActual()->exists(),
+            'sinCv' => $postulaciones->isEmpty() && ! $this->verQuitadas && $nombreCv === null,
         ]);
     }
 

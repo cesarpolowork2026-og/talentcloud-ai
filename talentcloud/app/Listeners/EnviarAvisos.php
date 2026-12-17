@@ -129,7 +129,7 @@ class EnviarAvisos
         ));
 
         $quienLoSubio->notify($quienLoSubio->id === $candidato->user_id
-            ? AvisoCvAnalizado::paraPostulante($competencias, route('postulante.postulaciones'))
+            ? AvisoCvAnalizado::paraPostulante($competencias, route('postulante.cv'))
             : AvisoCvAnalizado::paraReclutador($candidato->nombre, $competencias, route('candidatos.show', $candidato), $candidato->id));
     }
 

@@ -8,6 +8,7 @@ use App\Events\RequisitosActualizados;
 use App\Jobs\AvisarVacanteParaTi;
 use App\Jobs\CalcularEncajes;
 use App\Livewire\Postulante\DetalleVacante;
+use App\Livewire\Postulante\MiCv;
 use App\Livewire\Postulante\Vacantes;
 use App\Matching\FakeMatchingEngine;
 use App\Matching\MatchingEngineInterface;
@@ -213,6 +214,31 @@ it('muestra las competencias que más se repiten entre lo que le falta («Para a
     Livewire::test(Vacantes::class)
         ->assertSee('Para abrir más puertas')
         ->assertSee('Kubernetes · 2 vacantes');
+});
+
+it('«Mi CV» reúne lo que la IA encontró, qué le abriría más puertas y dónde encaja hoy', function () {
+    app(TenantContext::class)->ejecutarGlobal(function () {
+        $otra = Vacante::factory()->deEmpresa($this->nimbus)->enEstado(EstadoVacante::Abierta)->create(['creada_por' => $this->vacante->creada_por, 'publicada_at' => now()]);
+        foreach ([['Java', TipoRequisito::Obligatorio], ['Kubernetes', TipoRequisito::Deseable]] as $i => [$nombre, $tipo]) {
+            Requisito::factory()->create(['vacante_id' => $otra->id, 'competencia_id' => Competencia::obtenerOCrear($nombre)->id, 'tipo' => $tipo, 'orden' => $i]);
+        }
+    });
+    $this->candidato->todasLasCompetencias()->attach(Competencia::obtenerOCrear('Java')->id, ['fuente' => 'extraccion', 'anios' => 5, 'evidencia' => 'Cinco años con Java y Spring Boot.']);
+    calcularEncajesDelCv($this->cv);
+
+    $this->get(route('postulante.cv'))->assertOk()->assertSee('Mi CV');
+
+    Livewire::test(MiCv::class)
+        ->assertSee('Lo que la IA encontró en tu CV')
+        ->assertSee('Java')
+        ->assertSee('5 años')
+        ->assertSee('«Cinco años con Java y Spring Boot.»', escape: false)
+        ->assertSee('Con experiencia acreditada')
+        ->assertSee('Para abrir más puertas')
+        ->assertSee('2 vacantes')
+        ->assertSee('Tu CV en cifras')
+        ->assertSee('Mi currículo')
+        ->assertSee('Descargar mis datos');
 });
 
 it('no dice «Cumples lo obligatorio» si la IA deja un obligatorio en «Revisar» (p. ej. menos años de los pedidos)', function () {

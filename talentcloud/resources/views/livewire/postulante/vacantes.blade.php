@@ -12,7 +12,7 @@
                 <p class="m-0 text-14 text-neutral-800">Tu CV se está procesando. En unos segundos la IA lo comparará con cada vacante y te dirá en cuáles encajas mejor.</p>
             @else
                 <p class="m-0 text-14 text-neutral-800">Sube tu CV y la IA lo comparará con cada vacante: verás tu encaje, qué requisitos cumples (con la frase de tu CV que lo respalda) y qué te falta. Tú decides a cuáles postular.</p>
-                <div><x-ui.button variant="primary" :href="route('postulante.postulaciones')" wire:navigate>Subir mi CV</x-ui.button></div>
+                <div><x-ui.button variant="primary" :href="route('postulante.cv')" wire:navigate>Subir mi CV</x-ui.button></div>
             @endif
         </div>
     @else
@@ -67,7 +67,7 @@
                         <li><x-ui.tag tone="ia">{{ $brecha['competencia'] }} · {{ $brecha['vacantes'] }} vacantes</x-ui.tag></li>
                     @endforeach
                 </ul>
-                <p class="m-0 text-13 text-neutral-700">Si ya las tienes, menciónalas en tu CV con un ejemplo concreto; si no, son buenas candidatas para aprender. <a href="{{ route('postulante.postulaciones') }}" wire:navigate>Actualizar mi CV</a></p>
+                <p class="m-0 text-13 text-neutral-700">Si ya las tienes, menciónalas en tu CV con un ejemplo concreto; si no, son buenas candidatas para aprender. <a href="{{ route('postulante.cv') }}" wire:navigate>Actualizar mi CV</a></p>
             </section>
         @endif
     @endif

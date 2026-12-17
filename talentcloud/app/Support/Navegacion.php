@@ -34,6 +34,7 @@ class Navegacion
         if ($rol === Rol::Postulante) {
             $enlaces[] = self::enlace('Mis postulaciones', 'postulante.postulaciones', 'postulante.postulaciones');
             $enlaces[] = self::enlace('Vacantes', 'postulante.vacantes', 'postulante.vacantes*');
+            $enlaces[] = self::enlace('Mi CV', 'postulante.cv', 'postulante.cv');
         }
 
         if ($rol === Rol::Admin) {

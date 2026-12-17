@@ -382,6 +382,47 @@
   /* Barra de encaje (porcentaje): pista neutra y relleno del tono que corresponda. Siempre con la cifra en texto al lado. */
   .barra-encaje { position: relative; height: 8px; border-radius: 2px; background: var(--color-neutral-200); overflow: hidden; }
   .barra-encaje > span { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--color-accent-700); }
+
+  /* TalentCloud: «Mi CV» del postulante. Resumen en cifras, competencias con barra de años y lo que conviene sumar. */
+  .mi-cv-resumen {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: center; gap: var(--space-4);
+    padding: var(--space-4) var(--space-6); border: 1px solid var(--color-ia-200); border-radius: 6px;
+    background: linear-gradient(100deg, var(--color-ia-100), #ffffff 70%);
+  }
+  .mi-cv-cifra { display: grid; gap: 2px; padding-left: var(--space-3); border-left: 3px solid var(--color-ia-300); }
+  .mi-cv-cifra-valor { font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--color-ia-900); }
+  .mi-cv-cifra-texto { font-size: 13px; color: var(--color-neutral-700); }
+  .mi-cv-resumen-nota { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--color-neutral-700); }
+  .mi-cv-resumen-accion { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); }
+  @media (max-width: 767px) {
+    .mi-cv-resumen { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: var(--space-3); }
+    .mi-cv-cifra-valor { font-size: 24px; }
+    .mi-cv-resumen-accion { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+  }
+  .mi-cv-subtitulo { margin: var(--space-2) 0 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-neutral-700); }
+  .mi-cv-competencia { border-radius: 4px; }
+  .mi-cv-competencia > summary {
+    display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto 14px; align-items: center; gap: var(--space-3);
+    min-height: 36px; padding: 4px var(--space-2); border-radius: 4px; cursor: pointer; list-style: none;
+  }
+  .mi-cv-competencia > summary::-webkit-details-marker { display: none; }
+  .mi-cv-competencia > summary:has(> :nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr) 14px; }
+  .mi-cv-competencia[open] { background: var(--color-neutral-100); }
+  .mi-cv-competencia-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--color-neutral-900); }
+  .mi-cv-competencia-anios { font-size: 13px; color: var(--color-neutral-700); white-space: nowrap; }
+  .mi-cv-barra { height: 6px; }
+  .mi-cv-caret { color: var(--color-neutral-600); transition: transform 140ms ease; }
+  .mi-cv-competencia[open] .mi-cv-caret { transform: rotate(180deg); }
+  .mi-cv-evidencia { margin: 0; padding: 0 var(--space-2) var(--space-2); font-size: 13px; color: var(--color-neutral-700); }
+  .mi-cv-brecha { display: grid; grid-template-columns: 22px minmax(0, 14rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
+  .mi-cv-brecha-num { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; background: var(--color-accent-100); color: var(--color-accent-800); font-size: 12px; font-weight: 700; }
+  @media (max-width: 479px) {
+    .mi-cv-competencia > summary { grid-template-columns: minmax(0, 1fr) auto 14px; }
+    .mi-cv-competencia > summary .mi-cv-barra { grid-column: 1 / -1; grid-row: 2; }
+    .mi-cv-brecha { grid-template-columns: 22px minmax(0, 1fr) auto; }
+    .mi-cv-brecha .mi-cv-barra { grid-column: 2 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .mi-cv-caret { transition: none; } }
   /* TalentCloud: encaje que la IA aún calcula: la pista lleva un brillo violeta que la recorre (sin movimiento si se pide). */
   .barra-calculando::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--color-ia-300), transparent); animation: barra-calculando 1.4s ease-in-out infinite; }
   @keyframes barra-calculando { from { transform: translateX(-100%); } to { transform: translateX(250%); } }

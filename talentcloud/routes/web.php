@@ -123,6 +123,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // binding: el postulante no tiene contexto de empresa y la vacante se lee por su id.
         Route::get('vacantes', Postulante\Vacantes::class)->name('vacantes');
         Route::get('vacantes/{id}', Postulante\DetalleVacante::class)->whereNumber('id')->name('vacantes.show');
+        Route::get('mi-cv', Postulante\MiCv::class)->name('cv');
         // Derecho de acceso: JSON con sus propios datos, nunca los internos de las empresas.
         Route::get('mis-datos', DescargarMisDatosController::class)->middleware('throttle:10,1')->name('mis-datos');
         // «Agregar al calendario» de sus propias entrevistas; sin model binding, por lo mismo que las vacantes.
