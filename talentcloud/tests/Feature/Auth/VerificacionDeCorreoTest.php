@@ -38,6 +38,12 @@ test('al verificar el correo, el postulante ve el mensaje para postulantes y la 
         ->assertSee('Encuentra el talento que necesitas.');
 });
 
+test('la pantalla de verificación muestra el correo al que se envió el enlace', function () {
+    $user = User::factory()->unverified()->create(['email' => 'ana.torres@mailprueba.pe']);
+
+    $this->actingAs($user)->get('/verify-email')->assertOk()->assertSee('ana.torres@mailprueba.pe');
+});
+
 test('el sitemap responde un XML válido', function () {
     $respuesta = $this->get('/sitemap.xml');
 
