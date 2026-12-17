@@ -48,6 +48,13 @@
             @if ($vista === 'ranking')
                 <x-ui.checkbox wire:model.live="verDescartados" id="seleccion-descartados" name="verDescartados">Incluir descartados</x-ui.checkbox>
             @endif
+            @if ($vista === 'ranking' && $soloPorRevisar)
+                {{-- Filtro que puso «Ver a esas N»: visible y fácil de quitar. --}}
+                <button type="button" class="tag tag-outline inline-flex items-center gap-1" wire:click="$set('soloPorRevisar', false)">
+                    Solo Postulado y En revisión
+                    <x-ui.icon name="x" :size="12" /><span class="sr-only">(quitar este filtro)</span>
+                </button>
+            @endif
             @if ($ocultas > 0)
                 <span class="text-13 text-neutral-700" role="status">{{ $ocultas }} {{ $ocultas === 1 ? 'postulación oculta' : 'postulaciones ocultas' }} por el filtro.</span>
             @endif
@@ -115,7 +122,10 @@
                             revisa los CV: la IA aún no los analizó.
                         @endif
                     </p>
-                    @if ($grupos['cumplen'] > 0 && ! ($vista === 'ranking' && $soloObligatorios))
+                    {{-- Lleva justo a quienes nombra la sugerencia: cumplen lo obligatorio y siguen antes de la entrevista. --}}
+                    @if ($grupos['cumplenPorRevisar'] > 0 && ! ($vista === 'ranking' && $soloObligatorios && $soloPorRevisar))
+                        <x-ui.button size="sm" variant="ia" wire:click="verQuienesCumplen">{{ $grupos['cumplenPorRevisar'] === 1 ? 'Ver a esa persona' : 'Ver a esas '.$grupos['cumplenPorRevisar'] }}</x-ui.button>
+                    @elseif ($grupos['cumplenPorRevisar'] === 0 && $grupos['cumplen'] > 0 && ! ($vista === 'ranking' && $soloObligatorios))
                         <x-ui.button size="sm" variant="ia" wire:click="verQuienesCumplen">Ver quienes cumplen</x-ui.button>
                     @endif
                 </div>
@@ -138,7 +148,7 @@
                     $paraElMapa = collect($ranking->items())->take(10)->filter(fn ($p) => $cumplimiento[$p->id]->hayCalculo())->values();
                     $columnasDelMapa = $paraElMapa->isEmpty() ? [] : array_map(fn (array $r) => ['competencia' => $r['competencia'], 'obligatorio' => $r['obligatorio']], $cumplimiento[$paraElMapa->first()->id]->requisitos);
                 @endphp
-                <x-ui.actualizable target="vista,soloObligatorios,verDescartados,buscarPostulante,gotoPage,nextPage,previousPage,setPage">
+                <x-ui.actualizable target="vista,soloObligatorios,soloPorRevisar,verDescartados,buscarPostulante,gotoPage,nextPage,previousPage,setPage">
                 @if ($paraElMapa->count() >= 2 && $columnasDelMapa !== [])
                     <x-ui.card class="mb-6 !bg-white">
                         <div class="card-kicker">Cobertura de requisitos</div>
@@ -154,7 +164,7 @@
                                 'subtitulo' => $p->candidato?->titular,
                                 'url' => $p->match_detalle ? route('matching.show', $p) : route('candidatos.show', $p->candidato_id),
                                 'porcentaje' => $p->matchPorcentaje(),
-                                'niveles' => array_column($cumplimiento[$p->id]->requisitos, 'nivel'),
+                                'celdas' => $cumplimiento[$p->id]->requisitos,
                             ])->all()"
                         />
                     </x-ui.card>

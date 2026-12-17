@@ -80,6 +80,13 @@ class Central extends Component
     public bool $soloObligatorios = false;
 
     /**
+     * Ranking: solo quienes siguen antes de la entrevista (Postulado y En revisión). Lo activa la sugerencia «Ver a
+     * esas N» junto con $soloObligatorios; se quita con su etiqueta, al desmarcar lo obligatorio o al ir al tablero.
+     */
+    #[Url(as: 'por-revisar', except: false)]
+    public bool $soloPorRevisar = false;
+
+    /**
      * Revisión a ciegas: en esta pantalla cada persona se ve como «Candidato #N» (el número de su postulación), para
      * revisar por lo que cumple y no por su nombre. Solo cambia lo que se muestra.
      */
@@ -151,7 +158,16 @@ class Central extends Component
         return max(self::TARJETAS_POR_COLUMNA, min(self::MAXIMO_POR_COLUMNA, $pedidas));
     }
 
-    public function updatedSoloObligatorios(): void
+    public function updatedSoloObligatorios(bool $valor): void
+    {
+        // Sin el filtro de lo obligatorio, «antes de la entrevista» deja de tener sentido (lo puso la sugerencia).
+        if (! $valor) {
+            $this->soloPorRevisar = false;
+        }
+        $this->resetPage();
+    }
+
+    public function updatedSoloPorRevisar(): void
     {
         $this->resetPage();
     }
@@ -179,6 +195,8 @@ class Central extends Component
         if (! in_array($valor, self::VISTAS, true)) {
             $this->vista = 'tablero';
         }
+        // El filtro por etapa es del ranking: en el tablero las columnas ya separan las etapas.
+        $this->soloPorRevisar = false;
     }
 
     public function mover(int $postulacionId, string $etapa, int $posicion, MoverPostulacion $mover): void
@@ -363,6 +381,7 @@ class Central extends Component
         $requisitos = null;
         if ($this->vista === 'ranking') {
             $ranking = $filtrar($this->tarjetas($vacante->id, conDetalle: true))
+                ->when($this->soloPorRevisar, fn (Builder $q) => $q->whereIn('etapa', [EtapaPostulacion::Postulado, EtapaPostulacion::EnRevision]))
                 ->when(! $this->verDescartados, fn (Builder $q) => $q->where('etapa', '!=', EtapaPostulacion::Descartado))
                 ->orderByRaw('match_score DESC NULLS LAST')
                 ->orderBy('id')
@@ -441,11 +460,24 @@ class Central extends Component
     #[On('postulacion-agregada')]
     public function postulacionAgregada(): void {}
 
+    /**
+     * El botón de la sugerencia: el ranking de quienes cumplen lo obligatorio y, si alguna sigue antes de la entrevista,
+     * solo esas (las que nombra la sugerencia).
+     */
     public function verQuienesCumplen(): void
     {
         $this->vista = 'ranking';
         $this->soloObligatorios = true;
+        $this->soloPorRevisar = $this->hayCumplenPorRevisar();
         $this->resetPage();
+    }
+
+    private function hayCumplenPorRevisar(): bool
+    {
+        return $this->vacanteId !== null && $this->conBusqueda(Postulacion::query()->where('vacante_id', $this->vacanteId))
+            ->whereIn('etapa', [EtapaPostulacion::Postulado, EtapaPostulacion::EnRevision])
+            ->whereNotNull('match_calculado_at')->where('obligatorios_faltantes', 0)
+            ->exists();
     }
 
     /**

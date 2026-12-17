@@ -358,12 +358,25 @@ it('muestra qué requisitos de la vacante cubre cada CV y filtra por los obligat
         ->and($html)->toMatch('/les falta algo obligatorio<\/dt><dd[^>]*>1</')
         ->and($html)->toMatch('/sin análisis<\/dt><dd[^>]*>1</');
 
-    Livewire::test(Central::class, ['vacante' => $this->backend])
+    // El botón lleva justo a quienes nombra la sugerencia: cumplen lo obligatorio y siguen antes de la entrevista.
+    $pantalla = Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->assertSee('Ver a esa persona')
         ->call('verQuienesCumplen')
         ->assertSet('vista', 'ranking')
         ->assertSet('soloObligatorios', true)
+        ->assertSet('soloPorRevisar', true)
+        ->assertSee('Solo Postulado y En revisión')
         ->assertSee('Elena Ruiz')
         ->assertDontSee('Sofía Nieto');
+
+    // Si Elena pasa a entrevista, ya no está «por revisar»: el filtro por etapa la deja fuera.
+    $this->elena->etapa = EtapaPostulacion::Entrevista;
+    $this->elena->save();
+    $pantalla->call('$refresh')->assertDontSee('Elena Ruiz');
+
+    // Quitar «solo lo obligatorio» o ir al tablero quita también el filtro por etapa.
+    $pantalla->set('soloObligatorios', false)->assertSet('soloPorRevisar', false);
+    $pantalla->call('verQuienesCumplen')->assertSet('soloPorRevisar', false)->assertSee('Elena Ruiz');
 });
 
 it('cuenta como «sin calcular» el requisito que se agregó después del cálculo', function () {

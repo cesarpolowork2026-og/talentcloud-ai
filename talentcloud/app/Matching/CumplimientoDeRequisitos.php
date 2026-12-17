@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 final readonly class CumplimientoDeRequisitos
 {
     /**
-     * @param  list<array{id: int, competencia: string, obligatorio: bool, nivel: NivelCoincidencia|null}>  $requisitos
+     * @param  list<array{id: int, competencia: string, obligatorio: bool, nivel: NivelCoincidencia|null, motivo?: string|null, evidencia?: string|null}>  $requisitos
      */
     public function __construct(public array $requisitos) {}
 
@@ -26,11 +26,11 @@ final readonly class CumplimientoDeRequisitos
      */
     public static function de(?array $matchDetalle, Collection $requisitos): self
     {
-        $niveles = [];
+        $resultados = [];
 
         if ($matchDetalle !== null && $matchDetalle !== []) {
             foreach (MatchResult::desdeArreglo($matchDetalle)->requisitos as $resultado) {
-                $niveles[$resultado->requisitoId] = $resultado->nivel;
+                $resultados[$resultado->requisitoId] = $resultado;
             }
         }
 
@@ -38,7 +38,10 @@ final readonly class CumplimientoDeRequisitos
             'id' => $r->id,
             'competencia' => (string) $r->competencia?->nombre,
             'obligatorio' => $r->tipo === TipoRequisito::Obligatorio,
-            'nivel' => $niveles[$r->id] ?? null,
+            'nivel' => ($resultados[$r->id] ?? null)?->nivel,
+            // Por qué y dónde: para revisar una casilla del mapa sin abrir el análisis completo.
+            'motivo' => ($resultados[$r->id] ?? null)?->motivo,
+            'evidencia' => ($resultados[$r->id] ?? null)?->evidencia,
         ])->values()->all());
     }
 
