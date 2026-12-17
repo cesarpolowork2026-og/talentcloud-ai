@@ -172,7 +172,7 @@
                 @endif
             </dl>
             @if ($seleccionada->vacante && $estadoSel->puedeRetirarse())
-                <p class="m-0 mt-3 text-13"><a href="{{ route('postulante.vacantes.show', $seleccionada->vacante_id) }}" wire:navigate class="underline">Ver la vacante y cómo ve la IA tu CV</a></p>
+                <p class="m-0 mt-3 text-13"><a href="{{ route('postulante.vacantes.show', $seleccionada->vacante_id) }}" wire:navigate class="underline">Ver esta vacante</a></p>
             @endif
 
             {{-- No seleccionado: en lugar de un «no» sin más, el motivo (si la empresa lo dio) y qué reforzar. --}}
