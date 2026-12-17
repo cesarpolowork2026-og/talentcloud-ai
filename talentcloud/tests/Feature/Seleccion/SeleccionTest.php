@@ -387,6 +387,12 @@ it('muestra qué requisitos de la vacante cubre cada CV y filtra por los obligat
     // Quitar «solo lo obligatorio» o ir al tablero quita también el filtro por etapa.
     $pantalla->call('alternarGrupo', 'cumplen')->assertSet('grupo', '')->assertSet('soloPorRevisar', false);
     $pantalla->call('verQuienesCumplen')->assertSet('soloPorRevisar', false)->assertSee('Elena Ruiz');
+
+    // Con quienes cumplen repartidos entre fases, la sugerencia dice de dónde sale la cifra (Elena en entrevista, Sofía por revisar).
+    $guardar($this->sofia->fresh(), $detalle(NivelCoincidencia::Coincide, NivelCoincidencia::Coincide));
+    Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->assertSee('de las 2 que cumplen lo obligatorio, 1 ya está en entrevista u oferta y 1 aún no pasa a entrevista: empieza por esa persona.')
+        ->assertSee('Ver a esa persona');
 });
 
 it('cuenta como «sin calcular» el requisito que se agregó después del cálculo', function () {

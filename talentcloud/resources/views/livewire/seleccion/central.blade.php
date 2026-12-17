@@ -118,7 +118,10 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <p class="m-0 text-14 text-neutral-800">
                         <strong class="font-semibold">Sugerencia:</strong>
-                        @if ($grupos['cumplenPorRevisar'] > 0)
+                        @if ($grupos['cumplenPorRevisar'] > 0 && $grupos['cumplen'] > $grupos['cumplenPorRevisar'])
+                            {{-- Con las fases a la vista: de dónde sale la cifra, sin hacer la cuenta. --}}
+                            de las {{ $grupos['cumplen'] }} que cumplen lo obligatorio, {{ $grupos['cumplen'] - $grupos['cumplenPorRevisar'] }} {{ $grupos['cumplen'] - $grupos['cumplenPorRevisar'] === 1 ? 'ya está' : 'ya están' }} en entrevista u oferta y {{ $grupos['cumplenPorRevisar'] }} aún no {{ $grupos['cumplenPorRevisar'] === 1 ? 'pasa' : 'pasan' }} a entrevista: empieza por {{ $grupos['cumplenPorRevisar'] === 1 ? 'esa persona' : 'esas '.$grupos['cumplenPorRevisar'] }}.
+                        @elseif ($grupos['cumplenPorRevisar'] > 0)
                             empieza por {{ $grupos['cumplenPorRevisar'] === 1 ? 'la persona que cumple' : 'las '.$grupos['cumplenPorRevisar'].' personas que cumplen' }} lo obligatorio y aún no {{ $grupos['cumplenPorRevisar'] === 1 ? 'pasa' : 'pasan' }} a entrevista.
                         @elseif ($grupos['cumplen'] > 0)
                             quienes cumplen lo obligatorio ya están en entrevista u oferta: sigue su proceso.
