@@ -47,11 +47,10 @@
                 @elseif ($competencias->isEmpty())
                     <p class="m-0 text-14 text-neutral-800">La IA no identificó competencias en tu CV. Prueba con un archivo que mencione tus herramientas y tecnologías con un ejemplo de cómo las usaste.</p>
                 @else
-                    <p class="m-0 text-13 text-neutral-700">Es lo que las empresas ven y con lo que se calcula tu encaje. Pulsa una competencia para ver en qué parte de tu CV la encontró.</p>
+                    <p class="m-0 text-13 text-neutral-700">Es lo que las empresas ven y con lo que se calcula tu encaje. Los años son aproximados: salen de las fechas de los puestos donde usaste cada competencia o de lo que escribes en tu CV (por ejemplo, «2 años y medio»). Pulsa una competencia para ver en qué parte de tu CV la encontró.</p>
 
                     @if ($conAnios->isNotEmpty())
                         <h3 class="mi-cv-subtitulo">Con experiencia acreditada</h3>
-                        <p class="m-0 text-13 text-neutral-700">Los años salen de tu CV: lo que dura cada puesto donde usaste la competencia (sumando los puestos) o lo que escribes junto a ella, como «2 años y medio»; se toma lo mayor.</p>
                         <ul class="m-0 grid list-none gap-1 p-0">
                             @foreach ($conAnios as $competencia)
                                 @php($anios = (float) $competencia->pivot->anios)
