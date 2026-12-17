@@ -104,9 +104,10 @@
   },
   {
     "id": 17,
-    "nombre": "Excel avanzado",
+    "nombre": "Excel",
     "sinonimos": [
-      "Excel"
+      "Excel avanzado",
+      "Microsoft Excel"
     ]
   },
   {

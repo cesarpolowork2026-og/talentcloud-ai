@@ -34,7 +34,7 @@ class CatalogoCompetenciasSeeder extends Seeder
             'MySQL' => [],
             'MongoDB' => ['Mongo'],
             'Power BI' => ['PowerBI'],
-            'Excel avanzado' => ['Excel'],
+            'Excel' => ['Excel avanzado', 'Microsoft Excel'],
             'Machine Learning' => ['ML', 'aprendizaje automático'],
         ],
         'Infraestructura' => [

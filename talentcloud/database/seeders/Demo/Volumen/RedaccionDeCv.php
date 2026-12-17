@@ -109,7 +109,7 @@ final class RedaccionDeCv
             'Construí tableros en Power BI de ventas, márgenes e inventarios que revisa la gerencia cada lunes.',
             'Reemplacé reportes manuales por un tablero en Power BI con actualización diaria.',
         ],
-        'Excel avanzado' => [
+        'Excel' => [
             'Elaboré reportes con tablas dinámicas y macros en Excel avanzado para el cierre mensual.',
             'Diseñé en Excel avanzado plantillas de control con validaciones que redujeron errores de digitación.',
             'Consolidé información de varias áreas con Excel avanzado (Power Query, BUSCARX y tablas dinámicas).',

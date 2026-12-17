@@ -98,7 +98,7 @@ trait HistoriaDeOtrasEmpresas
                 ['Gestión de almacenes', TipoRequisito::Obligatorio, 5, 3],
                 ['Gestión de inventarios', TipoRequisito::Obligatorio, 4, null],
                 ['Liderazgo de equipos', TipoRequisito::Obligatorio, 4, null],
-                ['Excel avanzado', TipoRequisito::Deseable, 2, null],
+                ['Excel', TipoRequisito::Deseable, 2, null],
             ]));
         $this->en(54, '11:15', 'jorge', fn () => $this->postulaciones['manuel'] = $this->registrarCandidato($this->gente['jorge'], $this->vacantes['almacen'], 'Manuel Quispe', 'manuel.quispe@correo.com', 'Jefe de Almacén', ['Gestión de almacenes']));
         $this->en(54, '15:30', 'jorge', fn () => $this->postulaciones['rosa'] = $this->registrarCandidato($this->gente['jorge'], $this->vacantes['almacen'], 'Rosa Condori', 'rosa.condori@correo.com', 'Supervisora de Almacén', []));
@@ -122,7 +122,7 @@ trait HistoriaDeOtrasEmpresas
         $this->en(30, '14:30', 'jorge', fn () => $this->vacantes['logistica'] = $this->vacante($this->gente['jorge'], 'Analista de Logística', 'Callao', Modalidad::Hibrido,
             'Planificar la distribución de última milla y el seguimiento de importaciones con indicadores en Power BI.', [
                 ['Distribución', TipoRequisito::Obligatorio, 4, null],
-                ['Excel avanzado', TipoRequisito::Obligatorio, 4, null],
+                ['Excel', TipoRequisito::Obligatorio, 4, null],
                 ['Power BI', TipoRequisito::Deseable, 3, null],
                 ['Comercio exterior', TipoRequisito::Deseable, 2, null],
                 ['SQL', TipoRequisito::Deseable, 2, null],
@@ -159,7 +159,7 @@ trait HistoriaDeOtrasEmpresas
                 ['Ventas consultivas', TipoRequisito::Obligatorio, 5, 2],
                 ['Negociación', TipoRequisito::Obligatorio, 4, null],
                 ['CRM', TipoRequisito::Deseable, 3, null],
-                ['Excel avanzado', TipoRequisito::Deseable, 2, null],
+                ['Excel', TipoRequisito::Deseable, 2, null],
             ]));
         $this->en(49, '11:15', 'rocio', fn () => $this->postulaciones['carla'] = $this->registrarCandidato($this->gente['rocio'], $this->vacantes['b2b'], 'Carla Mendoza', 'carla.mendoza@correo.com', 'Ejecutiva Comercial B2B', ['Ventas consultivas']));
         $this->en(49, '15:15', 'rocio', fn () => $this->postulaciones['andrea'] = $this->registrarCandidato($this->gente['rocio'], $this->vacantes['b2b'], 'Andrea Villanueva', 'andrea.villanueva@correo.com', 'Ejecutiva de Cuentas', []));
@@ -294,7 +294,7 @@ trait HistoriaDeOtrasEmpresas
                 ['Reclutamiento y selección', TipoRequisito::Obligatorio, 5, null],
                 ['Planillas', TipoRequisito::Obligatorio, 4, 1],
                 ['Legislación laboral', TipoRequisito::Deseable, 3, null],
-                ['Excel avanzado', TipoRequisito::Deseable, 2, null],
+                ['Excel', TipoRequisito::Deseable, 2, null],
             ]));
         $this->en(25, '15:15', 'patricia', fn () => $this->postulaciones['daniela'] = $this->registrarCandidato($this->gente['patricia'], $this->vacantes['rrhh'], 'Daniela Cárdenas', 'daniela.cardenas@correo.com', 'Analista de Recursos Humanos', ['Planillas']));
         $this->postulantePostula(24, 'mariana', 'Mariana Alarcón', 'mariana.alarcon@correo.com', 'Practicante de Recursos Humanos', 'rrhh');
@@ -307,7 +307,7 @@ trait HistoriaDeOtrasEmpresas
                 ['NIIF', TipoRequisito::Obligatorio, 4, null],
                 ['Tributación', TipoRequisito::Obligatorio, 4, null],
                 ['SAP', TipoRequisito::Deseable, 3, null],
-                ['Excel avanzado', TipoRequisito::Deseable, 2, null],
+                ['Excel', TipoRequisito::Deseable, 2, null],
             ]));
         $this->en(17, '15:15', 'patricia', fn () => $this->postulaciones['fernando'] = $this->registrarCandidato($this->gente['patricia'], $this->vacantes['contador'], 'Fernando Gutiérrez', 'fernando.gutierrez@correo.com', 'Contador Público Colegiado', ['NIIF']));
         $this->en(17, '15:30', 'patricia', fn () => $this->moverVarias(['daniela' => EtapaPostulacion::EnRevision, 'mariana' => EtapaPostulacion::EnRevision, 'jeanpierre' => EtapaPostulacion::Descartado], 'patricia'));
