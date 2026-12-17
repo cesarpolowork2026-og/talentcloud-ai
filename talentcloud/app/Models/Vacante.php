@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $sueldo_minimo Soles al mes.
  * @property int|null $sueldo_maximo Soles al mes.
  * @property int $puestos Cuántas personas se contratan (1 a Vacante::MAXIMO_DE_PUESTOS).
+ * @property int|null $experiencia_minima Años de experiencia laboral que pide (opcional; solo informa, no cambia el matching).
  * @property EstadoVacante $estado
  * @property Carbon|null $publicada_at
  * @property list<array{texto: string, esperada: bool}>|null $preguntas_filtro
@@ -34,6 +35,9 @@ class Vacante extends Model
 {
     /** Tope de «Puestos a cubrir» (lo repite el CHECK de la base). */
     public const MAXIMO_DE_PUESTOS = 50;
+
+    /** Tope de «Experiencia mínima» en años (lo repite el CHECK de la base). */
+    public const MAXIMO_DE_EXPERIENCIA = 30;
 
     /** @use HasFactory<VacanteFactory> */
     use BelongsToEmpresa, HasFactory;
@@ -49,6 +53,7 @@ class Vacante extends Model
         'sueldo_minimo',
         'sueldo_maximo',
         'puestos',
+        'experiencia_minima',
         'estado',
         'publicada_at',
         'cerrada_at',
@@ -75,6 +80,7 @@ class Vacante extends Model
             'sueldo_minimo' => 'integer',
             'sueldo_maximo' => 'integer',
             'puestos' => 'integer',
+            'experiencia_minima' => 'integer',
             'estado' => EstadoVacante::class,
             'publicada_at' => 'datetime',
             'cerrada_at' => 'datetime',

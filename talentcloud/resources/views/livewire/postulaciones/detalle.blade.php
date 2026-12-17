@@ -37,6 +37,9 @@
                     @if ($resumenDelCv->experienciaAnios !== null)
                         <p class="m-0 text-15"><strong>{{ \App\DTO\ResumenDelCv::anios($resumenDelCv->experienciaAnios) }}</strong> de experiencia laboral</p>
                     @endif
+                    @if ($experiencia)
+                        <x-postulaciones.experiencia-pedida :experiencia="$experiencia" />
+                    @endif
                     @if ($resumenDelCv->cargos !== [])
                         <div>
                             <h2 class="m-0 mb-1 text-14 font-semibold">Últimos cargos</h2>
@@ -85,6 +88,11 @@
                         </div>
                     @endif
                     <p class="m-0 text-13 text-neutral-700">Lo extrajo la IA del CV «{{ $cv?->nombre_original }}». Puede equivocarse: el archivo original es el que vale.</p>
+                </x-ui.card>
+            @elseif ($experiencia)
+                {{-- Sin análisis del CV no hay cifra, pero la vacante sí pide experiencia: se dice igual. --}}
+                <x-ui.card>
+                    <x-postulaciones.experiencia-pedida :experiencia="$experiencia" />
                 </x-ui.card>
             @endif
 

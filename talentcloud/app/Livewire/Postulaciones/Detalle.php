@@ -26,6 +26,7 @@ use App\Services\Postulaciones\MoverPostulacion;
 use App\Services\Postulaciones\SiguientePasoDeLaPostulacion;
 use App\Services\Vacantes\OperacionNoPermitida;
 use App\Support\BuscadorDeTerminos;
+use App\Support\ExperienciaPedida;
 use App\Support\Formato;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
@@ -262,9 +263,13 @@ class Detalle extends Component
             && ! $postulacion->estaRetirada()
             && $this->usuario()->can('update', $postulacion);
 
+        $datosDelCv = $cv ? Cv::query()->find($cv->id, ['id', 'datos_estructurados'])?->datos_estructurados : null;
+
         return view('livewire.postulaciones.detalle', [
             // Lo que la IA extrajo del CV enviado (experiencia, cargos, certificaciones y lo que no dice).
-            'resumenDelCv' => $cv ? ResumenDelCv::desde(Cv::query()->find($cv->id, ['id', 'datos_estructurados'])?->datos_estructurados) : null,
+            'resumenDelCv' => ResumenDelCv::desde($datosDelCv),
+            // La experiencia mínima de la vacante frente a la del CV (solo informa).
+            'experiencia' => ExperienciaPedida::de($postulacion->vacante?->experiencia_minima, $datosDelCv),
             'siguientePaso' => $editable
                 ? app(SiguientePasoDeLaPostulacion::class)->para($postulacion, $entrevistas, $postulacion->evaluaciones->count(), $puedeEvaluar)
                 : null,

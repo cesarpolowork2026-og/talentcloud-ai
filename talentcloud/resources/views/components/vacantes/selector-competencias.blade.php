@@ -49,7 +49,7 @@
             :disabled="lleno"
             :placeholder="seleccion.length === 0 ? 'Escribe una competencia: Java, Figma, Atención al cliente…' : (lleno ? 'Máximo {{ $maximo }} competencias' : 'Agregar otra competencia')"
             @if ($error && $errors->has($error)) aria-invalid="true" @endif
-            x-on:input="abierto = true; activa = -1"
+            x-on:input="abierto = true; activa = -1; aviso = ''"
             x-on:focus="abierto = true"
             x-on:keydown.arrow-down.prevent="mover(1)"
             x-on:keydown.arrow-up.prevent="mover(-1)"
@@ -86,6 +86,12 @@
             </template>
         </ul>
     </div>
+
+    {{-- Con qué nombre quedó lo escrito («Excel avanzado» → «Excel») o por qué Enter no agrega nada. --}}
+    <p class="m-0 flex items-start gap-2 text-14 text-neutral-800" role="status" x-show="yaIncluida || aviso" x-cloak>
+        <x-ui.icon name="info" :size="16" class="mt-0.5 text-accent-700" />
+        <span x-text="yaIncluida || aviso" data-aviso-competencia></span>
+    </p>
 
     <p class="field-hint m-0">
         Elige del catálogo para que el matching reconozca la competencia aunque el CV use otro nombre (por ejemplo «PowerBI» para Power BI).

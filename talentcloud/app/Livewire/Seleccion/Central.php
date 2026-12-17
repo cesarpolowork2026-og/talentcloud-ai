@@ -20,6 +20,7 @@ use App\Services\Postulaciones\AnalisisBasicoDeRequisitos;
 use App\Services\Postulaciones\MoverPostulacion;
 use App\Services\Vacantes\BuscadorDeVacantes;
 use App\Services\Vacantes\OperacionNoPermitida;
+use App\Support\ExperienciaPedida;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -399,6 +400,7 @@ class Central extends Component
         // Ranking: de mayor a menor coincidencia (sin cálculo, al final), una página a la vez.
         $ranking = null;
         $cumplimiento = collect();
+        $experiencias = collect();
         $requisitos = null;
         if ($this->vista === 'ranking') {
             $ranking = $filtrar($this->tarjetas($vacante->id, conDetalle: true))
@@ -411,6 +413,14 @@ class Central extends Component
             $requisitos = $vacante->requisitos()->with('competencia')->get();
             foreach ($ranking->items() as $fila) {
                 $cumplimiento->put($fila->id, CumplimientoDeRequisitos::de($fila->match_detalle, $requisitos));
+            }
+
+            // La experiencia mínima de la vacante frente a la del CV, solo de la página (y solo si la vacante la pide).
+            if ($vacante->experiencia_minima !== null) {
+                $datos = ExperienciaPedida::datosPorPostulacion(array_map(fn (Postulacion $p) => $p->id, $ranking->items()));
+                foreach ($ranking->items() as $fila) {
+                    $experiencias->put($fila->id, ExperienciaPedida::de($vacante->experiencia_minima, $datos[$fila->id] ?? null));
+                }
             }
         }
 
@@ -430,6 +440,7 @@ class Central extends Component
             'coberturas' => $coberturas,
             'ranking' => $ranking,
             'cumplimiento' => $cumplimiento,
+            'experiencias' => $experiencias,
             'ocultas' => $todas - $visibles,
             'activas' => $todas - (int) ($totales[EtapaPostulacion::Descartado->value]->total ?? 0),
             // Mismo criterio que PostulacionPolicy@update: personal de la empresa de la vacante.

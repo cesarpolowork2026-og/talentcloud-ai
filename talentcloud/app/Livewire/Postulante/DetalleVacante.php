@@ -16,6 +16,7 @@ use App\Repositories\Contracts\VacanteRepository;
 use App\Services\Postulaciones\EncajesDelPostulante;
 use App\Services\Postulaciones\PostularmeAVacante;
 use App\Services\Vacantes\OperacionNoPermitida;
+use App\Support\ExperienciaPedida;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -135,6 +136,10 @@ class DetalleVacante extends Component
             'vacante' => $vacante,
             'encaje' => $encaje,
             'calculando' => $calculando,
+            // La experiencia que pide la vacante frente a la de su CV actual (orienta, nunca impide postular).
+            'experiencia' => $vacante?->experiencia_minima && $cv?->estado_procesamiento === EstadoProcesamientoCv::Procesado
+                ? ExperienciaPedida::de($vacante->experiencia_minima, ExperienciaPedida::datosDelCv($cv->id))
+                : null,
             'cv' => $cv,
             'yaPostulo' => $suPostulacion !== null,
             'laRetiro' => $suPostulacion?->estaRetirada() ?? false,

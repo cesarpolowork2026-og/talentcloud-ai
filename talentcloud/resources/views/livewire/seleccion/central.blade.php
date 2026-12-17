@@ -200,6 +200,13 @@
                                 @if ($postulacion->cumple_filtro === false)
                                     <x-ui.tag tone="aviso" class="mt-1">No cumple el filtro</x-ui.tag>
                                 @endif
+                                @if ($experiencia = $experiencias[$postulacion->id] ?? null)
+                                    <x-ui.tag :tone="$experiencia->tono()" class="mt-1" title="{{ $experiencia->texto() }}">
+                                        <span aria-hidden="true">{{ match ($experiencia->estado) { \App\Support\ExperienciaPedida::CUMPLE => '✓', \App\Support\ExperienciaPedida::POR_DEBAJO => '!', default => '?' } }}</span>
+                                        <span class="ml-1">{{ $experiencia->etiqueta() }}</span>
+                                        <span class="sr-only">. {{ $experiencia->texto() }}</span>
+                                    </x-ui.tag>
+                                @endif
                             </td>
                             <td class="min-w-[130px]">
                                 @if ($postulacion->matchPorcentaje() !== null)

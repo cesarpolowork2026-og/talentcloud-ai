@@ -107,10 +107,15 @@ document.addEventListener('alpine:init', () => {
             return total === 0 ? 0 : (2 * comunes) / total;
         };
         const indice = catalogo.map((c) => ({ ...c, claves: [c.nombre, ...(c.sinonimos ?? [])].map(limpiar) }));
+        // Lo mismo que Competencia::PALABRAS_DE_NIVEL: un nivel no es otra competencia, va en el detalle del requisito.
+        const NIVELES = ['basico', 'basica', 'intermedio', 'intermedia', 'avanzado', 'avanzada', 'experto', 'experta', 'junior', 'senior', 'nivel'];
+        const mencionaNivel = (texto) => limpiar(texto).split(/[^a-z0-9]+/).some((p) => NIVELES.includes(p));
+        const PISTA_DE_NIVEL = ' El nivel no es otra competencia: después de guardar, indícalo en el detalle del requisito.';
 
         return {
             seleccion: [],
             texto: '',
+            aviso: '',
             abierto: false,
             activa: -1,
             maximo,
@@ -244,6 +249,7 @@ document.addEventListener('alpine:init', () => {
                 }
 
                 evento.preventDefault();
+                const cambiados = [];
 
                 for (const parte of texto.split(/[,;\n]+/)) {
                     const nombre = parte.trim().replace(/\s+/g, ' ');
@@ -259,8 +265,15 @@ document.addEventListener('alpine:init', () => {
                     }
 
                     this.seleccion.push(delCatalogo?.nombre ?? nombre.slice(0, 120));
+
+                    if (delCatalogo !== null && limpiar(nombre) !== limpiar(delCatalogo.nombre)) {
+                        cambiados.push({ escrito: nombre, nombre: delCatalogo.nombre });
+                    }
                 }
 
+                this.aviso = cambiados.length === 0 ? ''
+                    : 'Con su nombre del catálogo: ' + cambiados.map((c) => '«' + c.escrito + '» como «' + c.nombre + '»').join(', ') + '.'
+                        + (cambiados.some((c) => mencionaNivel(c.escrito)) ? PISTA_DE_NIVEL : '');
                 this.sincronizar();
                 this.texto = '';
                 this.activa = -1;
@@ -275,11 +288,47 @@ document.addEventListener('alpine:init', () => {
                 return this.enCatalogo(nombre) === null;
             },
 
+            // «Excel avanzado» → «Excel»: con qué nombre quedó lo escrito (vacío si se escribió el nombre o se creó).
+            avisoDeNombre(escrito, opcion) {
+                escrito = escrito.trim().replace(/\s+/g, ' ');
+
+                if (opcion.tipo === 'nueva' || escrito === '' || limpiar(escrito) === limpiar(opcion.nombre)) {
+                    return '';
+                }
+
+                const porSinonimo = this.enCatalogo(escrito)?.nombre === opcion.nombre;
+
+                if (! porSinonimo && opcion.tipo !== 'sugerida') {
+                    return '';
+                }
+
+                return '«' + escrito + '» se agregó como «' + opcion.nombre + '»'
+                    + (porSinonimo ? ', su nombre en el catálogo.' : ' (parecía un error de tipeo; quítala con × si no era esa).')
+                    + (mencionaNivel(escrito) ? PISTA_DE_NIVEL : '');
+            },
+
+            // Mientras se escribe: lo escrito ya está en la lista, quizá con otro nombre (Enter no haría nada).
+            get yaIncluida() {
+                const escrito = this.texto.trim().replace(/\s+/g, ' ');
+                const delCatalogo = escrito === '' ? null : this.enCatalogo(escrito);
+                const nombre = delCatalogo?.nombre ?? escrito;
+
+                if (escrito === '' || ! this.elegidas.has(limpiar(nombre))) {
+                    return '';
+                }
+
+                return limpiar(escrito) === limpiar(nombre)
+                    ? '«' + nombre + '» ya está en la lista.'
+                    : '«' + escrito + '» es «' + nombre + '» en el catálogo, y ya está en la lista.' + (mencionaNivel(escrito) ? PISTA_DE_NIVEL : '');
+            },
+
             agregar(opcion) {
                 if (! opcion || this.lleno || this.elegidas.has(limpiar(opcion.nombre))) {
                     this.texto = '';
                     return;
                 }
+
+                this.aviso = this.avisoDeNombre(this.texto, opcion);
 
                 this.seleccion.push(opcion.nombre);
                 this.sincronizar();

@@ -65,6 +65,10 @@
                     @else
                         <p class="m-0 mt-3 text-14 text-neutral-800">El CV no deja sin mencionar ningún requisito obligatorio.</p>
                     @endif
+                    @if ($experiencia)
+                        <x-postulaciones.experiencia-pedida :experiencia="$experiencia" class="mt-2" />
+                        <p class="m-0 mt-1 text-13 text-neutral-700">La experiencia total no entra en el porcentaje: es un dato más para decidir.</p>
+                    @endif
                     @if ($posicion !== null)
                         <p class="m-0 mt-2 text-13 text-neutral-700">
                             Puesto {{ $posicion }} de {{ $totalDeLaVacante }} {{ $totalDeLaVacante === 1 ? 'candidato calculado' : 'candidatos calculados' }} en esta vacante.

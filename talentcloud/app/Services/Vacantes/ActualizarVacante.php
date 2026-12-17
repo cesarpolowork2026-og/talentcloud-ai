@@ -35,6 +35,7 @@ class ActualizarVacante
             'sueldo_minimo' => $datos->sueldoMinimo,
             'sueldo_maximo' => $datos->sueldoMaximo,
             'puestos' => max(1, min(Vacante::MAXIMO_DE_PUESTOS, $datos->puestos)),
+            'experiencia_minima' => $datos->experienciaMinima === null ? null : max(1, min(Vacante::MAXIMO_DE_EXPERIENCIA, $datos->experienciaMinima)),
         ]);
     }
 }

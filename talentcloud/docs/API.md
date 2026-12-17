@@ -72,6 +72,7 @@ curl "https://talentcloudia.online/api/v1/vacantes?modalidad=remoto&q=desarrolla
       "ubicacion": null,
       "jornada": "completa",
       "puestos": 1,
+      "experiencia_minima": 2,
       "sueldo": {
         "minimo": 4500,
         "maximo": 6500,
@@ -118,6 +119,7 @@ Si la vacante no existe **o no es pública** (borrador, cerrada, empresa suspend
 | `ubicacion` | texto o `null` | En remoto es una cobertura opcional; en presencial/híbrido siempre viene. |
 | `jornada` | texto o `null` | `completa` o `parcial`; `null` = no indicada. |
 | `puestos` | número | Cuántas personas se contratan con esta vacante (1 a 50). |
+| `experiencia_minima` | número o null | Años de experiencia laboral que pide la vacante (1 a 30); null si no pide. |
 | `sueldo.minimo` / `sueldo.maximo` | entero o `null` | Soles (`PEN`) al mes, sin descuentos. Ambos `null` = a convenir. |
 | `sueldo.texto` | texto o `null` | Lectura humana del rango. |
 | `publicada_en` | fecha ISO 8601 | |

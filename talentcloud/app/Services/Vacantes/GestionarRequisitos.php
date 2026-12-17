@@ -24,7 +24,7 @@ class GestionarRequisitos
         $competencia = Competencia::obtenerOCrear($datos->competencia);
 
         if ($this->vacantes->tieneCompetencia($vacante, $competencia->id)) {
-            throw new OperacionNoPermitida('La vacante ya tiene un requisito de '.$competencia->nombre.'.');
+            throw new OperacionNoPermitida($this->yaLaPide($competencia, $datos->competencia));
         }
 
         $requisito = $this->vacantes->agregarRequisito($vacante, [
@@ -37,6 +37,17 @@ class GestionarRequisitos
         return $requisito;
     }
 
+    /** «Excel avanzado» es «Excel» en el catálogo: si ya se pide, se explica por qué no se agrega otra vez. */
+    private function yaLaPide(Competencia $competencia, string $escrito): string
+    {
+        if (! $competencia->seEscribioDistinto($escrito)) {
+            return 'La vacante ya tiene un requisito de '.$competencia->nombre.'.';
+        }
+
+        return '«'.trim($escrito).'» es «'.$competencia->nombre.'» en el catálogo, y la vacante ya la pide.'
+            .(Competencia::mencionaNivel($escrito) ? ' Para pedir un nivel, edita ese requisito y escríbelo en su detalle.' : '');
+    }
+
     public function actualizar(Vacante $vacante, Requisito $requisito, RequisitoData $datos): Requisito
     {
         $this->asegurarEditable($vacante);
@@ -44,7 +55,7 @@ class GestionarRequisitos
         $competencia = Competencia::obtenerOCrear($datos->competencia);
 
         if ($this->vacantes->tieneCompetencia($vacante, $competencia->id, $requisito->id)) {
-            throw new OperacionNoPermitida('La vacante ya tiene un requisito de '.$competencia->nombre.'.');
+            throw new OperacionNoPermitida($this->yaLaPide($competencia, $datos->competencia));
         }
 
         $requisito->update([

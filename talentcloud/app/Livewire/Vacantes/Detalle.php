@@ -58,6 +58,11 @@ class Detalle extends Component
 
     public string $puestos = '1';
 
+    public string $experienciaMinima = '';
+
+    /** Tras agregar un requisito escrito con otro nombre: con cuál quedó (no se guarda entre peticiones). */
+    public ?string $avisoRequisito = null;
+
     // Nuevo requisito / edición.
     public string $competencia = '';
 
@@ -120,13 +125,15 @@ Qué ofrecemos:
             'sueldoMinimo' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'sueldoMaximo' => ['nullable', 'integer', 'min:1', 'max:1000000', 'gte:sueldoMinimo'],
             'puestos' => ['required', 'integer', 'min:1', 'max:'.Vacante::MAXIMO_DE_PUESTOS],
+            'experienciaMinima' => ['nullable', 'integer', 'min:1', 'max:'.Vacante::MAXIMO_DE_EXPERIENCIA],
         ], messages: [
             'ubicacion.required' => 'Indica dónde se trabajará: una vacante presencial o híbrida necesita ubicación.',
             'sueldoMaximo.gte' => 'El sueldo máximo no puede ser menor que el mínimo.',
             'sueldoMinimo.integer' => 'Escribe el sueldo en soles, sin decimales.',
             'sueldoMaximo.integer' => 'Escribe el sueldo en soles, sin decimales.',
             'puestos.integer' => 'Escribe cuántas personas vas a contratar, sin decimales.',
-        ], attributes: ['titulo' => 'título del puesto', 'sueldoMinimo' => 'sueldo mínimo', 'sueldoMaximo' => 'sueldo máximo', 'puestos' => 'puestos a cubrir']);
+            'experienciaMinima.integer' => 'Escribe los años de experiencia sin decimales (o déjalo vacío si no pides).',
+        ], attributes: ['titulo' => 'título del puesto', 'sueldoMinimo' => 'sueldo mínimo', 'sueldoMaximo' => 'sueldo máximo', 'puestos' => 'puestos a cubrir', 'experienciaMinima' => 'experiencia mínima']);
 
         try {
             $actualizar->ejecutar($vacante, new DatosVacanteData(
@@ -138,6 +145,7 @@ Qué ofrecemos:
                 sueldoMinimo: ($datos['sueldoMinimo'] ?? '') !== '' ? (int) $datos['sueldoMinimo'] : null,
                 sueldoMaximo: ($datos['sueldoMaximo'] ?? '') !== '' ? (int) $datos['sueldoMaximo'] : null,
                 puestos: (int) $datos['puestos'],
+                experienciaMinima: ($datos['experienciaMinima'] ?? '') !== '' ? (int) $datos['experienciaMinima'] : null,
             ));
         } catch (OperacionNoPermitida $e) {
             $this->addError($e->campo ?? 'titulo', $e->getMessage());
@@ -197,15 +205,19 @@ Qué ofrecemos:
         $this->authorize('update', $vacante);
 
         $this->resetErrorBag('estado');
+        $this->avisoRequisito = null;
 
         try {
-            $requisitos->agregar($vacante, $this->datosRequisito());
+            $datos = $this->datosRequisito();
+            $requisito = $requisitos->agregar($vacante, $datos);
         } catch (OperacionNoPermitida $e) {
             $this->addError('competencia', $e->getMessage());
 
             return;
         }
 
+        // Escribió un sinónimo («Excel avanzado»): se dice con qué nombre quedó y, si era un nivel, dónde va.
+        $this->avisoRequisito = $requisito->competencia?->avisoDeNombre($datos->competencia);
         $this->reset('competencia', 'tipo', 'peso', 'aniosMinimos', 'detalleRequisito');
     }
 
@@ -340,6 +352,7 @@ Qué ofrecemos:
         $this->sueldoMinimo = (string) $vacante->sueldo_minimo;
         $this->sueldoMaximo = (string) $vacante->sueldo_maximo;
         $this->puestos = (string) $vacante->puestos;
+        $this->experienciaMinima = (string) $vacante->experiencia_minima;
     }
 
     /** Con el filtro por empresa, una vacante de otra empresa no se encuentra. */

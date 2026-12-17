@@ -38,6 +38,14 @@ final class DatosEstructurados
             $oferta['totalJobOpenings'] = $vacante->puestos;
         }
 
+        // schema.org: experiencia mínima en meses.
+        if ($vacante->experiencia_minima !== null) {
+            $oferta['experienceRequirements'] = [
+                '@type' => 'OccupationalExperienceRequirements',
+                'monthsOfExperience' => $vacante->experiencia_minima * 12,
+            ];
+        }
+
         if ($vacante->jornada !== null) {
             $oferta['employmentType'] = $vacante->jornada->tipoDeEmpleo();
         }

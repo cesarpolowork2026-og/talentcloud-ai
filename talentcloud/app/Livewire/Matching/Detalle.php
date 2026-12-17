@@ -14,6 +14,7 @@ use App\Models\Requisito;
 use App\Models\User;
 use App\Models\Vacante;
 use App\Services\Postulaciones\MarcarResultadoIncorrecto;
+use App\Support\ExperienciaPedida;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
@@ -199,6 +200,10 @@ class Detalle extends Component
         return view('livewire.matching.detalle', [
             'postulacion' => $postulacion,
             'resultado' => $resultado,
+            // La experiencia mínima de la vacante frente a la del CV analizado (solo informa: no entra en el porcentaje).
+            'experiencia' => $postulacion->vacante?->experiencia_minima
+                ? ExperienciaPedida::de($postulacion->vacante->experiencia_minima, ExperienciaPedida::datosPorPostulacion([$postulacion->id])[$postulacion->id] ?? null)
+                : null,
             'explicacion' => $explicacion,
             'posicion' => $posicion,
             'totalDeLaVacante' => $totalDeLaVacante,

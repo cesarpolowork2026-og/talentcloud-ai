@@ -57,7 +57,7 @@ class EloquentVacanteRepository implements VacanteRepository
         return $this->publicadas()->select([
             'vacantes.id', 'vacantes.empresa_id', 'vacantes.titulo', 'vacantes.ubicacion',
             'vacantes.modalidad', 'vacantes.estado', 'vacantes.publicada_at', 'vacantes.created_at',
-            'vacantes.jornada', 'vacantes.sueldo_minimo', 'vacantes.sueldo_maximo', 'vacantes.puestos',
+            'vacantes.jornada', 'vacantes.sueldo_minimo', 'vacantes.sueldo_maximo', 'vacantes.puestos', 'vacantes.experiencia_minima',
         ]);
     }
 

@@ -19,7 +19,7 @@
         @endif
     </section>
 
-    @if ($vacante->jornada || $vacante->sueldoEnTexto() || $vacante->puestos > 1)
+    @if ($vacante->jornada || $vacante->sueldoEnTexto() || $vacante->puestos > 1 || $vacante->experiencia_minima)
         <section>
             <h2 class="mb-2 text-16">Condiciones</h2>
             <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-15">
@@ -34,6 +34,10 @@
                 @if ($vacante->puestos > 1)
                     <dt class="text-neutral-700">Puestos</dt>
                     <dd class="m-0">{{ $vacante->puestos }} personas</dd>
+                @endif
+                @if ($vacante->experiencia_minima)
+                    <dt class="text-neutral-700">Experiencia</dt>
+                    <dd class="m-0">Desde {{ \App\DTO\ResumenDelCv::anios($vacante->experiencia_minima) }}</dd>
                 @endif
             </dl>
         </section>

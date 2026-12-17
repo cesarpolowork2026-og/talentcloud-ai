@@ -6,7 +6,7 @@
 --}}
 @use('App\Enums\NivelCoincidencia')
 @use('App\Enums\TipoRequisito')
-@props(['encaje' => null, 'requisitos', 'calculando' => false, 'postulo' => false])
+@props(['encaje' => null, 'requisitos', 'calculando' => false, 'postulo' => false, 'experiencia' => null])
 
 <section {{ $attributes->class(['ia-bloque']) }} aria-labelledby="encaje-titulo">
     <div class="flex items-start justify-between gap-3">
@@ -58,6 +58,12 @@
                 </li>
             @endforeach
         </ul>
+        @if ($experiencia)
+            {{-- La experiencia total no es un requisito del matching: se dice aparte y en positivo. --}}
+            <p class="m-0 text-14 text-neutral-800" data-experiencia="{{ $experiencia->estado }}">
+                <span class="font-semibold">Experiencia:</span> {{ $experiencia->textoParaPostulante() }}
+            </p>
+        @endif
     @elseif ($calculando)
         <div class="grid gap-2" role="status">
             <p class="m-0 flex items-center gap-2 text-14 text-neutral-800">

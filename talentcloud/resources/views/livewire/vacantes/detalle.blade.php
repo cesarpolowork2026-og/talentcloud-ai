@@ -127,6 +127,12 @@
                     </x-ui.field>
                     <x-ui.button type="submit" variant="secondary" wire:loading.attr="disabled">Agregar</x-ui.button>
                 </form>
+                @if ($avisoRequisito)
+                    <p class="m-0 mt-2 flex items-start gap-2 text-14 text-neutral-800" role="status" data-aviso-requisito>
+                        <x-ui.icon name="info" :size="16" class="mt-0.5 text-accent-700" />
+                        <span>{{ $avisoRequisito }}</span>
+                    </p>
+                @endif
                 <datalist id="catalogo-competencias">
                     @foreach ($catalogo as $nombre)
                         <option value="{{ $nombre }}"></option>
@@ -165,6 +171,9 @@
                 </x-ui.field>
                 <x-ui.field label="Puestos a cubrir" for="vacante-puestos" error="puestos" hint="Cuántas personas vas a contratar con esta vacante. Con todos cubiertos, Selección te sugiere cerrarla.">
                     <x-ui.input type="number" wire:model="puestos" id="vacante-puestos" min="1" max="{{ \App\Models\Vacante::MAXIMO_DE_PUESTOS }}" inputmode="numeric" class="!w-28" error="puestos" :disabled="! $editable" />
+                </x-ui.field>
+                <x-ui.field label="Experiencia mínima (años, opcional)" for="vacante-experiencia" error="experienciaMinima" hint="Experiencia laboral total que pides. Se compara con la que calcula el análisis del CV: informa, no cambia la coincidencia ni descarta a nadie. Para años en una competencia concreta, usa «Años mín.» del requisito.">
+                    <x-ui.input type="number" wire:model="experienciaMinima" id="vacante-experiencia" min="1" max="{{ \App\Models\Vacante::MAXIMO_DE_EXPERIENCIA }}" inputmode="numeric" placeholder="Sin indicar" class="!w-36" error="experienciaMinima" :disabled="! $editable" />
                 </x-ui.field>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.field label="Sueldo mínimo (S/ al mes)" for="vacante-sueldo-minimo" error="sueldoMinimo" hint="Opcional. Quien postula lo ve en la bolsa de empleos.">

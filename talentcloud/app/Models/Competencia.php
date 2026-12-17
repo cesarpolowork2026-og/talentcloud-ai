@@ -104,6 +104,33 @@ class Competencia extends Model
     }
 
     /** Busca por nombre o sinónimo, o la crea ("alta rápida" del editor de requisitos). */
+    /** Palabras que expresan un nivel: no forman otra competencia (el nivel va en el detalle del requisito). */
+    private const PALABRAS_DE_NIVEL = ['basico', 'basica', 'intermedio', 'intermedia', 'avanzado', 'avanzada', 'experto', 'experta', 'junior', 'senior', 'nivel'];
+
+    /** Lo escrito no es el nombre de la competencia sino otro (un sinónimo o una corrección): conviene decirlo. */
+    public function seEscribioDistinto(string $escrito): bool
+    {
+        return self::normalizar($escrito) !== $this->nombre_normalizado;
+    }
+
+    public static function mencionaNivel(string $escrito): bool
+    {
+        return array_intersect(preg_split('/[^a-z0-9]+/', self::normalizar($escrito)) ?: [], self::PALABRAS_DE_NIVEL) !== [];
+    }
+
+    /** «"Excel avanzado" se agregó como "Excel", su nombre en el catálogo…» (null si se escribió su nombre). */
+    public function avisoDeNombre(string $escrito): ?string
+    {
+        if (! $this->seEscribioDistinto($escrito)) {
+            return null;
+        }
+
+        return '«'.trim($escrito).'» se agregó como «'.$this->nombre.'», su nombre en el catálogo'
+            .(self::mencionaNivel($escrito)
+                ? '. El nivel no es otra competencia: indícalo en el detalle del requisito (con «Editar»).'
+                : ': así la IA la reconoce aunque el CV use otro nombre.');
+    }
+
     public static function obtenerOCrear(string $nombre, ?string $categoria = null): self
     {
         return self::resolver($nombre) ?? self::firstOrCreate(

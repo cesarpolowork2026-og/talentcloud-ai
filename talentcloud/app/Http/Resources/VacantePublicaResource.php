@@ -24,6 +24,7 @@ class VacantePublicaResource extends JsonResource
             'ubicacion' => $this->modalidad->normalizarUbicacion($this->ubicacion),
             'jornada' => $this->jornada?->value,
             'puestos' => $this->puestos,
+            'experiencia_minima' => $this->experiencia_minima,
             'sueldo' => [
                 'minimo' => $this->sueldo_minimo,
                 'maximo' => $this->sueldo_maximo,

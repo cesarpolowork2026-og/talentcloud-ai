@@ -34,7 +34,7 @@ it('no expone campos internos', function () {
 
     $vacante = $this->getJson('/api/v1/vacantes')->assertOk()->json('data.0');
 
-    expect(array_keys($vacante))->toEqualCanonicalizing(['id', 'titulo', 'modalidad', 'ubicacion', 'jornada', 'sueldo', 'puestos', 'publicada_en', 'empresa', 'requisitos', 'url'])
+    expect(array_keys($vacante))->toEqualCanonicalizing(['id', 'titulo', 'modalidad', 'ubicacion', 'jornada', 'sueldo', 'puestos', 'experiencia_minima', 'publicada_en', 'empresa', 'requisitos', 'url'])
         ->and(array_keys($vacante['empresa']))->toEqualCanonicalizing(['nombre', 'sector', 'sitio_web']);
 });
 
