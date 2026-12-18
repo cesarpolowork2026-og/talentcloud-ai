@@ -84,11 +84,11 @@ trait HistoriaDeOtrasEmpresas
         $this->agendarAlturaCafe();
     }
 
-    /** Ruta Sur Logística (Starter): contrata un jefe de almacén y cierra la vacante; luego busca un analista. */
+    /** Ruta Sur Logística (Pro: con el volumen de la demo recibe ~500 postulaciones al mes, más que el cupo de IA de Starter): contrata un jefe de almacén y cierra la vacante; luego busca un analista. */
     private function agendarRutaSur(): void
     {
         $this->en(57, '08:30', null, function () {
-            $this->empresas['rutasur'] = $this->empresa('Ruta Sur Logística', PlanEmpresa::Starter, 'Logística', ['perfil' => true, 'vacante' => false, 'invitar' => true]);
+            $this->empresas['rutasur'] = $this->empresa('Ruta Sur Logística', PlanEmpresa::Pro, 'Logística', ['perfil' => true, 'vacante' => false, 'invitar' => true]);
             $this->gente['adminRutaSur'] = $this->usuario('Ruta Sur Logística — Admin', 'admin@rutasur.pe', Rol::Empresa, $this->empresas['rutasur']);
             $this->gente['jorge'] = $this->usuario('Jorge Huamán', 'jorge@rutasur.pe', Rol::Reclutador, $this->empresas['rutasur']);
         });
