@@ -151,7 +151,11 @@ class Listado extends Component
         abort_if($cv === null, 404);
         $this->authorize('reintentar', $cv);
 
-        $cvs->reintentar($cv);
+        try {
+            $cvs->reintentar($cv);
+        } catch (OperacionNoPermitida $e) {
+            $this->addError('reintento.'.$cvId, $e->getMessage());
+        }
     }
 
     public function abrirFormulario(): void
@@ -213,7 +217,7 @@ class Listado extends Component
                 }
             });
         } catch (OperacionNoPermitida $e) {
-            $this->addError('vacanteId', $e->getMessage());
+            $this->addError($e->campo ?? 'vacanteId', $e->getMessage());
 
             return;
         }

@@ -51,6 +51,7 @@ class Detalle extends Component
     public ?int $porcentajeAnterior = null;
 
     /** @var array{tono: string, texto: string}|null */
+    #[Locked]
     public ?array $aviso = null;
 
     public function mount(Postulacion $postulacion): void

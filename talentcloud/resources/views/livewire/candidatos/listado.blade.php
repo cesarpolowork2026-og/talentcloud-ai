@@ -73,6 +73,7 @@
                             <span>Error al analizar el CV</span>
                         </div>
                         <x-ui.button variant="ghost" size="sm" class="mt-2 self-start" wire:click.stop="reintentar({{ $cv->id }})">Reintentar análisis</x-ui.button>
+                        @error('reintento.'.$cv->id) <p class="m-0 text-13 text-accent-2-700" role="alert">{{ $message }}</p> @enderror
                     @else
                         <div class="card-meta flex-wrap">
                             {{-- En la vista global cada proceso ya muestra su match: un único porcentaje confundiría. --}}

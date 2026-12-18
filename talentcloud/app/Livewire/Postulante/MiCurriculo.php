@@ -9,6 +9,7 @@ use App\Models\Cv;
 use App\Models\User;
 use App\Rules\ArchivoDeCv;
 use App\Services\Cvs\SubirCv;
+use App\Services\Vacantes\OperacionNoPermitida;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -43,7 +44,13 @@ class MiCurriculo extends Component
         $user = auth()->user();
 
         if ($this->archivoCv instanceof TemporaryUploadedFile) {
-            $cvs->ejecutar($candidato, $this->archivoCv, $user);
+            try {
+                $cvs->ejecutar($candidato, $this->archivoCv, $user);
+            } catch (OperacionNoPermitida $e) {
+                $this->addError('archivoCv', $e->getMessage());
+
+                return;
+            }
         }
 
         $this->reset('archivoCv');
@@ -59,7 +66,11 @@ class MiCurriculo extends Component
         abort_if($cv === null, 404);
         $this->authorize('reintentar', $cv);
 
-        $cvs->reintentar($cv);
+        try {
+            $cvs->reintentar($cv);
+        } catch (OperacionNoPermitida $e) {
+            $this->addError('reintento', $e->getMessage());
+        }
     }
 
     public function render(): View

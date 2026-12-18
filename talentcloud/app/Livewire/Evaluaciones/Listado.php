@@ -240,6 +240,11 @@ class Listado extends Component
 
     public function render(EvaluacionRepository $evaluaciones, ComparativaDeFinalistas $comparativa): View
     {
+        // La vista también llega por la URL (?vista=): updatedVista solo corre cuando cambia desde la pantalla.
+        if (! in_array($this->vista, ['lista', 'comparar'], true)) {
+            $this->vista = 'lista';
+        }
+
         $comparando = $this->vista === 'comparar';
         $conEvaluaciones = fn () => Vacante::query()->with('empresa:id,nombre')->whereHas('postulaciones.evaluaciones');
         // Una vacante que no es visible (otra empresa) o sin evaluaciones no se compara: se usa la primera que sí.

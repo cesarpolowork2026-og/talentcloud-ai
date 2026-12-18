@@ -18,6 +18,7 @@
             </div>
             <p class="card-body">{{ $cv->error }}</p>
             <x-ui.button variant="ghost" size="sm" class="self-start" wire:click="reintentar">Reintentar análisis</x-ui.button>
+            @error('reintento') <p class="m-0 text-13 text-accent-2-700" role="alert">{{ $message }}</p> @enderror
         @elseif ($procesando)
             <p class="card-body">Analizando tu CV…</p>
         @elseif ($analizandoIa)

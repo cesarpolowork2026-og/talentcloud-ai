@@ -354,6 +354,11 @@ class Central extends Component
 
     public function render(): View
     {
+        // La vista también llega por la URL (?vista=): updatedVista solo corre cuando cambia desde la pantalla.
+        if (! in_array($this->vista, self::VISTAS, true)) {
+            $this->vista = 'tablero';
+        }
+
         $vacante = $this->vacanteId ? Vacante::with('empresa')->find($this->vacanteId) : null;
 
         if ($vacante === null) {

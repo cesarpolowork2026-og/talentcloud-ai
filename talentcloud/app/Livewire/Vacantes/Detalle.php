@@ -157,7 +157,6 @@ Qué ofrecemos:
         $this->llenarDatos($this->vacante());
     }
 
-    /** Al pasar a remoto el lugar deja de ser una ubicación: se limpia para no arrastrar «Lima». */
     /** El selector «Responsable» guarda al elegir. */
     public function updatedResponsableId(string $valor, AsignarResponsable $asignar): void
     {
@@ -173,6 +172,7 @@ Qué ofrecemos:
         }
     }
 
+    /** Al pasar a remoto el lugar deja de ser una ubicación: se limpia para no arrastrar «Lima». */
     public function updatedModalidad(string $valor): void
     {
         if (Modalidad::tryFrom($valor) === Modalidad::Remoto) {

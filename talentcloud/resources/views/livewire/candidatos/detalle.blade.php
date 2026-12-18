@@ -207,6 +207,7 @@
                     <p class="card-body text-accent-2-700">{{ $cv->error }}</p>
                     @if ($puedeEditar)
                         <x-ui.button variant="ghost" size="sm" class="self-start" wire:click="reintentar">Reintentar análisis</x-ui.button>
+                        @error('reintento') <p class="m-0 text-13 text-accent-2-700" role="alert">{{ $message }}</p> @enderror
                     @endif
                 @elseif ($cv->texto_extraido)
                     <p class="card-body">"{{ \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish($cv->texto_extraido), 220) }}"</p>

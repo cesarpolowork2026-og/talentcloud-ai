@@ -115,7 +115,13 @@ class Detalle extends Component
         $user = auth()->user();
 
         if ($this->archivoCv instanceof TemporaryUploadedFile) {
-            $cvs->ejecutar($candidato, $this->archivoCv, $user);
+            try {
+                $cvs->ejecutar($candidato, $this->archivoCv, $user);
+            } catch (OperacionNoPermitida $e) {
+                $this->addError('archivoCv', $e->getMessage());
+
+                return;
+            }
         }
 
         $this->reset('archivoCv');
@@ -127,7 +133,11 @@ class Detalle extends Component
         abort_if($cv === null, 404);
         $this->authorize('reintentar', $cv);
 
-        $cvs->reintentar($cv);
+        try {
+            $cvs->reintentar($cv);
+        } catch (OperacionNoPermitida $e) {
+            $this->addError('reintento', $e->getMessage());
+        }
     }
 
     public function postular(PostularCandidato $postular): void

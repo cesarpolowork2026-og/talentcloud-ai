@@ -131,7 +131,8 @@ class Listado extends Component
     public function render(): View
     {
         $consulta = User::query()->with(['roles', 'empresa:id,nombre'])
-            ->when($this->rol !== '', fn ($q) => $q->role($this->rol))
+            // El rol llega por la URL: uno que no existe se ignora (spatie lanzaría RoleDoesNotExist, un 500).
+            ->when(Rol::tryFrom($this->rol) !== null, fn ($q) => $q->role($this->rol))
             ->when($this->situacion === 'activos', fn ($q) => $q->whereNull('desactivado_at'))
             ->when($this->situacion === 'desactivados', fn ($q) => $q->whereNotNull('desactivado_at'));
 
