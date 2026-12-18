@@ -40,9 +40,9 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            // Debe superar el `timeout` del trabajo más largo (ExtraerTextoCv: 120 s): si no, la cola lo da por perdido
-            // y lo entrega a otro worker mientras el primero aún corre. Lo vigila tests/Feature/Configuracion/ColasTest.php.
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 180),
+            // Debe superar el `timeout` del trabajo más largo (AvisarVacanteParaTi: 600 s): si no, la cola lo da por
+            // perdido y lo entrega de nuevo mientras el primero aún corre. Lo vigila tests/Feature/Datos/ColasTest.php.
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 660),
             'after_commit' => false,
         ],
 

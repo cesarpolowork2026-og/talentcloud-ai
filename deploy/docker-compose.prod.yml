@@ -98,7 +98,7 @@ services:
       start_period: 20s
     mem_limit: 500m
 
-  # Procesa los CV, el matching y los avisos (colas "ia" y "default").
+  # Procesa los CV, el matching y los encajes (cola "ia"); cuando no hay trabajo de IA, también los avisos.
   queue:
     <<: *laravel
     command: php artisan queue:work --queue=ia,default --sleep=3 --max-time=3600 --memory=200
@@ -106,6 +106,16 @@ services:
       app:
         condition: service_healthy
     mem_limit: 300m
+
+  # Solo los avisos (cola "default": correos y campana). Con un único worker, una tanda de IA larga (p. ej. reanalizar
+  # los CV tras sembrar la demo) dejaba los avisos esperando hasta que terminara.
+  avisos:
+    <<: *laravel
+    command: php artisan queue:work --queue=default --sleep=3 --max-time=3600 --memory=150
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 200m
 
   # Ejecuta las tareas programadas (limpiezas diarias).
   scheduler:

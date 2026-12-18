@@ -130,10 +130,18 @@ services:
       retries: 10
       start_period: 20s
 
-  # Procesa los CV, el matching y los avisos (colas "ia" y "default").
+  # Procesa los CV, el matching y los encajes (cola "ia"); cuando no hay trabajo de IA, también los avisos.
   queue:
     <<: *laravel
     command: php artisan queue:work --queue=ia,default --sleep=3 --max-time=3600 --memory=200
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # Solo los avisos (cola "default"): no esperan a que termine una tanda de IA.
+  avisos:
+    <<: *laravel
+    command: php artisan queue:work --queue=default --sleep=3 --max-time=3600 --memory=150
     depends_on:
       app:
         condition: service_healthy
