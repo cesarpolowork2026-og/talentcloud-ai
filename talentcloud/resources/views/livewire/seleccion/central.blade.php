@@ -78,6 +78,7 @@
         @error('tablero')
             <p class="field-error -mt-3 mb-4 text-14" role="alert">{{ $message }}</p>
         @enderror
+        <x-postulaciones.movimiento-deshacible :movimiento="$this->movimientoDeshacible()" class="mb-4" />
 
         {{-- Cerrada = nadie la mueve; abierta pero sin edición (admin SaaS) ya lo dice el aviso de supervisión. --}}
         @if ($vacanteCerrada)
@@ -321,25 +322,27 @@
                                     </div>
                                 @endif
                                 <div class="text-13 text-neutral-700">{{ $postulacion->candidato?->titular }}</div>
+                                @php($terminada = in_array($etapa, [EtapaPostulacion::Contratado, EtapaPostulacion::Descartado], true))
                                 @if ($postulacion->estaRetirada())
                                     <div class="mt-1"><x-ui.tag tone="outline">Retirada</x-ui.tag></div>
+                                @elseif ($terminada)
+                                    {{-- Proceso terminado: la coincidencia ya no ayuda a decidir; importa cuándo y por qué. --}}
+                                    <div class="text-12 text-neutral-700" data-cierre>
+                                        {{ $etapa === EtapaPostulacion::Contratado ? 'Contratado' : 'Descartado' }} el {{ App\Support\Formato::fechaCorta($postulacion->etapa_cambiada_at ?? $postulacion->created_at) }}@if ($etapa === EtapaPostulacion::Descartado && $postulacion->motivo_descarte) · {{ $postulacion->motivo_descarte->etiqueta() }}@endif
+                                    </div>
                                 @elseif ($postulacion->matchPorcentaje() !== null)
                                     <div class="mt-1 flex items-center gap-2">
                                         <x-ui.progress :value="$postulacion->matchPorcentaje()" :label="'Coincidencia: '.$postulacion->matchPorcentaje().'%'" class="flex-1" />
                                         <span class="text-13 font-semibold">{{ $postulacion->matchPorcentaje() }}%</span>
                                     </div>
-                                    @if ($postulacion->tieneResumenDeCumplimiento())
-                                        <div class="text-12 text-neutral-700">
-                                            {{ $postulacion->resumenDeCumplimiento() }}
-                                            @if ($postulacion->obligatorios_faltantes > 0)
-                                                · <span class="font-semibold text-neutral-800">falta{{ $postulacion->obligatorios_faltantes === 1 ? '' : 'n' }} {{ $postulacion->obligatorios_faltantes }} obligatorio{{ $postulacion->obligatorios_faltantes === 1 ? '' : 's' }}</span>
-                                            @endif
-                                        </div>
+                                    {{-- Bajo la barra, solo lo que pide atención: el porcentaje ya resume cuánto cubre. --}}
+                                    @if ($postulacion->tieneResumenDeCumplimiento() && $postulacion->obligatorios_faltantes > 0)
+                                        <div class="text-12 font-semibold text-neutral-800">Falta{{ $postulacion->obligatorios_faltantes === 1 ? '' : 'n' }} {{ $postulacion->obligatorios_faltantes }} obligatorio{{ $postulacion->obligatorios_faltantes === 1 ? '' : 's' }}</div>
                                     @endif
                                 @endif
                                 @php($cobertura = $coberturas[$postulacion->candidato_id] ?? null)
                                 {{-- Sin matching calculado todavía, el análisis básico del CV orienta igual. --}}
-                                @if ($cobertura && $cobertura->total() > 0 && $postulacion->matchPorcentaje() === null && ! $postulacion->estaRetirada() && $etapa !== EtapaPostulacion::Descartado)
+                                @if ($cobertura && $cobertura->total() > 0 && $postulacion->matchPorcentaje() === null && ! $postulacion->estaRetirada() && ! $terminada)
                                     <div class="text-12 {{ $cobertura->obligatoriosFaltantes() === [] && $cobertura->conCv ? 'text-accent-800' : 'text-neutral-700' }}">
                                         @if (! $cobertura->conCv && $cobertura->cubiertos() === 0)
                                             Requisitos: sin CV con texto
@@ -349,9 +352,20 @@
                                         @endif
                                     </div>
                                 @endif
-                                @if (! $postulacion->estaRetirada())
+                                @if (! $postulacion->estaRetirada() && ! $terminada)
                                     @if ($proxima)
                                         <div class="text-12 text-neutral-700">Entrevista: {{ App\Support\Formato::fechaHora($proxima) }}</div>
+                                    @elseif ($etapa === EtapaPostulacion::Entrevista && (int) $postulacion->entrevistas_por_realizar > 0)
+                                        <div class="text-12 text-neutral-700" data-entrevista-estado>Entrevista en curso</div>
+                                    @elseif ($etapa === EtapaPostulacion::Entrevista && (int) $postulacion->entrevistas_por_cerrar > 0)
+                                        {{-- Pasó la hora y nadie la registró: sin eso no se puede evaluar ni pasar a Oferta. --}}
+                                        <div data-entrevista-estado><x-ui.tag tone="aviso">Entrevista por cerrar</x-ui.tag></div>
+                                    @elseif ($etapa === EtapaPostulacion::Entrevista && (int) $postulacion->entrevistas_realizadas > 0 && (int) $postulacion->evaluaciones_count === 0)
+                                        <div data-entrevista-estado><x-ui.tag tone="aviso">Entrevista realizada · falta evaluar</x-ui.tag></div>
+                                    @elseif ($etapa === EtapaPostulacion::Entrevista && (int) $postulacion->entrevistas_realizadas > 0)
+                                        <div class="text-12 text-neutral-700" data-entrevista-estado>Entrevista realizada · evaluada</div>
+                                    @elseif ($etapa === EtapaPostulacion::Entrevista)
+                                        <div data-entrevista-estado><x-ui.tag tone="aviso">Sin entrevista programada</x-ui.tag></div>
                                     @elseif ($sinAvances !== null)
                                         {{-- El rosa es solo para esto: lleva más de lo normal en su etapa (EtapaPostulacion::diasParaDetenerse). --}}
                                         <div><x-ui.tag tone="accent-2">Sin avances · {{ $sinAvances }} {{ $sinAvances === 1 ? 'día' : 'días' }}</x-ui.tag></div>

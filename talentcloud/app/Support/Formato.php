@@ -71,6 +71,23 @@ class Formato
         return self::fechaCorta($fecha).' · '.$fecha->format('H:i');
     }
 
+    /** "hoy", "ayer", "hace 5 días": cuánto pasó desde una fecha, en días de calendario de APP_TIMEZONE. */
+    public static function haceDias(?DateTimeInterface $fecha): string
+    {
+        if ($fecha === null) {
+            return '—';
+        }
+
+        $zona = (string) config('app.timezone');
+        $dias = (int) Carbon::instance($fecha)->timezone($zona)->startOfDay()->diffInDays(now($zona)->startOfDay());
+
+        return match (true) {
+            $dias <= 0 => 'hoy',
+            $dias === 1 => 'ayer',
+            default => "hace {$dias} días",
+        };
+    }
+
     /** "12 días", "1 día", "3,5 días" (un decimal como máximo, coma decimal). */
     public static function dias(float $dias): string
     {

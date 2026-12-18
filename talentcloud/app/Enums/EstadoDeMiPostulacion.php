@@ -2,7 +2,10 @@
 
 namespace App\Enums;
 
+use App\Models\Entrevista;
 use App\Models\Postulacion;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -44,6 +47,19 @@ enum EstadoDeMiPostulacion: string
         return $postulacion->estaRetirada() ? null : self::de($postulacion);
     }
 
+    /**
+     * Cuándo cambió por última vez lo que ve el postulante: la retirada, el cierre de la vacante o el último cambio
+     * de etapa (sin cambios, el día en que postuló).
+     */
+    public static function ultimoCambio(Postulacion $postulacion): ?CarbonInterface
+    {
+        return match (self::de($postulacion)) {
+            self::Retirada => $postulacion->retirada_at,
+            self::Cerrada => $postulacion->vacante->cerrada_at ?? $postulacion->etapa_cambiada_at ?? $postulacion->created_at,
+            default => $postulacion->etapa_cambiada_at ?? $postulacion->created_at,
+        };
+    }
+
     /** Qué significa para el postulante, en una frase (detalle de "Mis postulaciones"). */
     public function explicacion(): string
     {
@@ -59,13 +75,18 @@ enum EstadoDeMiPostulacion: string
         };
     }
 
-    /** Qué sigue, en una frase: qué esperar o qué puede hacer el postulante ahora. */
-    public function siguientePaso(): string
+    /**
+     * Qué sigue, en una frase: qué esperar o qué puede hacer el postulante ahora. En la etapa Entrevista depende de
+     * sus entrevistas (las de esa postulación, ya cargadas por la pantalla): por realizar, ya pasadas o canceladas.
+     *
+     * @param  iterable<Entrevista>  $entrevistas
+     */
+    public function siguientePaso(iterable $entrevistas = []): string
     {
         return match ($this) {
             self::Postulado => 'Siguiente: la empresa revisa tu CV. Te avisamos de cada cambio.',
             self::EnRevision => 'Siguiente: si avanzas, te invitarán a una entrevista.',
-            self::Entrevista => 'Siguiente: prepara tu entrevista; la fecha y los datos para asistir están en «Próximas entrevistas».',
+            self::Entrevista => self::siguienteEnEntrevista(collect($entrevistas)),
             self::Oferta => 'Siguiente: la empresa te contactará para conversar la oferta.',
             self::Contratado => 'Proceso terminado: ¡éxitos en tu nuevo puesto!',
             self::NoSeleccionado, self::Cerrada => 'Sigue adelante: mira las vacantes donde mejor encaja tu CV.',
@@ -73,10 +94,44 @@ enum EstadoDeMiPostulacion: string
         };
     }
 
-    /** El siguiente paso sin el rótulo «Siguiente:», para mostrarlo bajo un título propio. */
-    public function siguientePasoSinRotulo(): string
+    /**
+     * El siguiente paso sin el rótulo «Siguiente:», para mostrarlo bajo un título propio.
+     *
+     * @param  iterable<Entrevista>  $entrevistas
+     */
+    public function siguientePasoSinRotulo(iterable $entrevistas = []): string
     {
-        return Str::ucfirst(Str::after($this->siguientePaso(), 'Siguiente: '));
+        return Str::ucfirst(Str::after($this->siguientePaso($entrevistas), 'Siguiente: '));
+    }
+
+    /**
+     * En la etapa Entrevista, lo que sigue según sus entrevistas: si hay una por realizar, prepararla; si ya pasó,
+     * esperar la decisión; si se canceló o no hay ninguna, esperar a que la empresa la programe.
+     *
+     * @param  Collection<int, Entrevista>  $entrevistas
+     */
+    private static function siguienteEnEntrevista(Collection $entrevistas): string
+    {
+        $porRealizar = $entrevistas->filter(fn (Entrevista $e) => in_array($e->estado, [EstadoEntrevista::Pendiente, EstadoEntrevista::Confirmada], true));
+
+        if ($porRealizar->contains(fn (Entrevista $e) => $e->inicia_at->copy()->addMinutes((int) $e->duracion_min)->isFuture())) {
+            return 'Siguiente: prepara tu entrevista; la fecha y los datos para asistir están en «Próximas entrevistas».';
+        }
+
+        // Ya pasó (realizada o aún sin registrar por la empresa): queda la decisión.
+        if ($porRealizar->isNotEmpty() || $entrevistas->contains(fn (Entrevista $e) => $e->estado === EstadoEntrevista::Completada)) {
+            return 'Siguiente: tu entrevista ya pasó; la empresa está evaluando y te avisaremos de su decisión.';
+        }
+
+        if ($entrevistas->contains(fn (Entrevista $e) => $e->estado === EstadoEntrevista::NoSePresento)) {
+            return 'Siguiente: la entrevista figura como no realizada; si la empresa programa otra, te avisaremos.';
+        }
+
+        if ($entrevistas->contains(fn (Entrevista $e) => $e->estado === EstadoEntrevista::Cancelada)) {
+            return 'Siguiente: la entrevista se canceló; si la empresa programa otra, te avisaremos la fecha.';
+        }
+
+        return 'Siguiente: la empresa programará tu entrevista y te avisaremos la fecha.';
     }
 
     /** El postulante puede retirarse mientras su proceso sigue abierto. */

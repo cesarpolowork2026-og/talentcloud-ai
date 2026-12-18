@@ -252,7 +252,7 @@
                             <x-ui.button size="sm" variant="ghost" wire:click="confirmarDescarte">Descartar…</x-ui.button>
                         @endif
                     </div>
-                    <x-ui.action-message on="postulacion-movida" class="text-14">Listo: la postulación cambió de etapa.</x-ui.action-message>
+                    <x-postulaciones.movimiento-deshacible :movimiento="$this->movimientoDeshacible()" />
                 @elseif ($postulacion->estaRetirada())
                     <p class="m-0 text-14 text-neutral-700">El candidato retiró esta postulación: ya no se puede mover.</p>
                 @endif
@@ -264,6 +264,12 @@
                     <dd class="m-0">{{ $postulacion->origen->etiqueta() }}</dd>
                     <dt class="text-neutral-700">Vacante</dt>
                     <dd class="m-0"><a href="{{ route('vacantes.show', $postulacion->vacante_id) }}" wire:navigate>{{ $vacante?->titulo }}</a></dd>
+                    {{-- Lo que sabe el candidato: el estado que ve y si ya se le avisó (el aviso sale con demora). --}}
+                    <dt class="text-neutral-700">El candidato ve</dt>
+                    <dd class="m-0" data-lo-que-ve>
+                        <x-ui.estado :valor="$loQueVe->estado" class="whitespace-nowrap" />
+                        <span class="text-13 text-neutral-700">{{ $loQueVe->tieneCuenta ? '' : 'Sin cuenta. ' }}{{ $loQueVe->textoDelAviso() }}</span>
+                    </dd>
                 </dl>
 
                 @if (! empty($postulacion->respuestas_filtro))

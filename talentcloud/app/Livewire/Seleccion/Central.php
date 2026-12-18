@@ -6,6 +6,7 @@ use App\Enums\EstadoEntrevista;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
 use App\Enums\MotivoDescarte;
+use App\Livewire\Concerns\DeshaceMovimiento;
 use App\Livewire\Concerns\PreguntaSiCancelarEntrevistas;
 use App\Livewire\Concerns\SeActualizaSola;
 use App\Matching\CumplimientoDeRequisitos;
@@ -42,7 +43,7 @@ use Livewire\WithPagination;
  */
 class Central extends Component
 {
-    use PreguntaSiCancelarEntrevistas, SeActualizaSola, WithPagination;
+    use DeshaceMovimiento, PreguntaSiCancelarEntrevistas, SeActualizaSola, WithPagination;
 
     public const VISTAS = ['tablero', 'ranking'];
 
@@ -226,8 +227,12 @@ class Central extends Component
         // Un rechazo anterior no debe quedar a la vista tras un movimiento que sí se guarda.
         $this->resetErrorBag('tablero');
 
+        $desde = $postulacion->etapa;
+
         try {
-            $this->moverOPreguntar($mover, $postulacion, $destino, $posicion, $this->usuario());
+            if ($this->moverOPreguntar($mover, $postulacion, $destino, $posicion, $this->usuario())) {
+                $this->anotarMovimiento($postulacion->id, $desde);
+            }
         } catch (OperacionNoPermitida $e) {
             $this->addError('tablero', $e->getMessage());
         }
@@ -245,9 +250,11 @@ class Central extends Component
         $postulacion = $this->postulacion($pendiente['postulacion']);
         $this->authorize('update', $postulacion);
         $this->resetErrorBag('tablero');
+        $desde = $postulacion->etapa;
 
         try {
             $mover->ejecutar($postulacion, $pendiente['destino'], $pendiente['posicion'], $this->usuario(), $cancelar);
+            $this->anotarMovimiento($postulacion->id, $desde);
         } catch (OperacionNoPermitida $e) {
             $this->addError('tablero', $e->getMessage());
         }
@@ -278,7 +285,10 @@ class Central extends Component
             try {
                 // Arriba de la columna destino: lo último que se movió es lo primero que se ve. Si hay que preguntar
                 // por sus entrevistas, la pregunta reemplaza a este diálogo.
-                $this->moverOPreguntar($mover, $postulacion, $destino, 0, $this->usuario());
+                $desde = $postulacion->etapa;
+                if ($this->moverOPreguntar($mover, $postulacion, $destino, 0, $this->usuario())) {
+                    $this->anotarMovimiento($postulacion->id, $desde);
+                }
             } catch (OperacionNoPermitida $e) {
                 $this->addError('etapaDestino', $e->getMessage());
 
@@ -306,8 +316,11 @@ class Central extends Component
         $this->authorize('update', $postulacion);
         $this->resetErrorBag('tablero');
 
+        $desde = $postulacion->etapa;
+
         try {
             $mover->descartar($postulacion, $this->usuario(), MotivoDescarte::tryFrom($this->motivoDescarte));
+            $this->anotarMovimiento($postulacion->id, $desde);
         } catch (OperacionNoPermitida $e) {
             $this->addError('tablero', $e->getMessage());
         }
@@ -589,7 +602,7 @@ class Central extends Component
     private function tarjetas(int $vacanteId, bool $conDetalle = false): Builder
     {
         return Postulacion::query()
-            ->select(['id', 'empresa_id', 'vacante_id', 'candidato_id', 'etapa', 'orden', 'etapa_cambiada_at', 'match_score', 'match_motor', 'match_calculado_at', 'created_at', 'retirada_at', 'requisitos_total', 'requisitos_cubiertos', 'obligatorios_faltantes', 'cumple_filtro'])
+            ->select(['id', 'empresa_id', 'vacante_id', 'candidato_id', 'etapa', 'orden', 'etapa_cambiada_at', 'match_score', 'match_motor', 'match_calculado_at', 'created_at', 'retirada_at', 'requisitos_total', 'requisitos_cubiertos', 'obligatorios_faltantes', 'cumple_filtro', 'motivo_descarte'])
             ->when($conDetalle, fn (Builder $q) => $q->addSelect('match_detalle'))
             ->with('candidato:id,nombre,titular')
             ->withCount('notas')
@@ -599,6 +612,17 @@ class Central extends Component
             // La última entrevista no cancelada (pasada o futura): cuenta como avance para «Sin avances».
             ->withMax(['entrevistas as ultima_entrevista' => fn ($q) => $q
                 ->where('estado', '!=', EstadoEntrevista::Cancelada)], 'inicia_at')
+            // En qué va la entrevista (tarjeta de la columna Entrevista): realizada, pasada sin registrar y evaluada.
+            ->withCount([
+                'entrevistas as entrevistas_realizadas' => fn ($q) => $q->where('estado', EstadoEntrevista::Completada),
+                'entrevistas as entrevistas_por_realizar' => fn ($q) => $q
+                    ->whereIn('estado', [EstadoEntrevista::Pendiente, EstadoEntrevista::Confirmada])
+                    ->whereRaw(Entrevista::SQL_TERMINA_AT.' >= ?', [now()]),
+                'entrevistas as entrevistas_por_cerrar' => fn ($q) => $q
+                    ->whereIn('estado', [EstadoEntrevista::Pendiente, EstadoEntrevista::Confirmada])
+                    ->whereRaw(Entrevista::SQL_TERMINA_AT.' < ?', [now()]),
+                'evaluaciones',
+            ])
             ->where('vacante_id', $vacanteId);
     }
 
@@ -635,5 +659,10 @@ class Central extends Component
         } catch (OperacionNoPermitida) {
             return false;
         }
+    }
+
+    protected function campoDeErrorDeMovimiento(): string
+    {
+        return 'tablero';
     }
 }

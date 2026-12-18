@@ -339,8 +339,9 @@ it('muestra qué requisitos de la vacante cubre cada CV y filtra por los obligat
     $guardar($this->sofia, $detalle(NivelCoincidencia::NoEncontrado, NivelCoincidencia::Coincide));
 
     $pantalla = Livewire::test(Central::class, ['vacante' => $this->backend])
-        ->assertSee('1 de 2 requisitos')
-        ->assertSee('falta 1 obligatorio');
+        // La tarjeta dice solo lo que pide atención (el porcentaje ya resume cuánto cubre).
+        ->assertSee('Falta 1 obligatorio')
+        ->assertDontSee('1 de 2 requisitos');
 
     // Solo Elena cubre el obligatorio (Java): Sofía y quienes no tienen análisis quedan fuera.
     $pantalla->call('alternarGrupo', 'cumplen')

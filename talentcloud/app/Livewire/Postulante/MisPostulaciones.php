@@ -255,7 +255,7 @@ class MisPostulaciones extends Component
     private function postulaciones(): Collection
     {
         return $this->consulta()
-            ?->select(['postulaciones.id', 'postulaciones.empresa_id', 'postulaciones.vacante_id', 'postulaciones.candidato_id', 'postulaciones.etapa', 'postulaciones.created_at', 'postulaciones.retirada_at', 'postulaciones.estado_avisado', 'postulaciones.oculta_para_postulante_at'])
+            ?->select(['postulaciones.id', 'postulaciones.empresa_id', 'postulaciones.vacante_id', 'postulaciones.candidato_id', 'postulaciones.etapa', 'postulaciones.created_at', 'postulaciones.etapa_cambiada_at', 'postulaciones.retirada_at', 'postulaciones.estado_avisado', 'postulaciones.oculta_para_postulante_at'])
             ->when(
                 $this->verQuitadas,
                 fn ($q) => $q->whereNotNull('postulaciones.oculta_para_postulante_at'),

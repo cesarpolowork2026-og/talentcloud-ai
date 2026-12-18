@@ -9,6 +9,7 @@ use App\Enums\EtapaPostulacion;
 use App\Enums\MotivoDescarte;
 use App\Enums\MotorMatching;
 use App\Enums\TipoActividad;
+use App\Livewire\Concerns\DeshaceMovimiento;
 use App\Livewire\Concerns\PreguntaSiCancelarEntrevistas;
 use App\Livewire\Concerns\SeActualizaSola;
 use App\Matching\MatchResult;
@@ -28,6 +29,7 @@ use App\Services\Vacantes\OperacionNoPermitida;
 use App\Support\BuscadorDeTerminos;
 use App\Support\ExperienciaPedida;
 use App\Support\Formato;
+use App\Support\LoQueVeElCandidato;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -41,7 +43,7 @@ use Livewire\Component;
  */
 class Detalle extends Component
 {
-    use PreguntaSiCancelarEntrevistas, SeActualizaSola;
+    use DeshaceMovimiento, PreguntaSiCancelarEntrevistas, SeActualizaSola;
 
     #[Locked]
     public int $postulacionId;
@@ -76,9 +78,11 @@ class Detalle extends Component
 
         try {
             // Arriba de la columna destino, como «Mover a…» del tablero.
+            $desde = $postulacion->etapa;
             if (! $this->moverOPreguntar($mover, $postulacion, $destino, 0, $this->usuario())) {
                 return;
             }
+            $this->anotarMovimiento($postulacion->id, $desde);
         } catch (OperacionNoPermitida $e) {
             $this->addError('etapaDestino', $e->getMessage());
 
@@ -108,8 +112,11 @@ class Detalle extends Component
         $postulacion = $this->postulacion();
         $this->authorize('update', $postulacion);
 
+        $desde = $postulacion->etapa;
+
         try {
             $mover->ejecutar($postulacion, $pendiente['destino'], 0, $this->usuario(), $cancelar);
+            $this->anotarMovimiento($postulacion->id, $desde);
         } catch (OperacionNoPermitida $e) {
             $this->addError('etapaDestino', $e->getMessage());
 
@@ -136,8 +143,11 @@ class Detalle extends Component
 
         $this->mostrarDescarte = false;
 
+        $desde = $postulacion->etapa;
+
         try {
             $mover->descartar($postulacion, $this->usuario(), MotivoDescarte::tryFrom($this->motivoDescarte));
+            $this->anotarMovimiento($postulacion->id, $desde);
         } catch (OperacionNoPermitida $e) {
             $this->addError('etapaDestino', $e->getMessage());
 
@@ -298,6 +308,7 @@ class Detalle extends Component
             'tramosDelCv' => BuscadorDeTerminos::tramos($texto, $terminos),
             'postulacion' => $postulacion,
             'entrevistas' => $entrevistas,
+            'loQueVe' => LoQueVeElCandidato::de($postulacion, $entrevistas),
             'evaluaciones' => $postulacion->evaluaciones->sortByDesc('created_at'),
             // Vista global (admin SaaS): los procesos del mismo candidato en otras vacantes, de cualquier empresa.
             // Otros procesos de la misma persona: el personal ve los de su empresa (lo hace el filtro por empresa) y el
@@ -310,5 +321,10 @@ class Detalle extends Component
                 ->limit(10)
                 ->get(),
         ])->title('Postulación · '.$postulacion->candidato?->nombre);
+    }
+
+    protected function campoDeErrorDeMovimiento(): string
+    {
+        return 'etapaDestino';
     }
 }

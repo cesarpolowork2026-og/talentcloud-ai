@@ -61,11 +61,11 @@
                                 <x-ui.boton-fila wire:click.stop="verDetalle({{ $postulacion->id }})">{{ $postulacion->vacante?->titulo }}</x-ui.boton-fila>
                             </div>
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <x-ui.estado :valor="EstadoDeMiPostulacion::de($postulacion)" />
-                                <span class="text-13 text-neutral-600">Postulaste el {{ Formato::fechaCorta($postulacion->created_at) }}</span>
+                                <x-ui.estado :valor="EstadoDeMiPostulacion::de($postulacion)" class="whitespace-nowrap" />
+                                <span class="text-13 text-neutral-600" data-actualizado>Actualizado {{ Formato::haceDias(EstadoDeMiPostulacion::ultimoCambio($postulacion)) }}</span>
                             </div>
                             <x-postulante.progreso :estado="EstadoDeMiPostulacion::de($postulacion)" compacto />
-                            <p class="m-0 text-13 text-neutral-700">{{ EstadoDeMiPostulacion::de($postulacion)->siguientePaso() }}</p>
+                            <p class="m-0 text-13 text-neutral-700">{{ EstadoDeMiPostulacion::de($postulacion)->siguientePaso($entrevistasPorPostulacion[$postulacion->id] ?? []) }}</p>
                         </x-ui.card>
                     </li>
                 @endforeach
@@ -80,12 +80,14 @@
                     <tr class="tc-row" wire:key="mi-postulacion-{{ $postulacion->id }}" wire:click="verDetalle({{ $postulacion->id }})">
                         <td>
                             <x-ui.boton-fila wire:click.stop="verDetalle({{ $postulacion->id }})">{{ $postulacion->vacante?->titulo }}</x-ui.boton-fila>
-                            <p class="m-0 mt-1 text-13 text-neutral-700">{{ EstadoDeMiPostulacion::de($postulacion)->siguientePaso() }}</p>
+                            <p class="m-0 mt-1 text-13 text-neutral-700">{{ EstadoDeMiPostulacion::de($postulacion)->siguientePaso($entrevistasPorPostulacion[$postulacion->id] ?? []) }}</p>
                         </td>
                         <td>{{ $postulacion->vacante?->empresa?->nombre }}</td>
                         <td>
-                            <x-ui.estado :valor="EstadoDeMiPostulacion::de($postulacion)" />
+                            {{-- En una línea: «No seleccionado» partido en dos se leía como dos estados. --}}
+                            <x-ui.estado :valor="EstadoDeMiPostulacion::de($postulacion)" class="whitespace-nowrap" />
                             <x-postulante.progreso :estado="EstadoDeMiPostulacion::de($postulacion)" compacto class="mt-2" />
+                            <p class="m-0 mt-1 whitespace-nowrap text-12 text-neutral-600" data-actualizado>Actualizado {{ Formato::haceDias(EstadoDeMiPostulacion::ultimoCambio($postulacion)) }}</p>
                         </td>
                         <td class="whitespace-nowrap text-neutral-600">{{ Formato::fechaCorta($postulacion->created_at) }}</td>
                     </tr>
@@ -152,7 +154,7 @@
 
             <div class="grid gap-1 rounded border border-accent-200 bg-accent-100 p-3" role="note" aria-label="Siguiente paso">
                 <p class="m-0 text-12 font-semibold uppercase tracking-[0.06em] text-accent-800">{{ $estadoSel->puedeRetirarse() ? 'Siguiente paso' : 'Qué sigue' }}</p>
-                <p class="m-0 text-14 text-neutral-900">{{ $estadoSel->siguientePasoSinRotulo() }}</p>
+                <p class="m-0 text-14 text-neutral-900">{{ $estadoSel->siguientePasoSinRotulo($entrevistasPorPostulacion[$seleccionada->id] ?? []) }}</p>
             </div>
 
             <dl class="m-0 mt-4 grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-2 text-14">
