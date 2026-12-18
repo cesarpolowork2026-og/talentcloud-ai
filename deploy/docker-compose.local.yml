@@ -62,7 +62,7 @@ x-laravel: &laravel
     MAIL_FROM_ADDRESS: no-responder@talentcloud.localhost
     MAIL_FROM_NAME: TalentCloud AI
     CORREO_DOMINIOS_SIN_ENVIO: ninguno.invalid
-    AVISOS_DEMORA_MINUTOS: "0"
+    AVISOS_DEMORA_MINUTOS: "2"
   volumes:
     - storage:/var/www/html/storage
   depends_on:
