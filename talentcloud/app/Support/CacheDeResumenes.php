@@ -15,6 +15,10 @@ use Illuminate\Support\Facades\Cache;
  * Cada alcance tiene una versión: cualquier escritura en los modelos que alimentan las cifras (ver
  * AppServiceProvider::invalidarResumenes) la sube y la siguiente lectura ya no encuentra lo guardado. Así una
  * acción se ve en el dashboard en la siguiente carga, no hasta 60 s después.
+ *
+ * La versión se lee con Cache::memo(): una página pide varias cifras del mismo alcance y la versión no cambia dentro
+ * de una petición (o de un trabajo de la cola) salvo que esa misma petición escriba, y subirla pasa por memo, que olvida
+ * lo recordado. Así se consulta una vez por petición y no una por cifra.
  */
 final class CacheDeResumenes
 {
@@ -37,7 +41,7 @@ final class CacheDeResumenes
 
         $contexto = app(TenantContext::class);
         $alcance = $contexto->esGlobal() ? 'global' : 'empresa-'.($contexto->id() ?? 'ninguna');
-        $version = (int) Cache::get(self::claveDeVersion($alcance), 0);
+        $version = (int) Cache::memo()->get(self::claveDeVersion($alcance), 0);
 
         return Cache::remember("dashboard:{$alcance}:v{$version}:{$clave}", $segundos, $calcular);
     }
@@ -63,8 +67,8 @@ final class CacheDeResumenes
     {
         // forever + increment: la versión no vence (si venciera, volvería a 0 y podría reutilizar cifras viejas).
         $clave = self::claveDeVersion($alcance);
-        Cache::add($clave, 0);
-        Cache::increment($clave);
+        Cache::memo()->add($clave, 0);
+        Cache::memo()->increment($clave);
     }
 
     private static function claveDeVersion(string $alcance): string
