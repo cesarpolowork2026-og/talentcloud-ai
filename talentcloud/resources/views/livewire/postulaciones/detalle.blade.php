@@ -89,6 +89,14 @@
                     @endif
                     <p class="m-0 break-words text-13 text-neutral-700">Lo extrajo la IA del CV «{{ $cv?->nombre_original }}». Puede equivocarse: el archivo original es el que vale.</p>
                 </x-ui.card>
+            @elseif ($analisisPendiente)
+                <x-ui.card data-analisis-pendiente>
+                    <div class="card-kicker">Resumen del CV</div>
+                    <p class="m-0 text-14 text-neutral-800">La IA todavía no analiza este CV. El resumen aparecerá aquí cuando termine: se reintenta solo si el servicio no respondía.</p>
+                    @if ($experiencia)
+                        <x-postulaciones.experiencia-pedida :experiencia="$experiencia" />
+                    @endif
+                </x-ui.card>
             @elseif ($experiencia)
                 {{-- Sin análisis del CV no hay cifra, pero la vacante sí pide experiencia: se dice igual. --}}
                 <x-ui.card>

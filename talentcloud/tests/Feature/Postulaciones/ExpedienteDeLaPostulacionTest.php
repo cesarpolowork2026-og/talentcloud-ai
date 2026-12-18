@@ -84,6 +84,15 @@ it('sin datos estructurados no inventa un resumen', function () {
     Livewire::test(Detalle::class, ['postulacion' => $this->postulacion])->assertDontSee('Resumen del CV');
 });
 
+it('con la IA encendida y el CV sin analizar, dice que el resumen está pendiente', function () {
+    config(['talentcloud.ia.habilitada' => true]);
+    $this->cv->forceFill(['datos_estructurados' => null])->save();
+
+    Livewire::test(Detalle::class, ['postulacion' => $this->postulacion])
+        ->assertSeeHtml('data-analisis-pendiente')
+        ->assertSee('La IA todavía no analiza este CV');
+});
+
 it('sugiere el siguiente paso y su atajo mueve con las reglas de siempre', function () {
     Livewire::test(Detalle::class, ['postulacion' => $this->postulacion])
         ->assertSee('Siguiente paso')

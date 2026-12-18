@@ -9,6 +9,7 @@ use App\Enums\EtapaPostulacion;
 use App\Enums\MotivoDescarte;
 use App\Enums\MotorMatching;
 use App\Enums\TipoActividad;
+use App\Ia\ServicioIa;
 use App\Livewire\Concerns\DeshaceMovimiento;
 use App\Livewire\Concerns\PreguntaSiCancelarEntrevistas;
 use App\Livewire\Concerns\SeActualizaSola;
@@ -278,6 +279,8 @@ class Detalle extends Component
         return view('livewire.postulaciones.detalle', [
             // Lo que la IA extrajo del CV enviado (experiencia, cargos, certificaciones y lo que no dice).
             'resumenDelCv' => ResumenDelCv::desde($datosDelCv),
+            // CV con texto y aún sin análisis (la IA no respondía o está en cola): RecuperacionDeLaIa lo completa sola.
+            'analisisPendiente' => $datosDelCv === null && $texto !== '' && app(ServicioIa::class)->habilitado(),
             // La experiencia mínima de la vacante frente a la del CV (solo informa).
             'experiencia' => ExperienciaPedida::de($postulacion->vacante?->experiencia_minima, $datosDelCv),
             'siguientePaso' => $editable

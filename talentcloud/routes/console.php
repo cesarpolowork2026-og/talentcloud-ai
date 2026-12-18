@@ -24,3 +24,6 @@ Schedule::command('talentcloud:depurar-candidatos-sin-cuenta')->dailyAt('03:30')
 
 // Avisos a las empresas: un plan asignado a mano que vence pronto (o venció hace poco) se avisa una sola vez por vencimiento.
 Schedule::command('talentcloud:avisar-vencimientos')->dailyAt('09:00')->withoutOverlapping();
+
+// Tras una caída de la IA: lo que quedó con el análisis básico se rehace solo, por tandas y con la cola de IA vacía.
+Schedule::command('talentcloud:recuperar-ia')->everyTenMinutes()->withoutOverlapping();

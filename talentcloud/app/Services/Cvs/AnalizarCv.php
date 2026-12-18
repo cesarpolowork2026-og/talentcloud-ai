@@ -29,7 +29,7 @@ class AnalizarCv
      * avisa y anota actividad (también si llega tarde, p. ej. por un reindexado
      * tras una caída de la IA); reanalizarlo no repite los avisos.
      */
-    public function ejecutar(Cv $cv): bool
+    public function ejecutar(Cv $cv, bool $avisar = true): bool
     {
         if ($cv->estado_procesamiento !== EstadoProcesamientoCv::Procesado || blank($cv->texto_extraido)) {
             return false;
@@ -54,7 +54,8 @@ class AnalizarCv
             return $primeraVez;
         });
 
-        CvAnalizado::dispatch($cv, $primeraVez);
+        // Sin avisar (un análisis atrasado de un CV viejo), el evento sale como un reanálisis: sin avisos ni actividad.
+        CvAnalizado::dispatch($cv, $primeraVez && $avisar);
 
         return true;
     }

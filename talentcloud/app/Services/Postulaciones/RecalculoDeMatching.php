@@ -7,6 +7,7 @@ use App\Jobs\CalcularMatch;
 use App\Matching\FakeMatchingEngine;
 use App\Matching\MatchingEngineInterface;
 use App\Models\Postulacion;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -31,11 +32,22 @@ class RecalculoDeMatching
      */
     public function postulaciones(bool $soloBasicos): Collection
     {
-        return Postulacion::sinFiltroDeEmpresa()
-            // Los básicos por cupo agotado no mejoran reintentando: los rehace un cambio de plan (ProgramarMatching).
-            ->when($soloBasicos, fn ($q) => $q->where('match_motor', MotorMatching::Fake)->where('ia_sin_cupo', false))
+        return ($soloBasicos ? $this->consultaDeBasicos() : Postulacion::sinFiltroDeEmpresa())
             ->orderBy('id')
             ->get(['id', 'empresa_id']);
+    }
+
+    /**
+     * Las calculadas con el análisis básico porque el servicio no respondía, de todas las empresas.
+     *
+     * @return Builder<Postulacion>
+     */
+    public function consultaDeBasicos(): Builder
+    {
+        return Postulacion::sinFiltroDeEmpresa()
+            // Los básicos por cupo agotado no mejoran reintentando: los rehace un cambio de plan (ProgramarMatching).
+            ->where('match_motor', MotorMatching::Fake)
+            ->where('ia_sin_cupo', false);
     }
 
     /** Encola el cálculo de los análisis básicos; devuelve cuántos. */
