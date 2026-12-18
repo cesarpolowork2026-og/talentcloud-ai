@@ -1,12 +1,15 @@
 <?php
 
+use App\DTO\ReprogramacionData;
 use App\Enums\EstadoDeMiPostulacion;
 use App\Enums\EstadoEntrevista;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
+use App\Enums\ModalidadEntrevista;
 use App\Enums\MotivoDescarte;
 use App\Enums\OrigenPostulacion;
 use App\Jobs\AvisarEstadoDePostulacion;
+use App\Livewire\Entrevistas\Listado;
 use App\Livewire\Postulaciones\Detalle;
 use App\Livewire\Postulante\MisPostulaciones;
 use App\Livewire\Seleccion\Central;
@@ -18,9 +21,13 @@ use App\Models\Postulacion;
 use App\Models\User;
 use App\Models\Vacante;
 use App\Services\Avisos\AvisoAlCandidato;
+use App\Services\Entrevistas\ReprogramarEntrevista;
+use App\Services\Postulaciones\MoverPostulacion;
 use App\Support\Formato;
 use App\Support\LoQueVeElCandidato;
+use App\Support\RecorridoDelPostulante;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
@@ -189,4 +196,63 @@ it('las tarjetas de Contratado y Descartado dicen cuándo (y el motivo), sin la 
         ->assertSee('Descartado el '.Formato::fechaCorta(now()))
         ->assertSee(MotivoDescarte::cases()[0]->etiqueta())
         ->assertDontSee('77%');
+});
+
+it('el recorrido del postulante tiene cada estado avisado con su fecha, sin los movimientos deshechos a tiempo', function () {
+    Queue::fake();
+    actuarComo($this->marta);
+    $mover = fn (EtapaPostulacion $etapa) => app(MoverPostulacion::class)->ejecutar($this->postulacion->fresh(), $etapa, 0, $this->marta);
+
+    $this->travel(1)->days();
+    $mover(EtapaPostulacion::EnRevision);
+    $this->travel(2)->minutes();
+    $mover(EtapaPostulacion::Entrevista);   // un error…
+    $this->travel(1)->minutes();
+    $mover(EtapaPostulacion::EnRevision);   // …corregido antes de que saliera el aviso
+    $this->travel(3)->days();
+    $mover(EtapaPostulacion::Descartado);
+
+    $postulacion = $this->postulacion->fresh(['vacante', 'etapas']);
+    $estados = collect(RecorridoDelPostulante::de($postulacion, $postulacion->etapas))->pluck('estado')->all();
+
+    expect($estados)->toBe([EstadoDeMiPostulacion::Postulado, EstadoDeMiPostulacion::EnRevision, EstadoDeMiPostulacion::NoSeleccionado]);
+
+    // Aunque el primer paso dure poco, el día en que postuló siempre está.
+    $rapida = app(TenantContext::class)->ejecutarGlobal(fn () => Postulacion::factory()->create([
+        'vacante_id' => Vacante::factory()->deEmpresa($this->nimbus)->enEstado(EstadoVacante::Abierta)->create()->id,
+        'candidato_id' => $this->candidato->id,
+    ]));
+    $this->travel(1)->minutes();
+    app(MoverPostulacion::class)->ejecutar($rapida->fresh(), EtapaPostulacion::EnRevision, 0, $this->marta);
+    $rapida = $rapida->fresh(['vacante', 'etapas']);
+    expect(collect(RecorridoDelPostulante::de($rapida, $rapida->etapas))->pluck('estado')->all())
+        ->toBe([EstadoDeMiPostulacion::Postulado, EstadoDeMiPostulacion::EnRevision]);
+
+    actuarComo($this->renzo);
+    Livewire::test(MisPostulaciones::class)
+        ->call('verDetalle', $this->postulacion->id)
+        ->assertSeeHtml('data-recorrido')
+        ->assertSee('No seleccionado');
+});
+
+it('una entrevista reprogramada dice la fecha anterior al postulante y al equipo', function () {
+    Queue::fake();
+    $this->postulacion->forceFill(['etapa' => EtapaPostulacion::Entrevista])->saveQuietly();
+    $entrevista = entrevistaDeTransicion($this, EstadoEntrevista::Confirmada, now()->addDays(2)->setTime(10, 0)->toDateTimeString());
+    actuarComo($this->marta);
+
+    $antes = $entrevista->inicia_at;
+    app(ReprogramarEntrevista::class)->ejecutar($entrevista, new ReprogramacionData(
+        CarbonImmutable::now()->addDays(3)->setTime(16, 0), 45, ModalidadEntrevista::Videollamada, 'https://meet.example.com/x',
+    ));
+
+    expect($entrevista->fresh()->inicia_at_anterior->equalTo($antes))->toBeTrue();
+
+    actuarComo($this->renzo);
+    Livewire::test(MisPostulaciones::class)
+        ->assertSee('Reprogramada: antes era el '.Formato::fechaHora($antes), false);
+
+    actuarComo($this->marta);
+    Livewire::test(Listado::class)
+        ->assertSee('Reprogramada · antes '.Formato::fechaHora($antes), false);
 });

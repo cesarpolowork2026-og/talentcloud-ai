@@ -117,7 +117,7 @@ it('el detalle ordena el proceso: pasos con fecha, siguiente paso destacado y da
         ->assertSeeHtml('aria-current="step"')
         ->assertSee('Siguiente paso')
         ->assertSee('Si avanzas, te invitarán a una entrevista.')
-        ->assertSee('Enviada')
+        ->assertSee('Recorrido')
         ->assertSee('Retirar postulación')
         ->assertDontSee('Estado: En revisión');
 });

@@ -54,6 +54,11 @@ class ReprogramarEntrevista
 
             $fechaAnterior = Formato::fechaHora($actual->inicia_at);
 
+            // Solo un cambio de hora cuenta como reprogramación (cambiar la modalidad o el enlace, no).
+            if (! $actual->inicia_at->equalTo($datos->iniciaAt)) {
+                $actual->inicia_at_anterior = $actual->inicia_at;
+            }
+
             $actual->update([
                 'inicia_at' => $datos->iniciaAt,
                 'duracion_min' => $datos->duracionMin,

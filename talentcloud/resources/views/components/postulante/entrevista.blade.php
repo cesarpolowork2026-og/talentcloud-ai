@@ -19,6 +19,9 @@
         <span class="text-13 text-neutral-800">{{ $vacante }}</span>
     @endif
     <span class="text-13 text-neutral-700">{{ $entrevista->modalidad->etiqueta() }} · {{ $entrevista->duracion_min }} min</span>
+    @if ($entrevista->inicia_at_anterior && ! $entrevista->estado->quedoSinEfecto())
+        <span class="text-13 text-neutral-800" data-reprogramada>Reprogramada: antes era el {{ Formato::fechaHora($entrevista->inicia_at_anterior) }}.</span>
+    @endif
     @if ($entrevista->lugar && ! $entrevista->estado->quedoSinEfecto())
         <span class="text-13 text-neutral-800"><strong>{{ $entrevista->modalidad->etiquetaDelLugar() }}:</strong> {{ $entrevista->lugar }}</span>
     @elseif ($entrevista->modalidad->llevaLugar() && ! $entrevista->estado->quedoSinEfecto())

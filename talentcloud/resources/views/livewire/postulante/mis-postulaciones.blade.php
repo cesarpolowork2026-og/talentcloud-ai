@@ -2,6 +2,7 @@
 @use('App\Enums\EstadoDeMiPostulacion')
 @use('App\Livewire\Postulante\MisPostulaciones')
 @use('App\Support\Formato')
+@use('App\Support\RecorridoDelPostulante')
 <div wire:poll.15s.visible="revisarCambios">
     <x-ui.page-header title="Mis postulaciones" subtitle="Sigue el estado de tus procesos de selección." />
     <p class="-mt-3 mb-5 max-w-[80ch] text-13 text-neutral-700">En cada proceso, la IA solo orienta a la empresa: una persona revisa tu CV y decide. Si quieres que alguien revise un resultado o te lo explique, <a href="{{ route('privacidad') }}#derechos">escríbenos</a>.</p>
@@ -165,8 +166,18 @@
                     <x-ui.estado :valor="$estadoSel" />
                     <span class="text-13 text-neutral-700">{{ $estadoSel->explicacion() }}</span>
                 </dd>
-                <dt class="text-neutral-700">Enviada</dt>
-                <dd class="m-0 text-neutral-900">{{ Formato::fechaCorta($seleccionada->created_at) }}</dd>
+                {{-- Cada estado que se le comunicó, con su fecha (también si no siguió adelante: es lo que pasó, no se inventa). --}}
+                <dt class="text-neutral-700">Recorrido</dt>
+                <dd class="m-0">
+                    <ol class="m-0 grid list-none gap-1 p-0" data-recorrido>
+                        @foreach (RecorridoDelPostulante::de($seleccionada, $seleccionada->etapas) as $paso)
+                            <li class="flex flex-wrap items-center gap-2">
+                                <span class="w-12 text-13 tabular-nums text-neutral-700">{{ Formato::fechaCorta($paso['desde']) }}</span>
+                                <span class="text-neutral-900">{{ $paso['estado']->etiqueta() }}</span>
+                            </li>
+                        @endforeach
+                    </ol>
+                </dd>
                 @if ($competencias)
                     <dt class="text-neutral-700">Tu CV</dt>
                     <dd class="m-0 text-neutral-900">

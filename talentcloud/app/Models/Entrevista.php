@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int $postulacion_id
  * @property int $entrevistador_id
  * @property Carbon $inicia_at
+ * @property Carbon|null $inicia_at_anterior Fecha antes del último cambio de horario.
  * @property int $duracion_min
  * @property ModalidadEntrevista $modalidad
  * @property string|null $lugar dirección (presencial) o teléfono/indicación (telefónica)
@@ -68,6 +69,7 @@ class Entrevista extends Model
     {
         return [
             'inicia_at' => 'datetime',
+            'inicia_at_anterior' => 'datetime',
             'duracion_min' => 'integer',
             'modalidad' => ModalidadEntrevista::class,
             'estado' => EstadoEntrevista::class,

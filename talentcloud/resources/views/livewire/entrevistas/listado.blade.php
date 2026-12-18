@@ -67,7 +67,12 @@
                         <td>{{ $entrevista->postulacion?->vacante?->empresa?->nombre }}</td>
                     @endif
                     <td>{{ $entrevista->entrevistador?->name }}</td>
-                    <td class="text-neutral-600">{{ Formato::fechaHora($entrevista->inicia_at) }}</td>
+                    <td class="text-neutral-600">
+                        {{ Formato::fechaHora($entrevista->inicia_at) }}
+                        @if ($entrevista->inicia_at_anterior && ! $entrevista->estado->quedoSinEfecto())
+                            <span class="block text-12" data-reprogramada>Reprogramada · antes {{ Formato::fechaHora($entrevista->inicia_at_anterior) }}</span>
+                        @endif
+                    </td>
                     <td>
                         <x-ui.estado :valor="$entrevista->estado" />
                         @if ($entrevista->estado->puedeCompletarse() && $entrevista->inicia_at->copy()->addMinutes($entrevista->duracion_min)->isPast())

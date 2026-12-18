@@ -244,7 +244,9 @@ class MisPostulaciones extends Component
 
         abort_if($postulacion === null, 404);
 
-        return $postulacion;
+        // Solo la abierta en el detalle: su recorrido con fechas (RecorridoDelPostulante). El postulante no tiene
+        // contexto de empresa: el historial se lee sin ese filtro, acotado a su propia postulación (ya autorizada).
+        return $postulacion->load(['etapas' => fn ($q) => $q->withoutGlobalScope(EmpresaScope::class)->select(['id', 'postulacion_id', 'etapa', 'desde'])]);
     }
 
     /**
