@@ -232,7 +232,8 @@ new class extends Component
                 @endif
             </button>
 
-            <div x-show="notificaciones" x-cloak x-transition.opacity.duration.100ms class="card elev-lg absolute right-0 top-[40px] z-20 w-[280px] p-3">
+            {{-- En móvil la campana no está en el borde derecho: anclado a ella, el panel de 280 px se salía por la izquierda. --}}
+            <div x-show="notificaciones" x-cloak x-transition.opacity.duration.100ms class="card elev-lg absolute right-0 top-[40px] z-20 w-[280px] p-3 max-sm:fixed max-sm:inset-x-3 max-sm:top-[64px] max-sm:w-auto">
                 <div class="mb-2 flex items-baseline justify-between gap-2">
                     <div class="card-kicker">Notificaciones</div>
                     @if ($hayNoLeidas)
