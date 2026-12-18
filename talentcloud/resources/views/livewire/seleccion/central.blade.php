@@ -85,7 +85,8 @@
             <p class="-mt-3 mb-4 text-13 text-neutral-600">La vacante está cerrada: la selección es de solo lectura.</p>
         @elseif ($contratados > 0 && $puedeCerrar)
             <div class="card mb-4 !flex-row flex-wrap items-center justify-between gap-3 !py-3 text-14 lg:flex-nowrap" role="note">
-                <p class="m-0 flex min-w-0 flex-1 items-start gap-2">
+                {{-- Ancho mínimo: en móvil el botón baja a su propia línea en vez de estrechar el texto a una columna. --}}
+                <p class="m-0 flex min-w-[14rem] flex-1 items-start gap-2">
                     <x-ui.icon name="check-circle" :size="18" class="mt-0.5 shrink-0 text-accent-700" />
                     <span>
                         @if ($contratados < $puestos)

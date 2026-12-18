@@ -10,12 +10,16 @@
             <x-slot:breadcrumbs>
                 <x-ui.breadcrumb :items="[['label' => 'Empleos', 'href' => route('empleos.index')], ['label' => $vacante->titulo]]" />
             </x-slot:breadcrumbs>
+            {{-- En móvil la tarjeta «Postular» queda debajo de toda la descripción: este atajo lleva a ella. --}}
+            <x-slot:actions>
+                <x-ui.button variant="primary" class="lg:hidden" href="#postular">Postular</x-ui.button>
+            </x-slot:actions>
         </x-ui.page-header>
 
         <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <x-vacantes.ficha-publica :vacante="$vacante" />
 
-            <x-ui.card elev="sm" class="!bg-white">
+            <x-ui.card elev="sm" class="scroll-mt-[96px] !bg-white" id="postular">
                 <div class="card-kicker">Postular</div>
 
                 @if (session('aviso'))

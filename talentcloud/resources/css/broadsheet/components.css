@@ -142,7 +142,8 @@
   .tag-exito { background: var(--color-exito-100); color: var(--color-exito-700); }
   .tag-aviso { background: var(--color-aviso-100); color: var(--color-aviso-800); }
   /* TalentCloud: tags usados como filtro (chips de estado del prototipo). */
-  button.tag { cursor: pointer; white-space: nowrap; flex-shrink: 0; font: inherit; font-size: 12px; font-weight: 600; background-clip: padding-box; }
+  /* TalentCloud: un filtro pulsable mide al menos 24 px de alto (WCAG 2.5.8); el activo, sin borde, medía 23. */
+  button.tag { cursor: pointer; white-space: nowrap; flex-shrink: 0; font: inherit; font-size: 12px; font-weight: 600; background-clip: padding-box; min-height: 24px; }
   button.tag-outline { background: var(--color-surface); border-color: var(--color-accent-700); color: var(--color-accent-700); }
 
   /* — navigation — */

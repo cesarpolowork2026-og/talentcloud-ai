@@ -225,7 +225,7 @@ it('muestra "Mi currículo" al postulante y le deja subir un CV nuevo', function
         ->set('archivoCv', UploadedFile::fake()->createWithContent('CV_Marco.pdf', DocumentosDePrueba::pdf("Marco Díaz\nDesarrollador backend junior con Java y MySQL.")))
         ->call('subir')
         ->assertHasNoErrors()
-        ->assertSee('CV_Marco.pdf')
+        ->assertSeeText('CV_Marco.pdf')
         ->assertSee('Analizado por la IA');
 
     expect($user->candidato->cvActual->texto_extraido)->toContain('MySQL');

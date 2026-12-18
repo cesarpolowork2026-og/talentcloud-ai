@@ -7,7 +7,7 @@
         <x-ui.button variant="primary" block wire:click="$set('mostrarSubida', true)">{{ $cv ? 'Subir otro CV' : 'Subir mi CV' }}</x-ui.button>
     @else
     <x-ui.card kicker="Mi currículo" elev="sm">
-        <div class="card-title mb-2 break-words">{{ $cv?->nombre_original ?? 'Aún no subiste tu CV' }}</div>
+        <div class="card-title mb-2 break-words">@if ($cv)<x-ui.nombre-archivo :nombre="$cv->nombre_original" />@else Aún no subiste tu CV @endif</div>
 
         @if (! $cv)
             <p class="card-body">Sube tu CV en PDF o Word para postular y que la IA identifique tus competencias.</p>

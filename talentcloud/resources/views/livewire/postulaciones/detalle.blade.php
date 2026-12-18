@@ -203,9 +203,10 @@
             @endif
         </div>
 
-        {{-- Actuar --}}
-        <aside class="order-first grid min-w-0 gap-6 lg:order-none" aria-label="Proceso de selección">
-            <x-ui.card kicker="Etapa" class="!bg-white" elev="sm">
+        {{-- Actuar. En móvil (una columna) el panel se reparte: la etapa arriba, luego la persona y al final el resto
+             (notas, historial…), para no dejar el resumen del CV debajo de todo el historial. --}}
+        <aside class="contents lg:order-none lg:grid lg:min-w-0 lg:gap-6" aria-label="Proceso de selección">
+            <x-ui.card kicker="Etapa" class="order-first !bg-white lg:order-none" elev="sm">
                 <div class="flex flex-wrap items-center gap-2">
                     @if ($postulacion->estaRetirada())
                         <x-ui.tag tone="outline">Retirada por el candidato</x-ui.tag>
@@ -298,9 +299,9 @@
                 @endif
             </x-ui.card>
 
-            <x-ui.card kicker="Currículum">
+            <x-ui.card kicker="Currículum" class="order-last lg:order-none">
                 @if ($cv)
-                    <p class="m-0 break-words text-14">{{ $cv->nombre_original }}</p>
+                    <p class="m-0 break-words text-14"><x-ui.nombre-archivo :nombre="$cv->nombre_original" /></p>
                     <div>
                         <x-ui.button size="sm" :href="route('cvs.descargar', $cv)">Descargar CV</x-ui.button>
                     </div>
@@ -312,7 +313,7 @@
                 @endif
             </x-ui.card>
 
-            <x-ui.card kicker="Entrevistas">
+            <x-ui.card kicker="Entrevistas" class="order-last lg:order-none">
                 @forelse ($entrevistas as $entrevista)
                     <div class="flex flex-wrap items-baseline justify-between gap-2 text-14" wire:key="entrevista-{{ $entrevista->id }}">
                         <span>{{ \App\Support\Formato::fechaHora($entrevista->inicia_at) }} · {{ $entrevista->entrevistador?->name }}</span>
@@ -323,7 +324,7 @@
                 @endforelse
             </x-ui.card>
 
-            <x-ui.card kicker="Evaluaciones y recomendaciones">
+            <x-ui.card kicker="Evaluaciones y recomendaciones" class="order-last lg:order-none">
                 @if ($evaluacionesOcultas > 0)
                     <p class="m-0 text-14 text-neutral-800">{{ $evaluacionesOcultas === 1 ? '1 persona del equipo ya la evaluó' : $evaluacionesOcultas.' personas del equipo ya la evaluaron' }}. Lo verás cuando registres tu evaluación: así tu opinión es independiente.</p>
                 @endif
@@ -340,7 +341,7 @@
             </x-ui.card>
 
             @can('gestionarNotas', $postulacion)
-                <section id="notas" class="grid gap-2" aria-labelledby="notas-titulo">
+                <section id="notas" class="order-last grid gap-2 lg:order-none" aria-labelledby="notas-titulo">
                     <div>
                         <h2 id="notas-titulo" class="m-0 text-16">Notas del equipo</h2>
                         <p class="m-0 text-13 text-neutral-700">Solo las ve tu equipo: nunca el candidato ni otras empresas.</p>
@@ -350,7 +351,7 @@
             @endcan
 
             @if ($otrosProcesos->isNotEmpty())
-                <x-ui.card kicker="Otros procesos de esta persona">
+                <x-ui.card kicker="Otros procesos de esta persona" class="order-last lg:order-none">
                     @foreach ($otrosProcesos as $otro)
                         <p class="m-0 text-14" wire:key="otro-{{ $otro->id }}">
                             <a href="{{ route('postulaciones.show', $otro) }}" wire:navigate>{{ \App\Support\Formato::vacante($otro->vacante) }}</a>
@@ -360,7 +361,7 @@
                 </x-ui.card>
             @endif
 
-            <x-ui.card kicker="Historial">
+            <x-ui.card kicker="Historial" class="order-last lg:order-none">
                 @if ($historial->isEmpty())
                     <p class="m-0 text-14 text-neutral-700">Todavía no hay movimientos registrados.</p>
                 @else
