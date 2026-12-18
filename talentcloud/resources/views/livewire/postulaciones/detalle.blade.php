@@ -87,7 +87,7 @@
                             <p class="m-0 mt-1 text-13 text-neutral-800">Conviene preguntarlo en la entrevista.</p>
                         </div>
                     @endif
-                    <p class="m-0 text-13 text-neutral-700">Lo extrajo la IA del CV «{{ $cv?->nombre_original }}». Puede equivocarse: el archivo original es el que vale.</p>
+                    <p class="m-0 break-words text-13 text-neutral-700">Lo extrajo la IA del CV «{{ $cv?->nombre_original }}». Puede equivocarse: el archivo original es el que vale.</p>
                 </x-ui.card>
             @elseif ($experiencia)
                 {{-- Sin análisis del CV no hay cifra, pero la vacante sí pide experiencia: se dice igual. --}}
@@ -185,7 +185,7 @@
 
             @if ($cv && $textoDelCv !== '')
                 <x-ui.card kicker="Texto del CV">
-                    <p class="m-0 text-13 text-neutral-700">Texto extraído de «{{ $cv->nombre_original }}». Se resaltan las competencias que pide la vacante. El archivo original es el que vale: descárgalo si algo no se ve bien.</p>
+                    <p class="m-0 break-words text-13 text-neutral-700">Texto extraído de «{{ $cv->nombre_original }}». Se resaltan las competencias que pide la vacante. El archivo original es el que vale: descárgalo si algo no se ve bien.</p>
                     <div class="max-h-[420px] overflow-y-auto whitespace-pre-line rounded border border-divider bg-white p-3 text-14 leading-relaxed" tabindex="0" role="region" aria-label="Texto del CV de {{ $candidato?->nombre }}">@foreach ($tramosDelCv as $tramo)@if ($tramo['marcado'])<mark class="rounded-sm bg-accent-100 px-[2px] text-ink">{{ $tramo['texto'] }}</mark>@else{{ $tramo['texto'] }}@endif@endforeach</div>
                 </x-ui.card>
             @elseif ($cv)
@@ -286,12 +286,12 @@
 
             <x-ui.card kicker="Currículum">
                 @if ($cv)
-                    <p class="m-0 text-14">{{ $cv->nombre_original }}</p>
+                    <p class="m-0 break-words text-14">{{ $cv->nombre_original }}</p>
                     <div>
                         <x-ui.button size="sm" :href="route('cvs.descargar', $cv)">Descargar CV</x-ui.button>
                     </div>
                     @if ($cvMasReciente)
-                        <p class="m-0 text-13 text-neutral-700">Es el CV con el que postuló. Después subió otro ({{ $cvMasReciente->nombre_original }}, {{ \App\Support\Formato::fechaCorta($cvMasReciente->created_at) }}): está en su ficha de candidato.</p>
+                        <p class="m-0 break-words text-13 text-neutral-700">Es el CV con el que postuló. Después subió otro ({{ $cvMasReciente->nombre_original }}, {{ \App\Support\Formato::fechaCorta($cvMasReciente->created_at) }}): está en su ficha de candidato.</p>
                     @endif
                 @else
                     <p class="m-0 text-14 text-neutral-700">Este candidato todavía no tiene un CV cargado.</p>

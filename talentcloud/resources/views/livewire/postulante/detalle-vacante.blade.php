@@ -55,9 +55,9 @@
                     <x-ui.button :href="route('postulante.postulaciones')" wire:navigate>Ver mis postulaciones</x-ui.button>
                 @else
                     @if ($cvListo && $cvSubidoAqui)
-                        <p class="m-0 text-14 text-neutral-800" role="status"><strong class="font-semibold">Tu CV ya está listo, pero aún no te postulaste.</strong> Pulsa «Postular con mi CV» para enviar <strong class="font-semibold">{{ $cv->nombre_original }}</strong> a {{ $vacante->empresa?->nombre }}.</p>
+                        <p class="m-0 break-words text-14 text-neutral-800" role="status"><strong class="font-semibold">Tu CV ya está listo, pero aún no te postulaste.</strong> Pulsa «Postular con mi CV» para enviar <strong class="font-semibold">{{ $cv->nombre_original }}</strong> a {{ $vacante->empresa?->nombre }}.</p>
                     @elseif ($cvListo)
-                        <p class="m-0 text-14 text-neutral-800">Se enviará tu CV <strong class="font-semibold">{{ $cv->nombre_original }}</strong>. La empresa lo verá junto con tu perfil.</p>
+                        <p class="m-0 break-words text-14 text-neutral-800">Se enviará tu CV <strong class="font-semibold">{{ $cv->nombre_original }}</strong>. La empresa lo verá junto con tu perfil.</p>
                     @elseif ($cvProcesandose)
                         <p class="m-0 text-14 text-neutral-800" role="status">Tu CV se está procesando. En unos segundos te pediremos confirmar la postulación.</p>
                     @elseif ($cv === null)
@@ -85,7 +85,7 @@
         </div>
 
         <x-ui.dialog wire:model="mostrarConfirmacion" title="Postular a {{ $vacante->titulo }}" max-width="440px">
-            <p class="m-0">Enviaremos tu CV {{ $cv?->nombre_original }} a {{ $vacante->empresa?->nombre }}. La empresa verá tu CV y el análisis de la IA; tú podrás seguir el estado en «Mis postulaciones».</p>
+            <p class="m-0 break-words">Enviaremos tu CV {{ $cv?->nombre_original }} a {{ $vacante->empresa?->nombre }}. La empresa verá tu CV y el análisis de la IA; tú podrás seguir el estado en «Mis postulaciones».</p>
             {{-- Aviso previo del uso de IA (DS 115-2025-PCM): orienta, una persona decide. --}}
             <p class="m-0 mt-2 text-13 text-neutral-700">La IA solo ordena y explica qué requisitos cumple tu CV: una persona de la empresa lo revisa y decide. <a href="{{ route('privacidad') }}#ia" target="_blank" rel="noopener">Cómo usamos la IA</a></p>
             @if (! empty($vacante->preguntas_filtro))

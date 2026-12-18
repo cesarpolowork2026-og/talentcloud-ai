@@ -137,7 +137,7 @@
             {{-- El CV vive en «Mi CV»; aquí, solo cuál es y el acceso. --}}
             <x-ui.card elev="sm">
                 <h2 class="card-kicker m-0">Mi CV</h2>
-                <p class="m-0 text-14 text-neutral-900">{{ $nombreCv ?? 'Aún no subiste tu CV.' }}</p>
+                <p class="m-0 break-words text-14 text-neutral-900">{{ $nombreCv ?? 'Aún no subiste tu CV.' }}</p>
                 <div><x-ui.button size="sm" :variant="$nombreCv ? 'secondary' : 'primary'" :href="route('postulante.cv')" wire:navigate>{{ $nombreCv ? 'Ver mi CV' : 'Subir mi CV' }}</x-ui.button></div>
             </x-ui.card>
         </div>
