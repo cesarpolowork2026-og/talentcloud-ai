@@ -82,7 +82,7 @@ _PERIODO = re.compile(
 # "· 1 año y 2 meses", como en LinkedIn) o el estado de un estudio ("(previsto)", "(en curso)").
 _DURACION = rf"(?:{_NUMERO})\s+(?:anos?|mes(?:es)?)"
 _TRAS_EL_PERIODO = re.compile(
-    rf"\s*[·•|,-]?\s*\(?\s*(?:{_DURACION}(?:\s*(?:y|,)\s*{_DURACION})?|previst[oa]|en curso)\s*\)?[\s.]*$"
+    rf"\s*[·•|,-]?\s*\(?\s*(?:{_DURACION}(?:\s*(?:y|,)?\s*{_DURACION})?|previst[oa]|en curso)\s*\)?[\s.]*$"
 )
 # Separadores entre cargo y organización, por prioridad ("Cargo — Empresa" antes que "Cargo en Empresa").
 _SEPARADORES = (re.compile(r"\s+[—–|@-]\s+"), re.compile(r",\s+"), re.compile(r"\s+(?:en|at)\s+"))
@@ -172,17 +172,38 @@ def puestos_del_bloque(lineas: Sequence[str], vinetas: Collection[int], hoy: dat
     es un logro, no un puesto: las viñetas solo cuentan si el bloque no tiene ningún puesto fuera de una
     (hay CV que escriben también los puestos como viñetas).
     """
-    leidos = {i: puesto for i, linea in enumerate(lineas) if (puesto := leer_puesto(linea, hoy))}
+    leidos: dict[int, PuestoLeido] = {}
+    for i, linea in enumerate(lineas):
+        puesto = leer_puesto(linea, hoy)
+        # "Analista | Distribuidora Sol" y, en la línea siguiente, solo el periodo: el cargo es el de arriba.
+        if puesto is None and i > 0 and i - 1 not in vinetas and i - 1 not in leidos and _solo_periodo(linea):
+            puesto = leer_puesto(f"{lineas[i - 1].strip()} · {linea.strip()}", hoy)
+        if puesto is not None:
+            leidos[i] = puesto
     sin_vineta = {i: puesto for i, puesto in leidos.items() if i not in vinetas}
     return sin_vineta or leidos
+
+
+def _solo_periodo(linea: str) -> bool:
+    """La línea no dice más que un periodo (y quizá su duración): "Ago. 2023 – Sep. 2026 (3 años 1 mes)"."""
+    normal = normalizar_alineado(linea)
+    sufijo = _TRAS_EL_PERIODO.search(normal)
+    resto = normal[: sufijo.start() if sufijo else len(normal)].strip(_BORDES + " ")
+    return bool(resto) and _PERIODO.fullmatch(resto) is not None
+
+
+def _sin_bordes(texto: str) -> str:
+    """Quita los separadores de los extremos sin dejar un paréntesis abierto: "Sol (consumo masivo)"."""
+    limpio = texto.strip(_BORDES)
+    return limpio + ")" if limpio.count("(") > limpio.count(")") else limpio
 
 
 def _cargo_y_organizacion(descripcion: str) -> tuple[str, str | None]:
     for separador in _SEPARADORES:
         partes = separador.split(descripcion, maxsplit=1)
         if len(partes) == 2 and partes[0].strip(_BORDES) and partes[1].strip(_BORDES):
-            return partes[0].strip(_BORDES), partes[1].strip(_BORDES)
-    return descripcion, None
+            return _sin_bordes(partes[0]), _sin_bordes(partes[1])
+    return _sin_bordes(descripcion), None
 
 
 def anios_totales(periodos: Iterable[Periodo]) -> float:

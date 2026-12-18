@@ -105,6 +105,36 @@ def test_lee_los_puestos_escritos_como_vinetas_si_no_hay_otros() -> None:
     assert list(puestos_del_bloque(lineas, vinetas={0, 1}, hoy=HOY)) == [0]
 
 
+def test_lee_el_cargo_de_la_linea_de_arriba_cuando_el_periodo_va_solo() -> None:
+    lineas = [
+        "Analista de Logística | Distribuidora Sol (consumo masivo)",
+        "Ago. 2023 – Sep. 2026 (3 años 1 mes)",
+        "Elaboré los indicadores de nivel de servicio.",
+        "Asistente de Almacén | Grupo Andino",
+        "Sep. 2020 – Jul. 2023 (2 años 10 meses)",
+    ]
+
+    puestos = puestos_del_bloque(lineas, vinetas={2}, hoy=HOY)
+
+    assert sorted(puestos) == [1, 4]
+    assert (puestos[1].cargo, puestos[1].organizacion, puestos[1].desde, puestos[1].hasta) == (
+        "Analista de Logística",
+        "Distribuidora Sol (consumo masivo)",
+        2023,
+        2026,
+    )
+    assert (puestos[4].cargo, puestos[4].organizacion) == ("Asistente de Almacén", "Grupo Andino")
+
+
+def test_una_duracion_sin_y_no_se_lee_como_cargo() -> None:
+    puesto = leer_puesto("Analista de Datos | Banco Sur\tAgo. 2023 – Sep. 2026 (3 años 1 mes)", HOY)
+
+    assert puesto is not None
+    assert (puesto.cargo, puesto.organizacion) == ("Analista de Datos", "Banco Sur")
+    # Solo el periodo, sin nada arriba que lo nombre, no es un puesto: no hay cargo que mostrar.
+    assert leer_puesto("Ago. 2023 – Sep. 2026 (3 años 1 mes)", HOY) is None
+
+
 def test_suma_periodos_sin_contar_dos_veces_los_solapamientos() -> None:
     periodos = [Periodo(2018, 2021), Periodo(2020, 2022), Periodo(2024, 2025)]
     assert anios_totales(periodos) == 5.0
