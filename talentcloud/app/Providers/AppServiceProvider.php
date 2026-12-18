@@ -54,7 +54,7 @@ class AppServiceProvider extends ServiceProvider
             $ia = $app->make(ServicioIa::class);
 
             return config('talentcloud.matching.motor') === MotorMatching::Http->value && $ia->habilitado()
-                ? new MotorConRespaldo(new HttpMatchingEngine($ia), new FakeMatchingEngine)
+                ? new MotorConRespaldo(new HttpMatchingEngine($ia), new FakeMatchingEngine, (int) config('talentcloud.matching.pausa_tras_caida'))
                 : new FakeMatchingEngine;
         });
 

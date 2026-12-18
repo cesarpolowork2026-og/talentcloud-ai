@@ -43,6 +43,9 @@ return [
     */
     'matching' => [
         'motor' => env('MATCHING_ENGINE', 'fake'),
+        // Tras una caída del servicio, cuántos segundos se va directo al análisis básico sin volver a llamarlo
+        // (MotorConRespaldo): una tanda de encajes o un recálculo no espera la conexión fallida una vez por elemento.
+        'pausa_tras_caida' => (int) env('MATCHING_PAUSA_TRAS_CAIDA', 60),
     ],
 
     /*

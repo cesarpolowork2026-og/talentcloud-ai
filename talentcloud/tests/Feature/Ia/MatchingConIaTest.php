@@ -165,6 +165,21 @@ it('usa el análisis básico si el servicio no responde, y lo avisa en el log', 
     Livewire::test(Detalle::class, ['postulacion' => $postulacion])->assertSee('Análisis básico');
 });
 
+it('tras una caída no vuelve a llamar al servicio durante la pausa: el resto de la tanda va directo al análisis básico', function () {
+    Http::fake(['matching.test/matching/evaluar' => Http::response(['detail' => 'No disponible.'], 503)]);
+    $intentosPorEvaluacion = config('talentcloud.ia.reintentos') + 1;
+
+    CalcularMatch::dispatchSync($this->nimbus->id, $this->postulacion->id);
+    CalcularMatch::dispatchSync($this->nimbus->id, $this->postulacion->id);
+    Http::assertSentCount($intentosPorEvaluacion);   // la segunda no esperó la conexión
+
+    // Pasada la pausa, se vuelve a intentar con el servicio.
+    $this->travel(config('talentcloud.matching.pausa_tras_caida') + 1)->seconds();
+    CalcularMatch::dispatchSync($this->nimbus->id, $this->postulacion->id);
+    Http::assertSentCount($intentosPorEvaluacion * 2);
+    expect($this->postulacion->fresh()->match_motor)->toBe(MotorMatching::Fake);
+});
+
 it('usa el análisis básico si matching responde 503 porque el de análisis está caído', function () {
     Http::fake(['matching.test/matching/evaluar' => Http::response(['detail' => 'El servicio de análisis no está disponible.'], 503)]);
 
