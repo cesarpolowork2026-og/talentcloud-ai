@@ -38,7 +38,8 @@ con fechas relativas al día de la carga.
 
 > **Los datos de demostración son sintéticos**: personas, empresas, teléfonos, correos y CV son ficticios, creados solo para probar el sistema con
 > un dominio coherente (ningún dato personal es real). Lo que muestran los paneles (cifras, gráficos, actividad) sale de esas filas de la base de datos.
-Todas las cuentas usan la contraseña `password`:
+Todas las cuentas usan la contraseña `password` en local (`DEMO_PASSWORD` la cambia; en la nube sale del secreto
+`demo-password`, ver `deploy/nube/README.md`):
 
 | Cuenta | Rol | Empresa |
 | --- | --- | --- |

@@ -86,6 +86,10 @@ aleatorio | crear_secreto clave-analisis "X-Api-Key del servicio de análisis"
 aleatorio | crear_secreto clave-matching "X-Api-Key del servicio de matching"
 aleatorio | crear_secreto clave-documentos-gcp "X-Api-Key de documentos en Cloud Run"
 aleatorio | crear_secreto clave-documentos-aws "X-Api-Key de documentos en AWS Lambda"
+# Contraseña de las cuentas de la demo en la nube (el README publica «password», que solo vale en local):
+# letras y números, fácil de dictar en la sustentación. Se consulta con
+#   gcloud secrets versions access latest --secret=demo-password --project=talentcloud-prod-2026
+printf 'Nube%s26' "$(openssl rand -hex 6)" | crear_secreto demo-password "Contraseña de las cuentas de la demo"
 RESEND=$(leer_env MAIL_PASSWORD)
 [ -n "$RESEND" ] || error "No encontré MAIL_PASSWORD en talentcloud/.env"
 printf '%s' "$RESEND" | crear_secreto mail-password "Clave SMTP de Resend"

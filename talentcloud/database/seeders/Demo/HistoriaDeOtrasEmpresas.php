@@ -333,7 +333,7 @@ trait HistoriaDeOtrasEmpresas
     private function agendarAlturaCafe(): void
     {
         $this->en(5, '19:00', null, function () {
-            $gabriela = app(RegistrarEmpresa::class)->ejecutar(new RegistroEmpresaData('Altura Café', 'Gabriela Rojas', 'admin@alturacafe.pe', self::PASSWORD));
+            $gabriela = app(RegistrarEmpresa::class)->ejecutar(new RegistroEmpresaData('Altura Café', 'Gabriela Rojas', 'admin@alturacafe.pe', $this->contrasenaDemo()));
             $gabriela->forceFill(['email_verified_at' => now()])->save();
             $gabriela->empresa?->forceFill(['sector' => 'Gastronomía'])->save();
             $this->gente['gabriela'] = $gabriela;

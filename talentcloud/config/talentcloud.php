@@ -77,6 +77,9 @@ return [
     'demo' => [
         // Multiplica el volumen de postulaciones de VolumenDeDemostracionSeeder (1 = completo; 0.05 = prueba rápida).
         'escala_de_volumen' => (float) env('DEMO_ESCALA_DE_VOLUMEN', 1),
+        // Contraseña de todas las cuentas de DemoSeeder. En local, «password» (README); en la nube sale del secreto
+        // demo-password: el repositorio y la URL son públicos.
+        'contrasena' => (string) env('DEMO_PASSWORD', 'password'),
     ],
 
     'ahorro' => [

@@ -68,7 +68,7 @@ migraciones() {
   resolver_entorno
   paso "Job de migraciones (usuario dueño del esquema)"
   ENTORNO_EXTRA="DB_USERNAME=$SQL_USUARIO_MIGRACIONES;LOG_LEVEL=debug" \
-  SECRETOS_EXTRA="DB_PASSWORD=db-migraciones;DB_PASSWORD_APP=db-app${SECRETOS_EXTRA:+;$SECRETOS_EXTRA}" \
+  SECRETOS_EXTRA="DB_PASSWORD=db-migraciones;DB_PASSWORD_APP=db-app;DEMO_PASSWORD=demo-password${SECRETOS_EXTRA:+;$SECRETOS_EXTRA}" \
     renderizar migraciones.yaml
   cambiar gc run jobs replace "$SALIDA/migraciones.yaml" --region="$REGION"
   paso "Migrar la base"

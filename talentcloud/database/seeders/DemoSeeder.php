@@ -76,7 +76,11 @@ class DemoSeeder extends Seeder
 {
     use HistoriaDeOtrasEmpresas;
 
-    private const PASSWORD = 'password';
+    /** Contraseña de todas las cuentas de la demo (config talentcloud.demo.contrasena; «password» en local). */
+    private function contrasenaDemo(): string
+    {
+        return (string) config('talentcloud.demo.contrasena');
+    }
 
     /** @var array<string, Competencia> */
     private array $competencias = [];
@@ -405,7 +409,7 @@ class DemoSeeder extends Seeder
         $user->forceFill([
             'name' => $nombre,
             'cargo' => $cargo,
-            'password' => self::PASSWORD,
+            'password' => $this->contrasenaDemo(),
             'email_verified_at' => $user->email_verified_at ?? now(),
             'empresa_id' => $empresa?->id,
         ])->save();
@@ -481,7 +485,7 @@ class DemoSeeder extends Seeder
     /** Registro de postulante (con su titular, que completa en "Mi perfil"). */
     private function registrarPostulante(string $nombre, string $email, string $titular): User
     {
-        $usuario = app(RegistrarPostulante::class)->ejecutar(new RegistroPostulanteData($nombre, $email, self::PASSWORD, true));
+        $usuario = app(RegistrarPostulante::class)->ejecutar(new RegistroPostulanteData($nombre, $email, $this->contrasenaDemo(), true));
         $usuario->forceFill(['email_verified_at' => now()])->save();
 
         $usuario->candidato()->firstOrFail()->update(['titular' => $titular]);

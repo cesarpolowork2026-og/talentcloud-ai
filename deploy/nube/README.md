@@ -94,6 +94,8 @@ del despliegue.
 - **Restaurar:** `gcloud sql instances clone talentcloud-pg talentcloud-pg-restaurada --point-in-time=<fecha ISO>`,
   comprobar y cambiar `DB_HOST`.
 - **Sembrar la demo:** `gcloud run jobs execute migraciones --region=southamerica-west1 --wait --args=php,artisan,db:seed,--force`.
+  Las cuentas son las del README de `talentcloud/`, pero con la contraseña del secreto `demo-password` (el repositorio y
+  la URL son públicos): `gcloud secrets versions access latest --secret=demo-password --project=talentcloud-prod-2026`.
 - **Reposo:** `nube · reposo` → `pausar` deja los workers en 0 VM, `web` y `analisis` sin instancias mínimas, Cloud SQL
   detenido (conserva datos y respaldos) y las alertas desactivadas; el gasto baja de ≈ PEN 0,70/h a ≈ PEN 0,15/h
   (quedan el balanceador, Cloud Armor y los discos). Mientras dure, la aplicación no responde y `NUBE_ACTIVA` sigue en
