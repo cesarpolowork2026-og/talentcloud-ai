@@ -23,12 +23,12 @@ asegurar "ECR $AWS_ECR_REPO" "aw ecr describe-repositories --repository-names $A
   aw ecr create-repository --repository-name "$AWS_ECR_REPO" --image-scanning-configuration scanOnPush=true \
   --image-tag-mutability IMMUTABLE --tags Key=proyecto,Value=talentcloud
 cambiar aw ecr put-lifecycle-policy --repository-name "$AWS_ECR_REPO" \
-  --lifecycle-policy-text "file://$NUBE_DIR/politicas/ecr-limpieza.json"
+  --lifecycle-policy-text "$(cat "$NUBE_DIR/politicas/ecr-limpieza.json")"
 
 paso "Rol de ejecución de la Lambda (solo escribir sus registros en CloudWatch)"
 asegurar "rol $AWS_LAMBDA_ROL" "aw iam get-role --role-name $AWS_LAMBDA_ROL" -- \
   aw iam create-role --role-name "$AWS_LAMBDA_ROL" \
-  --assume-role-policy-document "file://$NUBE_DIR/politicas/aws-confianza-lambda.json" \
+  --assume-role-policy-document "$(cat "$NUBE_DIR/politicas/aws-confianza-lambda.json")" \
   --tags Key=proyecto,Value=talentcloud
 cambiar aw iam attach-role-policy --role-name "$AWS_LAMBDA_ROL" \
   --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole

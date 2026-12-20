@@ -22,6 +22,9 @@ asegurar "tc-infraestructura" "gc iam service-accounts describe $CUENTA_INFRAEST
 asegurar "tc-despliegue" "gc iam service-accounts describe $CUENTA_DESPLIEGUE" -- \
   gc iam service-accounts create tc-despliegue --display-name="GitHub Actions · despliegue"
 
+# Una cuenta recién creada tarda unos segundos en poder recibir roles.
+[ "$SECO" = "1" ] || sleep 20
+
 # Infraestructura: crea y borra recursos (red, base, bucket, cuentas, balanceador, alertas). Es amplia a propósito,
 # por eso solo la usa el entorno «infraestructura», que exige aprobación manual en GitHub.
 for rol in roles/compute.admin roles/cloudsql.admin roles/storage.admin roles/artifactregistry.admin \
@@ -56,7 +59,7 @@ cambiar gc iam service-accounts add-iam-policy-binding "$CUENTA_DESPLIEGUE" \
   --role=roles/iam.workloadIdentityUser --member="${POOL}/attribute.environment/produccion" --format=none
 
 paso "Secretos (valores generados aquí; no se muestran)"
-aleatorio() { openssl rand -base64 48 | tr -d '\n/+=' | cut -c1-48; }
+aleatorio() { local v; v=$(openssl rand -base64 48 | tr -d '\r\n/+='); printf '%s' "${v:0:48}"; }
 leer_env() { grep -E "^$1=" "$ENV_LOCAL" | head -1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/'; }
 
 crear_secreto() {  # nombre, descripción, valor (por la entrada estándar)
