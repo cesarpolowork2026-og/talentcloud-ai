@@ -1,6 +1,7 @@
 """Adaptador de FuenteDeEvidencia que llama al microservicio de análisis por HTTP.
 
-Envía su clave (X-Api-Key) y el identificador de la petición (X-Request-Id), espera como máximo
+Envía su clave (X-Api-Key), el identificador de la petición (X-Request-Id), la traza (`traceparent`) y, en Cloud
+Run, un token de identidad de la cuenta de servicio (`identidad.py`). Espera como máximo
 `analisis_timeout` segundos y reintenta una vez ante un fallo de conexión o un error 5xx. Cualquier otro
 problema (4xx, respuesta fuera de contrato, otro modelo) es AnalisisNoDisponible: Laravel recibe un 503 y
 usa su análisis básico.
@@ -20,6 +21,7 @@ from talentcloud_matching.contrato.comun import CvInput
 from talentcloud_matching.contrato.evidencias import Evidencias, LoteDeVectores
 from talentcloud_matching.contrato.matching import RequisitoInput
 from talentcloud_matching.fuente import AnalisisNoDisponible
+from talentcloud_matching.identidad import TokenDeIdentidad, audiencia
 
 logger = logging.getLogger("talentcloud_matching.analisis")
 
@@ -31,7 +33,14 @@ Respuesta = TypeVar("Respuesta", Evidencias, LoteDeVectores)
 
 
 class FuenteHttp:
-    def __init__(self, settings: Settings, transporte: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        transporte: httpx.BaseTransport | None = None,
+        identidad: TokenDeIdentidad | None = None,
+    ) -> None:
+        self._audiencia = audiencia(settings.analisis_url) if settings.autenticacion_iam else None
+        self._identidad = identidad or TokenDeIdentidad() if self._audiencia is not None else None
         cabeceras = {"Accept": "application/json"}
         if settings.analisis_api_key is not None:
             cabeceras["X-Api-Key"] = settings.analisis_api_key.get_secret_value()
@@ -45,6 +54,19 @@ class FuenteHttp:
 
     def cerrar(self) -> None:
         self._cliente.close()
+        if self._identidad is not None:
+            self._identidad.cerrar()
+
+    def _cabeceras(self) -> dict[str, str]:
+        cabeceras = {peticion.CABECERA: peticion.actual() or str(uuid.uuid4())}
+        traceparent = peticion.traceparent_saliente()
+        if traceparent is not None:
+            cabeceras["traceparent"] = traceparent
+        if self._identidad is not None and self._audiencia is not None:
+            token = self._identidad.para(self._audiencia)
+            if token is not None:
+                cabeceras["Authorization"] = f"Bearer {token}"
+        return cabeceras
 
     def evidencias(self, cv: CvInput, requisitos: Sequence[RequisitoInput]) -> Evidencias:
         cuerpo = {
@@ -68,12 +90,12 @@ class FuenteHttp:
 
     def disponible(self) -> bool:
         try:
-            return self._cliente.get("/health", timeout=TIEMPO_DE_SALUD).status_code == 200
+            return self._cliente.get("/health", timeout=TIEMPO_DE_SALUD, headers=self._cabeceras()).status_code == 200
         except httpx.HTTPError:
             return False
 
     def _post(self, ruta: str, cuerpo: dict[str, Any]) -> Any:
-        cabeceras = {peticion.CABECERA: peticion.actual() or str(uuid.uuid4())}
+        cabeceras = self._cabeceras()
         for intento in range(1, INTENTOS + 1):
             try:
                 respuesta = self._cliente.post(ruta, json=cuerpo, headers=cabeceras)

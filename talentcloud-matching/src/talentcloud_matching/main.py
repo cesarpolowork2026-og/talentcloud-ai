@@ -60,6 +60,11 @@ def crear_app(settings: Settings | None = None, fuente: FuenteDeEvidencia | None
     async def registrar_peticion(request: Request, siguiente: Callable[[Request], Awaitable[Response]]) -> Response:
         # Solo metadatos: nunca se registra el cuerpo (contiene el texto del CV).
         token = peticion.fijar(peticion.desde_cabecera(request.headers.get(peticion.CABECERA)))
+        token_traza = peticion.fijar_traza(
+            peticion.traza_desde_cabeceras(
+                request.headers.get("traceparent"), request.headers.get("X-Cloud-Trace-Context")
+            )
+        )
         inicio = time.perf_counter()
         try:
             respuesta = await siguiente(request)
@@ -68,6 +73,7 @@ def crear_app(settings: Settings | None = None, fuente: FuenteDeEvidencia | None
             respuesta.headers[peticion.CABECERA] = peticion.actual() or ""
             return respuesta
         finally:
+            peticion.restablecer_traza(token_traza)
             peticion.restablecer(token)
 
     @app.exception_handler(AnalisisNoDisponible)

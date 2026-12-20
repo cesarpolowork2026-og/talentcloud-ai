@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     analisis_url: str = "http://127.0.0.1:8001"
     analisis_api_key: SecretStr | None = None
     analisis_timeout: float = 20.0
+    # En Cloud Run, el servicio de análisis exige un token de identidad (IAM run.invoker) además de la clave.
+    # Solo se pide y se envía si la URL es https://*.run.app.
+    autenticacion_iam: bool = False
     # Los umbrales están calibrados para este modelo: con otro, los vectores no se usan.
     modelo_esperado: str = "paraphrase-multilingual-MiniLM-L12-v2"
 

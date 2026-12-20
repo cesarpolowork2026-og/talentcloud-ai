@@ -11,6 +11,7 @@ from talentcloud_matching.contrato.comun import CvInput
 from talentcloud_matching.contrato.matching import RequisitoInput
 from talentcloud_matching.fuente import AnalisisNoDisponible
 from talentcloud_matching.fuente_http import FuenteHttp
+from talentcloud_matching.identidad import TokenDeIdentidad
 from tests.conftest import configuracion
 
 CV = CvInput(id=12, texto="Experiencia\nJava.")
@@ -129,3 +130,65 @@ def test_informa_si_el_servicio_de_analisis_responde() -> None:
     assert fuente(Registro(httpx.Response(200, json={"estado": "ok"}))).disponible()
     assert not fuente(Registro(httpx.Response(503))).disponible()
     assert not fuente(Registro(httpx.ConnectError("sin conexión"))).disponible()
+
+
+TRAZA = "4bf92f3577b34da6a3ce929d0e0e4736"
+
+
+def test_continua_la_traza_con_un_tramo_nuevo() -> None:
+    registro = Registro(httpx.Response(200, json=EVIDENCIAS))
+    token = peticion.fijar_traza(peticion.traza_desde_cabeceras(None, f"{TRAZA.upper()}/123;o=1"))
+    try:
+        fuente(registro).evidencias(CV, REQUISITOS)
+    finally:
+        peticion.restablecer_traza(token)
+
+    assert registro.peticiones[0].headers["traceparent"].startswith(f"00-{TRAZA}-")
+
+
+@pytest.mark.parametrize("valor", ["hola", f"00-{'0' * 32}-00f067aa0ba902b7-01", f"00-{TRAZA}-00f067aa0ba902b7-01; x"])
+def test_ignora_una_traza_no_valida(valor: str) -> None:
+    assert peticion.traza_desde_cabeceras(valor, None) is None
+
+
+class Metadatos:
+    def __init__(self) -> None:
+        self.peticiones: list[httpx.Request] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.peticiones.append(request)
+        return httpx.Response(200, text="token-de-prueba")
+
+
+def test_en_cloud_run_envia_el_token_de_identidad_y_lo_reutiliza() -> None:
+    metadatos = Metadatos()
+    registro = Registro(httpx.Response(200, json=EVIDENCIAS))
+    adaptador = FuenteHttp(
+        configuracion(analisis_url="https://analisis-abc-tl.a.run.app", autenticacion_iam=True),
+        transporte=httpx.MockTransport(registro),
+        identidad=TokenDeIdentidad(transporte=httpx.MockTransport(metadatos)),
+    )
+
+    adaptador.evidencias(CV, REQUISITOS)
+    adaptador.evidencias(CV, REQUISITOS)
+
+    assert registro.peticiones[0].headers["Authorization"] == "Bearer token-de-prueba"
+    assert len(metadatos.peticiones) == 1
+    assert metadatos.peticiones[0].headers["Metadata-Flavor"] == "Google"
+    assert metadatos.peticiones[0].url.params["audience"] == "https://analisis-abc-tl.a.run.app"
+
+
+@pytest.mark.parametrize(
+    "url", ["http://analisis-abc-tl.a.run.app", "https://run.app.malicioso.com", "http://analisis.test"]
+)
+def test_nunca_envia_el_token_fuera_de_cloud_run(url: str) -> None:
+    metadatos = Metadatos()
+    registro = Registro(httpx.Response(200, json=EVIDENCIAS))
+    FuenteHttp(
+        configuracion(analisis_url=url, autenticacion_iam=True),
+        transporte=httpx.MockTransport(registro),
+        identidad=TokenDeIdentidad(transporte=httpx.MockTransport(metadatos)),
+    ).evidencias(CV, REQUISITOS)
+
+    assert "Authorization" not in registro.peticiones[0].headers
+    assert metadatos.peticiones == []
