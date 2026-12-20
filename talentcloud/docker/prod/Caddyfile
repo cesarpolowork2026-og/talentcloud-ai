@@ -1,3 +1,13 @@
+# De quién acepta Caddy las cabeceras X-Forwarded-* (IP del cliente y https). Sin variable, de nadie: en el VPS Caddy
+# es la entrada pública y un cliente no debe poder inventarlas. En Cloud Run, CADDY_PROXIES_CONFIABLES="0.0.0.0/0 ::/0":
+# solo la infraestructura de Google llega al contenedor, y sin esto Caddy reemplaza las cabeceras del balanceador
+# (Laravel vería la misma IP para todos y creería que la petición es http).
+{
+	servers {
+		trusted_proxies static {$CADDY_PROXIES_CONFIABLES:127.0.0.1/32}
+	}
+}
+
 # SITE_ADDRESS decide el modo:
 #   un dominio o "1-2-3-4.sslip.io"  -> HTTPS automático (Let's Encrypt)
 #   ":80"                            -> HTTP sin certificado (pruebas locales)

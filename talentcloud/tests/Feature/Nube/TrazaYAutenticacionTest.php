@@ -233,6 +233,27 @@ describe('formato de Cloud Logging', function () {
         expect($json['severity'])->toBe('ERROR')
             ->and($json['@type'])->toBe('type.googleapis.com/google.devtools.clouderrorreporting.v1beta1.ReportedErrorEvent')
             ->and($json['stack_trace'])->toStartWith('PHP Fatal error: RuntimeException: Falló algo in ')
-            ->and($json['stack_trace'])->toContain("\nStack trace:\n#0 ");
+            ->and($json['stack_trace'])->toContain("\nStack trace:\n#0 ")
+            ->and($json['contexto']['exception'])->not->toHaveKey('trace');
+    });
+
+    it('nunca escribe una línea que PHP-FPM tendría que partir (64 KB)', function () {
+        $crear = function (int $n) use (&$crear): Throwable {
+            return $n === 0 ? new RuntimeException(str_repeat('mensaje largo ', 5_000), 0, new LogicException(str_repeat('previa ', 3_000))) : $crear($n - 1);
+        };
+        $registro = new LogRecord(
+            datetime: new DateTimeImmutable,
+            channel: 'production',
+            level: Level::Error,
+            message: 'Falló algo',
+            context: ['exception' => $crear(300)],
+        );
+
+        $linea = (new FormatoCloudLogging)->format($registro);
+
+        $json = json_decode($linea, true);
+        expect(strlen($linea))->toBeLessThan(65_536)
+            ->and($json['stack_trace'])->toStartWith('PHP Fatal error: RuntimeException: mensaje largo')
+            ->and($json['contexto']['exception']['previa'])->toStartWith('LogicException: previa');
     });
 });
