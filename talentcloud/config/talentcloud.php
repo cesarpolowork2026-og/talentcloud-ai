@@ -177,6 +177,8 @@ return [
     'nube' => [
         'proyecto' => env('GOOGLE_CLOUD_PROJECT'),
         'autenticacion_iam' => (bool) env('NUBE_AUTENTICACION_IAM', false),
+        // Solo para talentcloud:preparar-usuario-app (Job de migraciones): contraseña del usuario de la aplicación.
+        'db_password_app' => env('DB_PASSWORD_APP'),
     ],
 
 ];

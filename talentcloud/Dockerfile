@@ -50,6 +50,8 @@ RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scr
     && chown -R www-data:www-data storage bootstrap/cache \
     && rm /usr/bin/composer
 
+ENV PHP_FPM_MAX_CHILDREN=6
+
 ENTRYPOINT ["entrypoint.sh"]
 CMD ["php-fpm"]
 

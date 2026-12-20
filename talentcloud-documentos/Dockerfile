@@ -56,3 +56,6 @@ FROM ejecucion AS lambda
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.9.1 /lambda-adapter /opt/extensions/lambda-adapter
 ENV AWS_LWA_PORT=8080 \
     AWS_LWA_READINESS_CHECK_PATH=/health
+
+# — Por defecto (sin --target): la imagen de Cloud Run y de Docker Compose, sin el adaptador de Lambda —
+FROM ejecucion AS final
