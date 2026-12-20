@@ -1,0 +1,41 @@
+name: nube · reposo
+
+# Pausa o reanuda el producto en Google Cloud sin borrar nada (ver deploy/nube/reposo.sh): workers, instancias
+# mínimas de Cloud Run, Cloud SQL y alertas. Exige la aprobación del entorno «infraestructura».
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: pausar (deja de cobrar por hora) o reanudar
+        type: choice
+        options: [pausar, reanudar]
+        required: true
+      seco:
+        description: Solo mostrar los comandos, sin cambiar nada
+        type: boolean
+        default: false
+
+run-name: "nube · reposo: ${{ inputs.accion }}${{ inputs.seco && ' (en seco)' || '' }}"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: nube-infraestructura
+  cancel-in-progress: false
+
+jobs:
+  reposo:
+    runs-on: ubuntu-latest
+    environment: infraestructura
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/google-cloud
+        with:
+          cuenta: tc-infraestructura@talentcloud-prod-2026.iam.gserviceaccount.com
+      - env:
+          SECO: ${{ inputs.seco && '1' || '0' }}
+          ACCION: ${{ inputs.accion }}
+        run: bash deploy/nube/reposo.sh "$ACCION"

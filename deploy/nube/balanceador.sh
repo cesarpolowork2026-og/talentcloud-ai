@@ -30,7 +30,11 @@ regla 1200 60 "request.path.startsWith('/registro') || request.path.startsWith('
 paso "Servicio de backend (con registro de cada petición)"
 asegurar "backend talentcloud-web" "gc compute backend-services describe talentcloud-web --global" -- \
   gc compute backend-services create talentcloud-web --global --load-balancing-scheme=EXTERNAL_MANAGED \
-  --protocol=HTTPS --security-policy=talentcloud-web --enable-logging --logging-sample-rate=1
+  --protocol=HTTPS --enable-logging --logging-sample-rate=1
+# Cloud Armor se asocia con update (create no acepta --security-policy).
+if ! grep -q 'securityPolicies/talentcloud-web$' <<<"$(gc compute backend-services describe talentcloud-web --global --format='value(securityPolicy)' 2>/dev/null || true)"; then
+  cambiar gc compute backend-services update talentcloud-web --global --security-policy=talentcloud-web
+fi
 if ! grep -q talentcloud-web <<<"$(gc compute backend-services describe talentcloud-web --global --format='value(backends[].group)' 2>/dev/null || true)"; then
   cambiar gc compute backend-services add-backend talentcloud-web --global \
     --network-endpoint-group=talentcloud-web --network-endpoint-group-region="$REGION"

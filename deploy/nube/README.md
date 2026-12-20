@@ -50,6 +50,7 @@ registro de cada lectura dice qué plataforma la resolvió (`plataforma: aws | g
 | `monitoreo.sh` + `monitoreo/` | Métricas de registros, alertas por correo, chequeo de /login y el panel |
 | `desplegar.sh` | Microservicios, migraciones, web, workers y verificación de una versión |
 | `lambda.sh` | Crea o actualiza la Lambda y su Function URL |
+| `reposo.sh` | Pausa (sin borrar nada) y reanuda lo que cobra por hora |
 | `apagado.sh`, `apagado-aws.sh` | Respaldo final y borrado de lo que cobra por hora |
 
 Todos aceptan `SECO=1`: muestran los comandos que cambiarían algo sin ejecutarlos.
@@ -60,6 +61,7 @@ Todos aceptan `SECO=1`: muestran los comandos que cambiarían algo sin ejecutarl
 | --- | --- | --- | --- |
 | `nube · infraestructura` | A mano: `cimientos`, `balanceador`, `monitoreo` | `tc-infraestructura` | Sí (entorno `infraestructura`) |
 | `nube · despliegue` | Cada push a `main` que toque el producto, o a mano | `tc-despliegue` + rol de AWS | No (entorno `produccion`) |
+| `nube · reposo` | A mano: `pausar` o `reanudar` | `tc-infraestructura` | Sí |
 | `nube · apagado` | A mano, escribiendo `APAGAR` | `tc-infraestructura` | Sí |
 
 `nube · despliegue`: pruebas (las mismas del CI) → imágenes con la etiqueta del commit (Artifact Registry y ECR) →
@@ -92,6 +94,11 @@ del despliegue.
 - **Restaurar:** `gcloud sql instances clone talentcloud-pg talentcloud-pg-restaurada --point-in-time=<fecha ISO>`,
   comprobar y cambiar `DB_HOST`.
 - **Sembrar la demo:** `gcloud run jobs execute migraciones --region=southamerica-west1 --wait --args=php,artisan,db:seed,--force`.
+- **Reposo:** `nube · reposo` → `pausar` deja los workers en 0 VM, `web` y `analisis` sin instancias mínimas, Cloud SQL
+  detenido (conserva datos y respaldos) y las alertas desactivadas; el gasto baja de ≈ PEN 0,70/h a ≈ PEN 0,15/h
+  (quedan el balanceador, Cloud Armor y los discos). Mientras dure, la aplicación no responde y `NUBE_ACTIVA` sigue en
+  `false`. `reanudar` enciende la base primero, luego Cloud Run y los workers, comprueba `/login` y reactiva las
+  alertas (unos 5 min; la primera petición al análisis carga el modelo).
 - **Registros:** Cloud Logging (`severity>=ERROR`), Error Reporting y el panel «TalentCloud AI · producción».
   La Lambda escribe en CloudWatch Logs (`/aws/lambda/talentcloud-documentos`).
 

@@ -51,7 +51,7 @@ asegurar "instancia $SQL_INSTANCIA" "gc sql instances describe $SQL_INSTANCIA" -
   --maintenance-window-day=SUN --maintenance-window-hour=9 --maintenance-release-channel=production \
   --insights-config-query-insights-enabled \
   --database-flags=log_min_duration_statement=1000 \
-  --deletion-protection --labels=servicio=base-de-datos,componente=datos
+  --deletion-protection   # (sql instances create no acepta --labels fuera de beta)
 asegurar "base $SQL_BASE" "gc sql databases describe $SQL_BASE --instance=$SQL_INSTANCIA" -- \
   gc sql databases create "$SQL_BASE" --instance="$SQL_INSTANCIA"
 
@@ -82,7 +82,7 @@ asegurar "repositorio talentcloud" "gc artifacts repositories describe talentclo
   gc artifacts repositories create talentcloud --repository-format=docker --location="$REGION" \
   --description="Imágenes de TalentCloud AI" --labels=servicio=imagenes,componente=plataforma
 cambiar gc artifacts repositories set-cleanup-policies talentcloud --location="$REGION" \
-  --policy="$NUBE_DIR/politicas/registro-limpieza.json" --no-dry-run
+  --policy="$NUBE_DIR/politicas/registro-limpieza.json"
 
 paso "Cuentas de servicio (una por pieza, sin claves JSON)"
 declare -A CUENTAS=(
