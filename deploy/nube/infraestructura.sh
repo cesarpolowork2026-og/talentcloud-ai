@@ -98,6 +98,9 @@ for cuenta in "${!CUENTAS[@]}"; do
     gc iam service-accounts create "$cuenta" --display-name="${CUENTAS[$cuenta]}"
 done
 
+# Una cuenta recién creada tarda unos segundos en poder recibir permisos.
+[ "$SECO" = "1" ] || sleep 20
+
 paso "Permisos mínimos"
 # Qué secretos lee cada cuenta.
 declare -A SECRETOS_DE=(
