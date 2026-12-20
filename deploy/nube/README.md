@@ -72,9 +72,9 @@ del despliegue.
 1. **Arranque (local, una vez):** `SECO=1 bash deploy/nube/arranque-gcp.sh`, revisar, y sin `SECO`. Igual con
    `arranque-aws.sh` (sesión de administrador de AWS). Crea las cuentas de GitHub, la federación y los secretos.
 2. **GitHub:** crear los entornos `infraestructura` (con revisores obligatorios) y `produccion`; guardar el ARN del
-   rol de AWS como secreto `AWS_ROL_GITHUB` (contiene el número de cuenta).
+   rol de AWS como secreto `AWS_ROL_GITHUB` (contiene el número de cuenta) y crear la variable `NUBE_ACTIVA=false`.
 3. **nube · infraestructura → cimientos** (primero en seco). Cloud SQL tarda 10–15 minutos.
-4. **nube · despliegue** (a mano la primera vez).
+4. **nube · despliegue** (a mano la primera vez). Después, `NUBE_ACTIVA=true`: desde ahí cada push a `main` despliega.
 5. **nube · infraestructura → balanceador.** Registrar en DonDominio `A nube → <IP del balanceador>`. El
    certificado se activa solo cuando el DNS apunta a la IP (15–60 minutos).
 6. **nube · infraestructura → monitoreo** (alertas a talentcloudia@gmail.com y el panel).
@@ -82,7 +82,7 @@ del despliegue.
 
 ## Operación
 
-- **Actualizar:** push a `main`. Cloud Run crea una revisión nueva y pasa el tráfico solo si arranca bien; los
+- **Actualizar:** push a `main` (con `NUBE_ACTIVA=true`; al apagar, se vuelve a `false`). Cloud Run crea una revisión nueva y pasa el tráfico solo si arranca bien; los
   workers se reemplazan de a una VM (primero la nueva).
 - **Volver atrás:** `gcloud run services update-traffic web --to-revisions=<revisión anterior>=100` (inmediato) o
   volver a ejecutar el despliegue de un commit anterior. Si la versión nueva trajo una migración que la anterior no
