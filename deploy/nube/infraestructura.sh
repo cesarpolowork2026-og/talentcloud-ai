@@ -43,7 +43,7 @@ paso "Cloud SQL (PostgreSQL 17, solo IP privada) — tarda 10–15 minutos la pr
 asegurar "instancia $SQL_INSTANCIA" "gc sql instances describe $SQL_INSTANCIA" -- \
   gc sql instances create "$SQL_INSTANCIA" \
   --database-version=POSTGRES_17 --edition=ENTERPRISE --tier="$SQL_TIPO" \
-  --region="$REGION" --zone="$ZONA" --availability-type=ZONAL \
+  --zone="$ZONA" --availability-type=ZONAL \
   --storage-type=SSD --storage-size=10 --storage-auto-increase --storage-auto-increase-limit=50 \
   --no-assign-ip --network="$RED_ID" --enable-google-private-path --ssl-mode=ENCRYPTED_ONLY \
   --backup-start-time=08:00 --enable-point-in-time-recovery --retained-transaction-log-days=7 \
