@@ -1,0 +1,64 @@
+# Cloud Run · web: dos contenedores en la misma instancia. Caddy recibe en el 8080 (archivos estáticos y cabeceras)
+# y pasa PHP a PHP-FPM por 127.0.0.1:9000. Solo acepta tráfico del balanceador (Cloud Armor + certificado);
+# sale por la red privada para llegar a Cloud SQL y a los microservicios de entrada interna.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: web
+  labels:
+    servicio: web
+    componente: aplicacion
+  annotations:
+    run.googleapis.com/ingress: internal-and-cloud-load-balancing
+spec:
+  template:
+    metadata:
+      labels:
+        servicio: web
+        componente: aplicacion
+      annotations:
+        autoscaling.knative.dev/minScale: "1"
+        autoscaling.knative.dev/maxScale: "${WEB_MAX_INSTANCIAS}"
+        run.googleapis.com/cpu-throttling: "true"
+        run.googleapis.com/startup-cpu-boost: "true"
+        run.googleapis.com/network-interfaces: '[{"network":"${RED}","subnetwork":"${SUBRED}"}]'
+        run.googleapis.com/vpc-access-egress: all-traffic
+        run.googleapis.com/container-dependencies: '{"caddy":["app"]}'
+    spec:
+      serviceAccountName: ${CUENTA_WEB}
+      containerConcurrency: 20
+      timeoutSeconds: 120
+      containers:
+        - name: caddy
+          image: ${REGISTRO}/web:${VERSION}
+          ports:
+            - name: http1
+              containerPort: 8080
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi
+          env:
+            - name: SITE_ADDRESS
+              value: ":8080"
+            - name: PHP_FPM_ADDRESS
+              value: "127.0.0.1:9000"
+            - name: CADDY_PROXIES_CONFIABLES
+              value: "0.0.0.0/0 ::/0"
+        - name: app
+          image: ${REGISTRO}/app:${VERSION}
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          env:
+            - name: PHP_FPM_MAX_CHILDREN
+              value: "10"
+            {{entorno_laravel}}
+            {{secretos_laravel}}
+          startupProbe:
+            tcpSocket:
+              port: 9000
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 30

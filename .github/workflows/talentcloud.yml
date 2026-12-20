@@ -1,6 +1,8 @@
 name: talentcloud
 
 on:
+  # El despliegue a la nube (nube-despliegue.yml) reutiliza estas pruebas antes de publicar imágenes.
+  workflow_call:
   push:
     paths: ['talentcloud/**', 'talentcloud-ai/contrato/**', 'talentcloud-matching/contrato/**', 'talentcloud-matching/evaluacion/conjunto.json', 'talentcloud-matching/tests/datos/cvs/**', '.github/workflows/talentcloud.yml']
   pull_request:

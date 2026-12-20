@@ -1,0 +1,6 @@
+# Todo lo que llega por http (puerto 80) se redirige a https con un 301, conservando la ruta y la consulta.
+name: talentcloud-a-https
+defaultUrlRedirect:
+  httpsRedirect: true
+  stripQuery: false
+  redirectResponseCode: MOVED_PERMANENTLY_DEFAULT

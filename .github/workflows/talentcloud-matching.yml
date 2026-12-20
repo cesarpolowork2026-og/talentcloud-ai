@@ -1,6 +1,8 @@
 name: talentcloud-matching
 
 on:
+  # El despliegue a la nube (nube-despliegue.yml) reutiliza estas pruebas antes de publicar imágenes.
+  workflow_call:
   push:
     paths: ['talentcloud-matching/**', 'talentcloud-ai/src/**', '.github/workflows/talentcloud-matching.yml']
   pull_request:

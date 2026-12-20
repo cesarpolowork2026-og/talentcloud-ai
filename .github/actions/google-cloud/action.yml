@@ -1,0 +1,22 @@
+name: Google Cloud sin claves
+description: >-
+  Inicia sesión en Google Cloud con Workload Identity Federation (el token OIDC de esta ejecución se cambia por una
+  credencial temporal de la cuenta indicada) e instala gcloud. No hay claves guardadas en GitHub.
+
+inputs:
+  cuenta:
+    description: Cuenta de servicio (tc-infraestructura o tc-despliegue)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: google-github-actions/auth@v2
+      with:
+        # Identificadores públicos (no son credenciales): el pool solo acepta tokens de este repositorio y cada
+        # cuenta solo los de su entorno de GitHub («infraestructura» o «produccion»).
+        workload_identity_provider: projects/669649358013/locations/global/workloadIdentityPools/github/providers/github
+        service_account: ${{ inputs.cuenta }}
+    - uses: google-github-actions/setup-gcloud@v2
+    - shell: bash
+      run: gcloud config set project talentcloud-prod-2026 --quiet

@@ -1,0 +1,32 @@
+{
+  "displayName": "Errores 5xx en la web",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Más de 10 respuestas 5xx en 5 minutos",
+      "conditionThreshold": {
+        "filter": "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"web\" AND metric.label.response_code_class=\"5xx\"",
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 10,
+        "duration": "0s",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_SUM",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ]
+      }
+    }
+  ],
+  "documentation": {
+    "content": "La web devolvió más de 10 errores 5xx en 5 minutos. Ver Error Reporting y los registros con severity>=ERROR.",
+    "mimeType": "text/markdown"
+  },
+  "notificationChannels": [
+    "__CANAL__"
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  }
+}

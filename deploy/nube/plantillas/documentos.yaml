@@ -1,0 +1,47 @@
+# Cloud Run · documentos: convierte el PDF/DOCX del CV en texto. Es el RESPALDO del de AWS Lambda (si Lambda falla,
+# Laravel prueba este y, al final, su lector local). Escala a cero.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: documentos
+  labels:
+    servicio: documentos
+    componente: documentos
+  annotations:
+    run.googleapis.com/ingress: internal
+spec:
+  template:
+    metadata:
+      labels:
+        servicio: documentos
+        componente: documentos
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "2"
+        run.googleapis.com/cpu-throttling: "true"
+        run.googleapis.com/startup-cpu-boost: "true"
+    spec:
+      serviceAccountName: ${CUENTA_DOCUMENTOS}
+      containerConcurrency: 4
+      timeoutSeconds: 60
+      containers:
+        - name: documentos
+          image: ${REGISTRO}/documentos:${VERSION}
+          ports:
+            - name: http1
+              containerPort: 8080
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          env:
+            - name: DOCUMENTOS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: clave-documentos-gcp
+                  key: latest
+          startupProbe:
+            httpGet:
+              path: /health
+            periodSeconds: 5
+            failureThreshold: 12

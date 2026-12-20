@@ -1,0 +1,44 @@
+name: nube · apagado
+
+# Apaga el producto en Google Cloud al terminar el periodo: respaldo final de la base en el bucket y borrado de todo lo
+# que cobra por hora. Exige escribir APAGAR y la aprobación del entorno «infraestructura».
+# La parte de AWS se apaga en local con deploy/nube/apagado-aws.sh.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacion:
+        description: Escribe APAGAR para confirmar
+        type: string
+        required: true
+      borrar_todo:
+        description: Borrar también el bucket (CV y respaldo), las imágenes y los secretos (irreversible)
+        type: boolean
+        default: false
+      seco:
+        description: Solo mostrar los comandos, sin borrar nada
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: nube-infraestructura
+  cancel-in-progress: false
+
+jobs:
+  apagado:
+    if: ${{ inputs.confirmacion == 'APAGAR' }}
+    runs-on: ubuntu-latest
+    environment: infraestructura
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/google-cloud
+        with:
+          cuenta: tc-infraestructura@talentcloud-prod-2026.iam.gserviceaccount.com
+      - env:
+          SECO: ${{ inputs.seco && '1' || '0' }}
+          BORRAR_TODO: ${{ inputs.borrar_todo && '1' || '0' }}
+        run: bash deploy/nube/apagado.sh

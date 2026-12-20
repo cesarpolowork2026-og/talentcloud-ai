@@ -1,0 +1,35 @@
+{
+  "displayName": "La web no responde",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Chequeo de /login fallido",
+      "conditionThreshold": {
+        "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\" AND metric.label.check_id=\"__UPTIME__\"",
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 1,
+        "duration": "120s",
+        "aggregations": [
+          {
+            "alignmentPeriod": "60s",
+            "perSeriesAligner": "ALIGN_NEXT_OLDER",
+            "crossSeriesReducer": "REDUCE_COUNT_FALSE",
+            "groupByFields": [
+              "resource.label.host"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "documentation": {
+    "content": "El chequeo de disponibilidad de /login falla desde más de una región durante 2 minutos. Revisar el servicio web de Cloud Run, Cloud SQL y el balanceador.",
+    "mimeType": "text/markdown"
+  },
+  "notificationChannels": [
+    "__CANAL__"
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  }
+}

@@ -1,0 +1,58 @@
+# Cloud Run · matching: califica cada requisito de la vacante y llama al de análisis por la red privada, con un
+# token de identidad de su cuenta de servicio (IAM) además de la clave. Escala a cero cuando no se usa.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: matching
+  labels:
+    servicio: matching
+    componente: ia
+  annotations:
+    run.googleapis.com/ingress: internal
+spec:
+  template:
+    metadata:
+      labels:
+        servicio: matching
+        componente: ia
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "2"
+        run.googleapis.com/cpu-throttling: "true"
+        run.googleapis.com/startup-cpu-boost: "true"
+        run.googleapis.com/network-interfaces: '[{"network":"${RED}","subnetwork":"${SUBRED}"}]'
+        run.googleapis.com/vpc-access-egress: all-traffic
+    spec:
+      serviceAccountName: ${CUENTA_MATCHING}
+      containerConcurrency: 8
+      timeoutSeconds: 60
+      containers:
+        - name: matching
+          image: ${REGISTRO}/matching:${VERSION}
+          ports:
+            - name: http1
+              containerPort: 8080
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          env:
+            - name: MATCHING_ANALISIS_URL
+              value: ${URL_ANALISIS}
+            - name: MATCHING_AUTENTICACION_IAM
+              value: "true"
+            - name: MATCHING_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: clave-matching
+                  key: latest
+            - name: MATCHING_ANALISIS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: clave-analisis
+                  key: latest
+          startupProbe:
+            httpGet:
+              path: /health
+            periodSeconds: 5
+            failureThreshold: 12

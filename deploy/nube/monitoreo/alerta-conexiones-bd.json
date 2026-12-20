@@ -1,0 +1,32 @@
+{
+  "displayName": "Conexiones a la base cerca del máximo",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Más de 80 conexiones (máximo 100)",
+      "conditionThreshold": {
+        "filter": "metric.type=\"cloudsql.googleapis.com/database/postgresql/num_backends\" AND resource.type=\"cloudsql_database\"",
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 80,
+        "duration": "300s",
+        "aggregations": [
+          {
+            "alignmentPeriod": "60s",
+            "perSeriesAligner": "ALIGN_MEAN",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ]
+      }
+    }
+  ],
+  "documentation": {
+    "content": "Más de 80 conexiones durante 5 minutos. Revisar cuántas instancias de web hay y el pm.max_children de PHP-FPM.",
+    "mimeType": "text/markdown"
+  },
+  "notificationChannels": [
+    "__CANAL__"
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  }
+}

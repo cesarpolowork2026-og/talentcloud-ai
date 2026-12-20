@@ -1,0 +1,219 @@
+name: nube · despliegue
+
+# CI/CD a Google Cloud (todo el producto) y AWS (documentos en Lambda), sin claves guardadas en GitHub:
+#   pruebas → imágenes (Artifact Registry y ECR) → microservicios y Lambda → migraciones → web y workers → verificación
+# Cada push a main que toque el producto despliega esa versión (etiqueta = commit). También se lanza a mano.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'talentcloud/**'
+      - 'talentcloud-ai/**'
+      - 'talentcloud-matching/**'
+      - 'talentcloud-documentos/**'
+      - 'deploy/nube/**'
+      - '.github/workflows/nube-despliegue.yml'
+      - '.github/actions/google-cloud/**'
+  workflow_dispatch:
+    inputs:
+      solo_verificar:
+        description: Solo ejecutar la verificación (sin desplegar)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write   # token OIDC para Google (Workload Identity Federation) y AWS (rol con OIDC)
+
+concurrency:
+  group: nube-despliegue
+  cancel-in-progress: false   # nunca cortar un despliegue a la mitad
+
+env:
+  VERSION: ${{ github.sha }}
+  REGISTRO: southamerica-west1-docker.pkg.dev/talentcloud-prod-2026/talentcloud
+  CUENTA: tc-despliegue@talentcloud-prod-2026.iam.gserviceaccount.com
+
+jobs:
+  # — 1. Pruebas (las mismas del CI de cada componente) —
+  pruebas-aplicacion:
+    if: ${{ !inputs.solo_verificar }}
+    uses: ./.github/workflows/talentcloud.yml
+  pruebas-analisis:
+    if: ${{ !inputs.solo_verificar }}
+    uses: ./.github/workflows/talentcloud-ai.yml
+  pruebas-matching:
+    if: ${{ !inputs.solo_verificar }}
+    uses: ./.github/workflows/talentcloud-matching.yml
+  pruebas-documentos:
+    if: ${{ !inputs.solo_verificar }}
+    uses: ./.github/workflows/talentcloud-documentos.yml
+
+  # — 2. Imágenes en Artifact Registry (etiqueta = commit) —
+  imagenes:
+    needs: [pruebas-aplicacion, pruebas-analisis, pruebas-matching, pruebas-documentos]
+    runs-on: ubuntu-latest
+    environment: produccion
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { nombre: app, contexto: talentcloud, target: app }
+          - { nombre: web, contexto: talentcloud, target: web }
+          - { nombre: analisis, contexto: talentcloud-ai, target: '' }
+          - { nombre: matching, contexto: talentcloud-matching, target: '' }
+          - { nombre: documentos, contexto: talentcloud-documentos, target: final }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/google-cloud
+        with:
+          cuenta: ${{ env.CUENTA }}
+      - run: gcloud auth configure-docker southamerica-west1-docker.pkg.dev --quiet
+      - uses: docker/setup-buildx-action@v3
+      - id: imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.contexto }}
+          target: ${{ matrix.target }}
+          push: true
+          provenance: false
+          tags: ${{ env.REGISTRO }}/${{ matrix.nombre }}:${{ env.VERSION }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.nombre }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.nombre }}
+      - name: Evidencia
+        run: |
+          echo "- \`${{ matrix.nombre }}:${VERSION::12}\` → \`${{ steps.imagen.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # — 3a. AWS Lambda: documentos (segunda nube). Se omite si aún no existe el rol de AWS. —
+  lambda:
+    needs: [pruebas-documentos]
+    if: ${{ !cancelled() && (inputs.solo_verificar || needs.pruebas-documentos.result == 'success') }}
+    runs-on: ubuntu-latest
+    environment: produccion
+    timeout-minutes: 30
+    outputs:
+      url: ${{ steps.lambda.outputs.url || steps.url.outputs.url }}
+    env:
+      AWS_ROL: ${{ secrets.AWS_ROL_GITHUB }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: ¿Hay rol de AWS?
+        id: aws
+        run: echo "hay=$([ -n "$AWS_ROL" ] && echo si || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.aws.outputs.hay == 'si'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROL_GITHUB }}
+          aws-region: us-east-2
+          role-session-name: talentcloud-despliegue
+      - if: steps.aws.outputs.hay == 'si'
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - if: steps.aws.outputs.hay == 'si'
+        uses: ./.github/actions/google-cloud
+        with:
+          cuenta: ${{ env.CUENTA }}
+      - if: steps.aws.outputs.hay == 'si'
+        uses: docker/setup-buildx-action@v3
+      - if: steps.aws.outputs.hay == 'si' && !inputs.solo_verificar
+        uses: docker/build-push-action@v6
+        with:
+          context: talentcloud-documentos
+          target: lambda
+          push: true
+          provenance: false   # Lambda no acepta índices de imágenes
+          platforms: linux/amd64
+          tags: ${{ steps.ecr.outputs.registry }}/talentcloud-documentos:${{ env.VERSION }}
+          cache-from: type=gha,scope=documentos-lambda
+          cache-to: type=gha,mode=max,scope=documentos-lambda
+      - if: steps.aws.outputs.hay == 'si' && !inputs.solo_verificar
+        id: lambda
+        name: Crear o actualizar la Lambda
+        env:
+          IMAGEN: ${{ steps.ecr.outputs.registry }}/talentcloud-documentos:${{ env.VERSION }}
+        run: bash deploy/nube/lambda.sh
+      - if: steps.aws.outputs.hay == 'si' && inputs.solo_verificar
+        id: url
+        name: URL de la Lambda
+        run: |
+          URL=$(aws lambda get-function-url-config --function-name talentcloud-documentos --query FunctionUrl --output text)
+          echo "url=${URL%/}" >> "$GITHUB_OUTPUT"
+      - if: steps.aws.outputs.hay == 'no'
+        run: echo "- AWS aún no configurado; documentos usa solo Cloud Run." >> "$GITHUB_STEP_SUMMARY"
+
+  # — 3b. Microservicios en Cloud Run —
+  microservicios:
+    needs: [imagenes]
+    runs-on: ubuntu-latest
+    environment: produccion
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/google-cloud
+        with:
+          cuenta: ${{ env.CUENTA }}
+      - run: bash deploy/nube/desplegar.sh microservicios
+
+  # — 4. Migraciones (Cloud Run Job, usuario dueño del esquema) —
+  migraciones:
+    needs: [microservicios, lambda]
+    runs-on: ubuntu-latest
+    environment: produccion
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/google-cloud
+        with:
+          cuenta: ${{ env.CUENTA }}
+      - env:
+          LAMBDA_URL: ${{ needs.lambda.outputs.url }}
+        run: bash deploy/nube/desplegar.sh migraciones
+
+  # — 5. Web y workers, con la base ya migrada —
+  web:
+    needs: [migraciones, lambda]
+    runs-on: ubuntu-latest
+    environment: produccion
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/google-cloud
+        with:
+          cuenta: ${{ env.CUENTA }}
+      - env:
+          LAMBDA_URL: ${{ needs.lambda.outputs.url }}
+        run: bash deploy/nube/desplegar.sh web
+
+  workers:
+    needs: [migraciones, lambda]
+    runs-on: ubuntu-latest
+    environment: produccion
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/google-cloud
+        with:
+          cuenta: ${{ env.CUENTA }}
+      - env:
+          LAMBDA_URL: ${{ needs.lambda.outputs.url }}
+        run: bash deploy/nube/desplegar.sh workers
+
+  # — 6. Verificación (también se lanza sola con «solo_verificar») —
+  verificar:
+    needs: [web, workers, lambda]
+    if: ${{ !cancelled() && (inputs.solo_verificar || (needs.web.result == 'success' && needs.workers.result == 'success')) }}
+    runs-on: ubuntu-latest
+    environment: produccion
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/google-cloud
+        with:
+          cuenta: ${{ env.CUENTA }}
+      - env:
+          LAMBDA_URL: ${{ needs.lambda.outputs.url }}
+        run: bash deploy/nube/desplegar.sh verificar

@@ -1,0 +1,32 @@
+{
+  "displayName": "La IA no responde (matching con el análisis básico)",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Más de 10 en 15 minutos",
+      "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/talentcloud_matching_basico\"",
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 10,
+        "duration": "0s",
+        "aggregations": [
+          {
+            "alignmentPeriod": "900s",
+            "perSeriesAligner": "ALIGN_SUM",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ]
+      }
+    }
+  ],
+  "documentation": {
+    "content": "Más de 10 matchings resueltos con el análisis básico en 15 minutos: el servicio de matching o el de análisis no responde. Se rehacen con «Rehacer con IA».",
+    "mimeType": "text/markdown"
+  },
+  "notificationChannels": [
+    "__CANAL__"
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  }
+}

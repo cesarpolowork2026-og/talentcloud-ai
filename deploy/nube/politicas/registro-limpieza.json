@@ -1,0 +1,12 @@
+[
+  {
+    "name": "conservar-recientes",
+    "action": { "type": "Keep" },
+    "mostRecentVersions": { "keepCount": 10 }
+  },
+  {
+    "name": "borrar-antiguas",
+    "action": { "type": "Delete" },
+    "condition": { "olderThan": "2592000s" }
+  }
+]

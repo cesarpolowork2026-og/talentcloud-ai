@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 /*
  * Detrás del balanceador de Google y de Caddy, X-Forwarded-For llega como «lo que escribió el cliente, IP del cliente,
  * IP del balanceador, salto anterior». La IP debe ser la del cliente: los límites por IP (inicio de sesión, «olvidé mi
- * contraseña», registros) dependen de ella. Configuración de deploy/nube/app.env.example.
+ * contraseña», registros) dependen de ella. Configuración de deploy/nube/laravel.env.
  */
 
 const IP_DEL_BALANCEADOR = '34.120.5.5';

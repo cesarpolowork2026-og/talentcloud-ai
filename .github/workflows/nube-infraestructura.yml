@@ -1,0 +1,62 @@
+name: nube · infraestructura
+
+# Crea (o completa) la infraestructura de Google Cloud con gcloud. Idempotente: lo que ya existe no se toca.
+# Manual y con aprobación: el entorno «infraestructura» exige que alguien del equipo apruebe cada ejecución.
+# Orden la primera vez: cimientos → (despliegue) → balanceador → monitoreo. Ver deploy/nube/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      parte:
+        description: Qué crear o completar
+        type: choice
+        options: [cimientos, balanceador, monitoreo]
+        default: cimientos
+      seco:
+        description: Solo mostrar los comandos, sin cambiar nada
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: nube-infraestructura
+  cancel-in-progress: false
+
+jobs:
+  infraestructura:
+    name: ${{ inputs.parte }}${{ inputs.seco && ' (en seco)' || '' }}
+    runs-on: ubuntu-latest
+    environment: infraestructura
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/google-cloud
+        with:
+          cuenta: tc-infraestructura@talentcloud-prod-2026.iam.gserviceaccount.com
+
+      - name: ${{ inputs.parte }}
+        env:
+          SECO: ${{ inputs.seco && '1' || '0' }}
+        run: |
+          case "${{ inputs.parte }}" in
+            cimientos)   bash deploy/nube/infraestructura.sh ;;
+            balanceador) bash deploy/nube/balanceador.sh ;;
+            monitoreo)   bash deploy/nube/monitoreo.sh ;;
+          esac
+
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo "## Infraestructura · ${{ inputs.parte }}${{ inputs.seco && ' (en seco)' || '' }}"
+            echo
+            echo "- Proyecto: \`talentcloud-prod-2026\` · región \`southamerica-west1\`"
+            echo "- Commit: \`${{ github.sha }}\` · ejecutado por ${{ github.actor }}"
+            if [ "${{ inputs.parte }}" != "cimientos" ] || [ "${{ inputs.seco }}" != "true" ]; then
+              IP=$(gcloud compute addresses describe talentcloud-balanceador --global --format='value(address)' 2>/dev/null || echo '—')
+              echo "- IP del balanceador: \`$IP\`"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

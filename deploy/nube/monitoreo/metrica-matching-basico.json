@@ -1,0 +1,10 @@
+{
+  "name": "talentcloud_matching_basico",
+  "description": "Matchings resueltos con el análisis básico porque la IA no respondió",
+  "filter": "jsonPayload.message=\"Matching con el motor de respaldo\"",
+  "metricDescriptor": {
+    "metricKind": "DELTA",
+    "valueType": "INT64",
+    "unit": "1"
+  }
+}

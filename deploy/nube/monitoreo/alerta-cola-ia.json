@@ -1,0 +1,32 @@
+{
+  "displayName": "Cola de IA acumulada",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Más de 200 trabajos durante 10 minutos",
+      "conditionThreshold": {
+        "filter": "metric.type=\"logging.googleapis.com/user/talentcloud_cola_ia\"",
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 200,
+        "duration": "600s",
+        "aggregations": [
+          {
+            "alignmentPeriod": "60s",
+            "perSeriesAligner": "ALIGN_PERCENTILE_50",
+            "crossSeriesReducer": "REDUCE_MAX"
+          }
+        ]
+      }
+    }
+  ],
+  "documentation": {
+    "content": "La cola de IA tiene más de 200 trabajos esperando durante 10 minutos. Revisar los workers (MIG) y el servicio de análisis.",
+    "mimeType": "text/markdown"
+  },
+  "notificationChannels": [
+    "__CANAL__"
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  }
+}

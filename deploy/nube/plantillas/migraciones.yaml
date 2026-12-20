@@ -1,0 +1,34 @@
+# Cloud Run Job · migraciones: misma imagen que la web, con el usuario DUEÑO del esquema (la web y los workers usan
+# talentcloud_app, que solo lee y escribe datos). También corre tareas puntuales (crear el usuario de la app,
+# sembrar la demo) cambiando sus argumentos al ejecutarlo.
+apiVersion: run.googleapis.com/v1
+kind: Job
+metadata:
+  name: migraciones
+  labels:
+    servicio: migraciones
+    componente: aplicacion
+spec:
+  template:
+    metadata:
+      annotations:
+        run.googleapis.com/network-interfaces: '[{"network":"${RED}","subnetwork":"${SUBRED}"}]'
+        run.googleapis.com/vpc-access-egress: all-traffic
+    spec:
+      taskCount: 1
+      template:
+        spec:
+          serviceAccountName: ${CUENTA_MIGRACIONES}
+          timeoutSeconds: 1800
+          maxRetries: 0
+          containers:
+            - name: app
+              image: ${REGISTRO}/app:${VERSION}
+              args: ["php", "artisan", "migrate", "--force"]
+              resources:
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              env:
+                {{entorno_laravel}}
+                {{secretos_laravel}}

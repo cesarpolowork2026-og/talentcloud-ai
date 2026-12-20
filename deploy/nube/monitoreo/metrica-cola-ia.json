@@ -1,0 +1,18 @@
+{
+  "name": "talentcloud_cola_ia",
+  "description": "Trabajos en espera en la cola de IA (lo registra el programador cada minuto)",
+  "filter": "jsonPayload.message=\"Profundidad de las colas\"",
+  "metricDescriptor": {
+    "metricKind": "DELTA",
+    "valueType": "DISTRIBUTION",
+    "unit": "1"
+  },
+  "valueExtractor": "EXTRACT(jsonPayload.contexto.ia)",
+  "bucketOptions": {
+    "exponentialBuckets": {
+      "numFiniteBuckets": 10,
+      "growthFactor": 2,
+      "scale": 1
+    }
+  }
+}
