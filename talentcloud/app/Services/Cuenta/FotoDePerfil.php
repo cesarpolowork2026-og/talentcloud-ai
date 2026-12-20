@@ -4,6 +4,7 @@ namespace App\Services\Cuenta;
 
 use App\Models\User;
 use App\Services\Vacantes\OperacionNoPermitida;
+use App\Support\Archivos\ArchivoSubido;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,10 @@ class FotoDePerfil
 
     public function guardar(User $user, UploadedFile $archivo): void
     {
-        $contenido = self::procesar((string) $archivo->getRealPath());
+        // GD lee rutas: si la subida temporal está en un bucket, se trabaja sobre una copia local.
+        [$rutaLocal, $copia] = ArchivoSubido::rutaLocal($archivo);
+        $contenido = self::procesar($rutaLocal);
+        unset($copia);
         $ruta = 'fotos/'.$user->id.'-'.Str::random(24).'.jpg';
         self::disco()->put($ruta, $contenido);
 

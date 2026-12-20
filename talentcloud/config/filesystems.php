@@ -40,15 +40,44 @@ return [
             'report' => false,
         ],
 
-        // CVs: privados, nunca servidos por URL pública. Se descargan por
-        // CvController tras autorizar. En producción: bucket privado (día 19).
-        'cvs' => [
+        // CVs y fotos de perfil: privados, nunca servidos por URL pública (se descargan por DescargarCvController y
+        // FotoDePerfilController tras autorizar). Cada CV guarda el NOMBRE del disco («cvs»), así que el nombre no
+        // cambia: ARCHIVOS_DRIVER=gcs lo lleva a un bucket privado de Cloud Storage (con varias instancias de la
+        // aplicación no puede ser el disco de una de ellas) y los archivos se copian con la misma ruta relativa.
+        'cvs' => env('ARCHIVOS_DRIVER', 'local') === 'gcs' ? [
+            'driver' => 'gcs',
+            'bucket' => env('ARCHIVOS_BUCKET'),
+            'prefix' => 'cvs',
+            'project_id' => env('GOOGLE_CLOUD_PROJECT'),
+            'api_endpoint' => env('ARCHIVOS_GCS_ENDPOINT'),
+            'throw' => true,
+            'report' => true,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/private/cvs'),
             'serve' => false,
             'visibility' => 'private',
             'throw' => true,
             'report' => true,
+        ],
+
+        // Subidas temporales de Livewire (LIVEWIRE_DISCO_TEMPORAL=subidas). En la nube van al mismo bucket, con su
+        // propio prefijo: la petición que sube el archivo y la que lo guarda pueden llegar a instancias distintas. Una
+        // regla de ciclo de vida del bucket borra lo que quede en «subidas/» tras un día.
+        'subidas' => env('ARCHIVOS_DRIVER', 'local') === 'gcs' ? [
+            'driver' => 'gcs',
+            'bucket' => env('ARCHIVOS_BUCKET'),
+            'prefix' => 'subidas',
+            'project_id' => env('GOOGLE_CLOUD_PROJECT'),
+            'api_endpoint' => env('ARCHIVOS_GCS_ENDPOINT'),
+            'throw' => true,
+            'report' => true,
+        ] : [
+            'driver' => 'local',
+            'root' => storage_path('app/private/subidas'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
         ],
 
         'public' => [

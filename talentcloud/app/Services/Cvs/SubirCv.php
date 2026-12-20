@@ -8,6 +8,7 @@ use App\Models\Candidato;
 use App\Models\Cv;
 use App\Models\User;
 use App\Services\Vacantes\OperacionNoPermitida;
+use App\Support\Archivos\ArchivoSubido;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
@@ -37,7 +38,8 @@ class SubirCv
         $disco = config('talentcloud.cvs.disco');
         $ruta = 'candidatos/'.$candidato->id.'/'.Str::uuid().'.'.$extension;
 
-        Storage::disk($disco)->putFileAs(dirname($ruta), $archivo, basename($ruta));
+        // Por flujo y no con putFileAs(): en la nube la subida temporal está en un bucket, no en este servidor.
+        Storage::disk($disco)->put($ruta, ArchivoSubido::flujo($archivo));
 
         $cv = Cv::create([
             'candidato_id' => $candidato->id,

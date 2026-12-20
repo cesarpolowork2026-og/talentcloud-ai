@@ -23,6 +23,7 @@ use App\Pagos\PasarelaDePago;
 use App\Pagos\PasarelaStripe;
 use App\Services\Cvs\Extraccion\HttpServicioDeDocumentos;
 use App\Services\Cvs\Extraccion\ServicioDeDocumentos;
+use App\Support\Archivos\DiscoGcs;
 use App\Support\CacheDeResumenes;
 use App\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -34,6 +35,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use LogicException;
@@ -110,6 +112,9 @@ class AppServiceProvider extends ServiceProvider
 
         // API pública: 60 peticiones por minuto y por IP.
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
+
+        // Cloud Storage (driver «gcs»), para los CV, las fotos y las subidas temporales en la nube.
+        Storage::extend('gcs', fn ($app, array $config) => DiscoGcs::crear($config));
 
         $this->confiarEnLosProxies();
         $this->invalidarResumenes();

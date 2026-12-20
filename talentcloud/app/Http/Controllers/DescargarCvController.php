@@ -10,8 +10,9 @@ use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Descarga autorizada de un CV. Nunca hay URL pública del archivo: en disco
- * local se transmite; en un bucket, se redirige a una URL firmada de 5 minutos.
+ * Descarga autorizada de un CV. Nunca hay URL pública del archivo: en disco local y en Cloud Storage se transmite
+ * a través de la aplicación (en Cloud Storage, firmar una URL exigiría permiso para firmar con la cuenta de servicio);
+ * en S3 se redirige a una URL firmada de 5 minutos.
  */
 class DescargarCvController extends Controller
 {
@@ -20,9 +21,9 @@ class DescargarCvController extends Controller
         Gate::authorize('view', $cv);
 
         $disco = Storage::disk($cv->disco);
-        $esLocal = config("filesystems.disks.{$cv->disco}.driver") === 'local';
+        $enS3 = config("filesystems.disks.{$cv->disco}.driver") === 's3';
 
-        if (! $esLocal && $disco->providesTemporaryUrls()) {
+        if ($enS3 && $disco->providesTemporaryUrls()) {
             return redirect()->away($disco->temporaryUrl($cv->ruta, now()->addMinutes(5), [
                 'ResponseContentDisposition' => self::disposicion($cv->nombre_original),
             ]));

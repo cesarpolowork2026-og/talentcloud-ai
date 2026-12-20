@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Support\Archivos\ArchivoSubido;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
@@ -31,20 +32,25 @@ class ArchivoDeCv implements ValidationRule
 
     private function esPdf(UploadedFile $archivo): bool
     {
-        $inicio = @file_get_contents($archivo->getRealPath(), false, null, 0, 1024);
+        [$ruta, $copia] = ArchivoSubido::rutaLocal($archivo);
+        $inicio = @file_get_contents($ruta, false, null, 0, 1024);
+        unset($copia);
 
         return is_string($inicio) && str_contains($inicio, '%PDF-');
     }
 
     private function esDocx(UploadedFile $archivo): bool
     {
+        // ZipArchive lee rutas: si la subida temporal está en un bucket, se trabaja sobre una copia local.
+        [$ruta, $copia] = ArchivoSubido::rutaLocal($archivo);
         $zip = new ZipArchive;
-        if ($zip->open($archivo->getRealPath(), ZipArchive::RDONLY) !== true) {
+        if ($zip->open($ruta, ZipArchive::RDONLY) !== true) {
             return false;
         }
 
         $esWord = $zip->locateName('[Content_Types].xml') !== false && $zip->locateName('word/document.xml') !== false;
         $zip->close();
+        unset($copia);
 
         return $esWord;
     }
