@@ -32,9 +32,15 @@ else
 fi
 
 paso "Servicio de backend (con registro de cada petición)"
+# Sin --protocol: con un NEG sin servidor (Cloud Run), gcloud fijaría un nombre de puerto que Google rechaza al
+# agregar el NEG («Port name is not supported…»). Un backend vacío que quedó así de un intento anterior se recrea.
+if [ -n "$(gc compute backend-services describe talentcloud-web --global --format='value(portName)' 2>/dev/null || true)" ] &&
+   [ -z "$(gc compute backend-services describe talentcloud-web --global --format='value(backends[].group)' 2>/dev/null || true)" ]; then
+  cambiar gc compute backend-services delete talentcloud-web --global
+fi
 asegurar "backend talentcloud-web" "gc compute backend-services describe talentcloud-web --global" -- \
   gc compute backend-services create talentcloud-web --global --load-balancing-scheme=EXTERNAL_MANAGED \
-  --protocol=HTTPS --enable-logging --logging-sample-rate=1
+  --enable-logging --logging-sample-rate=1
 # Cloud Armor se asocia con update (create no acepta --security-policy).
 if [ "${CLOUD_ARMOR:-0}" = "1" ] && ! grep -q 'securityPolicies/talentcloud-web$' <<<"$(gc compute backend-services describe talentcloud-web --global --format='value(securityPolicy)' 2>/dev/null || true)"; then
   cambiar gc compute backend-services update talentcloud-web --global --security-policy=talentcloud-web
