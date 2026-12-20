@@ -70,12 +70,15 @@ class AppServiceProvider extends ServiceProvider
             apiKeyMatching: config('talentcloud.ia.matching_api_key') ?: null,
         ));
 
-        // Microservicio de documentos (DOCUMENTOS_HABILITADO); LectorDeCv vuelve al lector local si no responde.
+        // Microservicio de documentos (DOCUMENTOS_HABILITADO), con un respaldo opcional en otra plataforma;
+        // LectorDeCv vuelve al lector local si ninguno responde.
         $this->app->bind(ServicioDeDocumentos::class, fn () => new HttpServicioDeDocumentos(
             habilitado: (bool) config('talentcloud.documentos.habilitado'),
             url: (string) config('talentcloud.documentos.url'),
             apiKey: config('talentcloud.documentos.api_key') ?: null,
             timeout: (int) config('talentcloud.documentos.timeout'),
+            urlRespaldo: config('talentcloud.documentos.url_respaldo') ?: null,
+            apiKeyRespaldo: config('talentcloud.documentos.api_key_respaldo') ?: null,
         ));
 
         // Pasarela de pago (PAGOS_PASARELA). Solo se resuelve con el cobro en línea habilitado.

@@ -57,6 +57,10 @@ return [
         'habilitado' => (bool) env('DOCUMENTOS_HABILITADO', false),
         'url' => env('DOCUMENTOS_URL', 'http://127.0.0.1:8003'),
         'api_key' => env('DOCUMENTOS_API_KEY'),
+        // Respaldo del mismo servicio en otra plataforma (en la nube: el principal en AWS Lambda y el respaldo en
+        // Cloud Run). Si el principal no responde se prueba este, y si tampoco, el lector local.
+        'url_respaldo' => env('DOCUMENTOS_URL_RESPALDO'),
+        'api_key_respaldo' => env('DOCUMENTOS_RESPALDO_API_KEY'),
         'timeout' => (int) env('DOCUMENTOS_TIMEOUT', 30),
     ],
 
@@ -163,6 +167,16 @@ return [
         // El logo de la cabecera de los correos. Gmail y Outlook descargan las imágenes desde sus servidores:
         // con APP_URL=http://localhost no lo alcanzan y el logo sale roto. En local se apunta a la copia pública.
         'logo_url' => env('CORREO_LOGO_URL'),
+    ],
+
+    /*
+    | Nube (Google Cloud). `proyecto` arma el enlace de cada línea del registro con su traza (Cloud Logging y Cloud
+    | Trace). Con `autenticacion_iam`, las llamadas a servicios de Cloud Run (*.run.app) llevan un token de identidad
+    | de la cuenta de servicio (lo exige su IAM, `run.invoker`), además de su clave de API. Nunca se envía a otro host.
+    */
+    'nube' => [
+        'proyecto' => env('GOOGLE_CLOUD_PROJECT'),
+        'autenticacion_iam' => (bool) env('NUBE_AUTENTICACION_IAM', false),
     ],
 
 ];

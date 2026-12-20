@@ -6,6 +6,7 @@ use App\DTO\EstadoDeServicio;
 use App\Enums\MotorMatching;
 use App\Models\Postulacion;
 use App\Support\IdDePeticion;
+use App\Support\Nube\CabecerasInternas;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -54,7 +55,7 @@ class EstadoDeLosServicios
                 ->acceptJson()
                 ->timeout(self::ESPERA_SEGUNDOS)
                 ->connectTimeout(self::ESPERA_SEGUNDOS)
-                ->withHeaders([IdDePeticion::CABECERA => $id])
+                ->withHeaders([...CabecerasInternas::para($servicios[$clave]['url']), IdDePeticion::CABECERA => $id])
                 ->get(rtrim($servicios[$clave]['url'], '/').'/health'),
             array_keys($servicios),
         ));

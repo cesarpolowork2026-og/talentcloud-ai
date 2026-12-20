@@ -2,27 +2,42 @@
 
 namespace App\Services\Cvs\Extraccion;
 
-use App\Support\IdDePeticion;
+use App\Support\Nube\CabecerasInternas;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Cliente HTTP del microservicio de documentos. Sin reintentos: si falla, el respaldo (lector local) es inmediato.
+ * Cliente HTTP del microservicio de documentos. Sin reintentos: si falla, el respaldo es inmediato.
+ *
+ * Admite el mismo servicio en dos plataformas (en la nube: principal en AWS Lambda, respaldo en Cloud Run). Se prueba
+ * en orden; si ninguno responde, `LectorDeCv` usa el lector local. Un archivo ilegible no se reintenta en el otro:
+ * es un problema del archivo, no del servicio. Cada llamada registra en qué plataforma se leyó el CV.
  *
  * Los rechazos del servicio (413, 415, 422) se traducen a los mensajes que ya muestra la aplicación, nunca al texto
  * que llegue por la red. Una petición que el servicio no entiende (clave, campo) es un error de configuración, no del
- * archivo: se registra y el CV se lee con el lector local.
+ * archivo: se registra y se pasa al siguiente destino.
  */
 class HttpServicioDeDocumentos implements ServicioDeDocumentos
 {
+    /** @var list<array{url: string, apiKey: ?string}> */
+    private readonly array $destinos;
+
     public function __construct(
         private readonly bool $habilitado,
-        private readonly string $url,
-        private readonly ?string $apiKey,
+        string $url,
+        ?string $apiKey,
         private readonly int $timeout,
-    ) {}
+        ?string $urlRespaldo = null,
+        ?string $apiKeyRespaldo = null,
+    ) {
+        $destinos = [['url' => $url, 'apiKey' => $apiKey]];
+        if ($urlRespaldo !== null && $urlRespaldo !== '') {
+            $destinos[] = ['url' => $urlRespaldo, 'apiKey' => $apiKeyRespaldo];
+        }
+        $this->destinos = $destinos;
+    }
 
     public function habilitado(): bool
     {
@@ -31,15 +46,50 @@ class HttpServicioDeDocumentos implements ServicioDeDocumentos
 
     public function extraer(string $contenido, string $nombre): string
     {
+        $ultimo = count($this->destinos) - 1;
+
+        foreach ($this->destinos as $indice => $destino) {
+            try {
+                return $this->extraerEn($destino['url'], $destino['apiKey'], $contenido, $nombre);
+            } catch (ServicioDeDocumentosNoDisponible $fallo) {
+                // El último fallo sube a LectorDeCv, que lee el CV con el lector local.
+                if ($indice === $ultimo) {
+                    throw $fallo;
+                }
+
+                Log::warning('Servicio de documentos no disponible; se prueba el respaldo', [
+                    'plataforma' => self::plataforma($destino['url']),
+                    'motivo' => $fallo->getMessage(),
+                ]);
+            }
+        }
+
+        throw ServicioDeDocumentosNoDisponible::fueraDeContrato();
+    }
+
+    /** «aws», «gcp» u «otro», según el host: es lo que muestra el registro (y la prueba de aceptación del multicloud). */
+    public static function plataforma(string $url): string
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        return match (true) {
+            str_ends_with($host, '.amazonaws.com') || str_ends_with($host, '.on.aws') => 'aws',
+            str_ends_with($host, '.run.app') => 'gcp',
+            default => 'otro',
+        };
+    }
+
+    private function extraerEn(string $url, ?string $apiKey, string $contenido, string $nombre): string
+    {
         $inicio = hrtime(true);
 
         try {
-            $respuesta = Http::baseUrl($this->url)
+            $respuesta = Http::baseUrl($url)
                 ->acceptJson()
                 ->timeout($this->timeout)
                 ->connectTimeout(5)
-                ->withHeaders([IdDePeticion::CABECERA => IdDePeticion::actual()])
-                ->when($this->apiKey, fn ($http) => $http->withHeaders(['X-Api-Key' => $this->apiKey]))
+                ->withHeaders(CabecerasInternas::para($url))
+                ->when($apiKey, fn ($http) => $http->withHeaders(['X-Api-Key' => $apiKey]))
                 ->attach('archivo', $contenido, $nombre)
                 ->post('documentos/extraer');
         } catch (ConnectionException $e) {
@@ -48,6 +98,7 @@ class HttpServicioDeDocumentos implements ServicioDeDocumentos
 
         // Solo metadatos: ni el nombre real del archivo ni su texto.
         Log::info('Llamada al microservicio de documentos', [
+            'plataforma' => self::plataforma($url),
             'estado' => $respuesta->status(),
             'bytes' => strlen($contenido),
             'ms' => (int) ((hrtime(true) - $inicio) / 1_000_000),

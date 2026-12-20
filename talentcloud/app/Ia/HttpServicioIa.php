@@ -4,7 +4,7 @@ namespace App\Ia;
 
 use App\Matching\MatchInput;
 use App\Matching\MatchResult;
-use App\Support\IdDePeticion;
+use App\Support\Nube\CabecerasInternas;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -50,7 +50,7 @@ class HttpServicioIa implements ServicioIa
     {
         try {
             return Http::baseUrl($url)->acceptJson()->timeout(5)->connectTimeout(3)
-                ->withHeaders([IdDePeticion::CABECERA => IdDePeticion::actual()])
+                ->withHeaders(CabecerasInternas::para($url))
                 ->get('health')->successful();
         } catch (ConnectionException) {
             return false;
@@ -127,7 +127,7 @@ class HttpServicioIa implements ServicioIa
             ->asJson()
             ->timeout($this->timeout)
             ->connectTimeout(5)
-            ->withHeaders([IdDePeticion::CABECERA => IdDePeticion::actual()])
+            ->withHeaders(CabecerasInternas::para($url))
             ->when($apiKey, fn (PendingRequest $http) => $http->withHeaders(['X-Api-Key' => $apiKey]))
             // Solo los fallos transitorios; un 4xx no mejora reintentando. Sin lanzar: post() decide.
             ->retry(
