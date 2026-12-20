@@ -2,7 +2,8 @@ name: nube · despliegue
 
 # CI/CD a Google Cloud (todo el producto) y AWS (documentos en Lambda), sin claves guardadas en GitHub:
 #   pruebas → imágenes (Artifact Registry y ECR) → microservicios y Lambda → migraciones → web y workers → verificación
-# Cada push a main que toque el producto despliega esa versión (etiqueta = commit). También se lanza a mano.
+# Cada push a main que toque el producto despliega esa versión (etiqueta = commit) si la variable del repositorio
+# NUBE_ACTIVA es «true» (se activa al terminar los cimientos y se apaga con el apagado). También se lanza a mano.
 on:
   push:
     branches: [main]
@@ -37,16 +38,16 @@ env:
 jobs:
   # — 1. Pruebas (las mismas del CI de cada componente) —
   pruebas-aplicacion:
-    if: ${{ !inputs.solo_verificar }}
+    if: ${{ !inputs.solo_verificar && (github.event_name == 'workflow_dispatch' || vars.NUBE_ACTIVA == 'true') }}
     uses: ./.github/workflows/talentcloud.yml
   pruebas-analisis:
-    if: ${{ !inputs.solo_verificar }}
+    if: ${{ !inputs.solo_verificar && (github.event_name == 'workflow_dispatch' || vars.NUBE_ACTIVA == 'true') }}
     uses: ./.github/workflows/talentcloud-ai.yml
   pruebas-matching:
-    if: ${{ !inputs.solo_verificar }}
+    if: ${{ !inputs.solo_verificar && (github.event_name == 'workflow_dispatch' || vars.NUBE_ACTIVA == 'true') }}
     uses: ./.github/workflows/talentcloud-matching.yml
   pruebas-documentos:
-    if: ${{ !inputs.solo_verificar }}
+    if: ${{ !inputs.solo_verificar && (github.event_name == 'workflow_dispatch' || vars.NUBE_ACTIVA == 'true') }}
     uses: ./.github/workflows/talentcloud-documentos.yml
 
   # — 2. Imágenes en Artifact Registry (etiqueta = commit) —
