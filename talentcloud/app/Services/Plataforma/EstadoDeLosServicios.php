@@ -33,6 +33,7 @@ class EstadoDeLosServicios
                 'habilitado' => (bool) config('talentcloud.documentos.habilitado'),
                 'respaldo' => 'Se usa el lector local, que da el mismo texto.',
             ],
+            ...$this->documentosDeRespaldo(),
             'analisis' => [
                 'nombre' => 'Análisis',
                 'funcion' => 'Lee competencias y experiencia del CV y genera los embeddings.',
@@ -99,5 +100,23 @@ class EstadoDeLosServicios
             ->where('ia_sin_cupo', false)
             ->where('match_calculado_at', '>=', now()->subDays(self::DIAS_RESPALDO))
             ->count();
+    }
+
+    /**
+     * El mismo servicio de documentos en otra plataforma (en la nube, Cloud Run detrás de AWS Lambda), si lo hay.
+     *
+     * @return array<string, array{nombre: string, funcion: string, url: string, habilitado: bool, respaldo: string}>
+     */
+    private function documentosDeRespaldo(): array
+    {
+        $url = config('talentcloud.documentos.url_respaldo');
+
+        return is_string($url) && $url !== '' ? ['documentos_respaldo' => [
+            'nombre' => 'Documentos (respaldo)',
+            'funcion' => 'Lee el CV si el servicio principal de documentos no responde.',
+            'url' => $url,
+            'habilitado' => (bool) config('talentcloud.documentos.habilitado'),
+            'respaldo' => 'Se usa el lector local, que da el mismo texto.',
+        ]] : [];
     }
 }

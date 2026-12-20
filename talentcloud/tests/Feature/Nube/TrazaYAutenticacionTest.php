@@ -175,6 +175,16 @@ describe('servicio de documentos en dos plataformas', function () {
         Http::assertSentCount(1);
     });
 
+    it('si la plataforma rechaza el tamaño (sin el código del servicio), lo lee en Cloud Run', function () use ($respuesta, $subir) {
+        Http::fake([
+            '*.on.aws/*' => Http::response(['message' => 'Request Too Long'], 413),
+            '*.run.app/*' => $respuesta(TEXTO_CV_NUBE),
+        ]);
+
+        expect($subir()->estado_procesamiento)->toBe(EstadoProcesamientoCv::Procesado);
+        Http::assertSentCount(2);
+    });
+
     it('reconoce la plataforma por el host', function () {
         expect(HttpServicioDeDocumentos::plataforma('https://abc.lambda-url.us-east-2.on.aws'))->toBe('aws')
             ->and(HttpServicioDeDocumentos::plataforma('https://documentos-abc-tl.a.run.app'))->toBe('gcp')
@@ -205,6 +215,24 @@ describe('formato de Cloud Logging', function () {
                 'peticion_id' => 'abc-123',
                 'contexto' => ['plataforma' => 'aws'],
             ])
-            ->and($json)->not->toHaveKey(Traza::CLAVE);
+            ->and($json)->not->toHaveKey(Traza::CLAVE)
+            ->and($json)->not->toHaveKey('stack_trace');
+    });
+
+    it('marca los errores con excepción para Error Reporting', function () {
+        $registro = new LogRecord(
+            datetime: new DateTimeImmutable,
+            channel: 'production',
+            level: Level::Error,
+            message: 'Falló algo',
+            context: ['exception' => new RuntimeException('Falló algo')],
+        );
+
+        $json = json_decode((new FormatoCloudLogging)->format($registro), true);
+
+        expect($json['severity'])->toBe('ERROR')
+            ->and($json['@type'])->toBe('type.googleapis.com/google.devtools.clouderrorreporting.v1beta1.ReportedErrorEvent')
+            ->and($json['stack_trace'])->toStartWith('PHP Fatal error: RuntimeException: Falló algo in ')
+            ->and($json['stack_trace'])->toContain("\nStack trace:\n#0 ");
     });
 });

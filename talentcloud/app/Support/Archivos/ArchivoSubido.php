@@ -52,7 +52,12 @@ class ArchivoSubido
             throw new RuntimeException('No se pudo crear un archivo temporal.');
         }
 
-        stream_copy_to_stream(self::flujo($archivo), $copia);
+        $origen = self::flujo($archivo);
+        try {
+            stream_copy_to_stream($origen, $copia);
+        } finally {
+            fclose($origen);
+        }
 
         return [stream_get_meta_data($copia)['uri'], $copia];
     }

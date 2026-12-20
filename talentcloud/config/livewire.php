@@ -74,7 +74,9 @@ return [
             'jpg', 'jpeg', 'mpga', 'webp', 'wma',
         ],
         'max_upload_time' => 5, // Max duration (in minutes) before an upload is invalidated...
-        'cleanup' => true, // Should cleanup temporary uploads older than 24 hrs...
+        // Con Cloud Storage la limpieza la hace la regla de ciclo de vida del bucket: la de Livewire recorre todas las
+        // subidas temporales (dos llamadas a la API por archivo) en cada subida.
+        'cleanup' => env('ARCHIVOS_DRIVER', 'local') !== 'gcs', // Should cleanup temporary uploads older than 24 hrs...
     ],
 
     /*

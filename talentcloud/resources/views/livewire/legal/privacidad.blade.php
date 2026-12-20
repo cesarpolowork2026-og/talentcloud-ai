@@ -49,7 +49,7 @@
             <li>Tu foto de perfil la ven esas mismas empresas en tu ficha de candidato; nunca en la revisión a ciegas ni en la búsqueda de talento. La del personal de una empresa, solo su equipo.</li>
             <li>Cada empresa escribe sus propias notas internas y evaluaciones de tu proceso; las demás empresas no las ven.</li>
             <li>El equipo de administración de TalentCloud AI, para dar soporte y supervisar la calidad del análisis.</li>
-            <li>Nuestros proveedores de infraestructura (alojamiento en Google Cloud y envío de correos), que tratan los datos por nuestro encargo y con sus propias garantías de seguridad. Los servidores pueden estar fuera del Perú.</li>
+            <li>Nuestros proveedores de infraestructura, que tratan los datos por nuestro encargo y con sus propias garantías de seguridad: <strong>Google Cloud</strong> (alojamiento de la plataforma, la base de datos, los CV y el análisis con IA, en Chile), <strong>Amazon Web Services</strong> (lectura del texto de los CV, sin guardarlos, y copias de seguridad cifradas, en Estados Unidos) y el servicio de envío de correos. Esto implica una transferencia internacional de datos fuera del Perú.</li>
             @if (\App\Pagos\CobroEnLinea::habilitado())
                 <li>Stripe, procesador de los pagos de los planes, solo con los datos de pago de las empresas descritos en el punto 1. Stripe los trata en Estados Unidos y en otros países (transferencia internacional de datos) con sus propias garantías de seguridad.</li>
             @endif

@@ -73,6 +73,8 @@ it('mover de etapa se refleja al instante en el embudo', function () {
 });
 
 it('una entrevista de hoy y el cierre de una vacante se ven al instante en el resumen', function () {
+    // Al mediodía: cerca de la medianoche, «dentro de una hora» ya sería mañana.
+    $this->travelTo(now()->setTime(12, 0));
     $postulacion = postulacionEnBackend($this, EtapaPostulacion::Entrevista);
     $antes = app(DashboardService::class)->resumen();
 

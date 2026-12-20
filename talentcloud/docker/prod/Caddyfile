@@ -1,6 +1,8 @@
 # SITE_ADDRESS decide el modo:
 #   un dominio o "1-2-3-4.sslip.io"  -> HTTPS automático (Let's Encrypt)
 #   ":80"                            -> HTTP sin certificado (pruebas locales)
+#   ":8080"                          -> Cloud Run (el balanceador termina HTTPS); PHP_FPM_ADDRESS=127.0.0.1:9000,
+#                                       porque PHP-FPM es un contenedor auxiliar (sidecar) de la misma instancia
 {$SITE_ADDRESS:":80"} {
 	root * /var/www/html/public
 	encode zstd gzip
@@ -19,6 +21,6 @@
 	@imagenes path /marca/* /presentacion/* /favicon.ico
 	header @imagenes Cache-Control "public, max-age=86400"
 
-	php_fastcgi app:9000
+	php_fastcgi {$PHP_FPM_ADDRESS:app:9000}
 	file_server
 }

@@ -39,6 +39,7 @@ Configuración por variables de entorno con el prefijo `MATCHING_` (ver `.env.ex
 | `MATCHING_ANALISIS_URL` | Dirección del servicio de análisis. |
 | `MATCHING_ANALISIS_API_KEY` | Clave con la que se llama al servicio de análisis. |
 | `MATCHING_ANALISIS_TIMEOUT` | Segundos de espera (20). |
+| `MATCHING_AUTENTICACION_IAM` | En Cloud Run, envía al servicio de análisis un token de identidad de la cuenta de servicio (IAM `run.invoker`), solo a `https://*.run.app`. |
 | `MATCHING_MODELO_ESPERADO` | Modelo para el que están calibrados los umbrales. |
 
 ## Endpoints

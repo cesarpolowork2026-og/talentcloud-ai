@@ -119,8 +119,10 @@ class HttpServicioDeDocumentos implements ServicioDeDocumentos
         $codigo = $respuesta->json('codigo');
 
         return match (true) {
-            $respuesta->status() === 413 => new ArchivoIlegible('El archivo supera el tamaño permitido.'),
-            $respuesta->status() === 415 => new ArchivoIlegible(LectorDeCv::MENSAJE_FORMATO_NO_ADMITIDO),
+            // Solo si lo dice el servicio con su código: un 413 sin él viene de la plataforma (Lambda admite ~6 MB
+            // por petición y el archivo viaja en base64), y entonces se prueba el respaldo.
+            $respuesta->status() === 413 && $codigo === 'demasiado_grande' => new ArchivoIlegible('El archivo supera el tamaño permitido.'),
+            $respuesta->status() === 415 && $codigo === 'formato_no_admitido' => new ArchivoIlegible(LectorDeCv::MENSAJE_FORMATO_NO_ADMITIDO),
             $respuesta->status() === 422 && $codigo === 'ilegible' => new ArchivoIlegible(
                 $esWord ? ExtractorDocx::MENSAJE_ILEGIBLE : ExtractorPdf::MENSAJE_ILEGIBLE,
             ),

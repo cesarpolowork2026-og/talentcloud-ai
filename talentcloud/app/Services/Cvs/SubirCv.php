@@ -39,7 +39,14 @@ class SubirCv
         $ruta = 'candidatos/'.$candidato->id.'/'.Str::uuid().'.'.$extension;
 
         // Por flujo y no con putFileAs(): en la nube la subida temporal está en un bucket, no en este servidor.
-        Storage::disk($disco)->put($ruta, ArchivoSubido::flujo($archivo));
+        $flujo = ArchivoSubido::flujo($archivo);
+        try {
+            Storage::disk($disco)->put($ruta, $flujo);
+        } finally {
+            if (is_resource($flujo)) {
+                fclose($flujo);
+            }
+        }
 
         $cv = Cv::create([
             'candidato_id' => $candidato->id,

@@ -56,6 +56,16 @@ it('consulta el /health de los tres microservicios con el identificador de petic
     }
 });
 
+it('también consulta el servicio de documentos de respaldo, si lo hay', function () {
+    config(['talentcloud.documentos.url_respaldo' => 'http://documentos-respaldo.test']);
+    fakeDeSalud(caidos: ['documentos-respaldo.test']);
+
+    $servicios = app(EstadoDeLosServicios::class)->servicios();
+
+    expect(array_map(fn ($s) => $s->nombre, $servicios))->toBe(['Documentos', 'Documentos (respaldo)', 'Análisis', 'Matching'])
+        ->and(array_map(fn ($s) => $s->enLinea, $servicios))->toBe([true, false, true, true]);
+});
+
 it('marca sin respuesta al servicio caído y degradado a matching sin análisis', function () {
     fakeDeSalud(caidos: ['analisis.test'], matchingEstado: 'degradado');
 

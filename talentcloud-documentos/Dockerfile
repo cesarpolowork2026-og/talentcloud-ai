@@ -47,3 +47,12 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 
 # El registro de peticiones lo hace la aplicación (sin cuerpos ni nombres de archivo), así que se omite el de uvicorn.
 CMD ["sh", "-c", "exec uvicorn talentcloud_documentos.main:app --host 0.0.0.0 --port ${PORT} --workers 1 --no-access-log"]
+
+# — AWS Lambda (servicio principal de documentos en la nube): la misma imagen con Lambda Web Adapter, que traduce
+#   los eventos de Lambda (Function URL) a HTTP hacia uvicorn. Sin cambios en el código.
+#   docker build --target lambda --provenance=false -t talentcloud/documentos:lambda .
+#   (--provenance=false: Lambda no acepta índices de imagen con atestaciones)
+FROM ejecucion AS lambda
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.9.1 /lambda-adapter /opt/extensions/lambda-adapter
+ENV AWS_LWA_PORT=8080 \
+    AWS_LWA_READINESS_CHECK_PATH=/health
