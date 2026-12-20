@@ -44,11 +44,19 @@ CUENTA_DESPLIEGUE="tc-despliegue@${PROYECTO}.iam.gserviceaccount.com"
 # Repositorio de GitHub autorizado a desplegar (Workload Identity Federation: solo tokens de este repositorio y de
 # sus entornos «infraestructura» y «produccion»).
 REPOSITORIO_GITHUB=cesarpolowork2026-og/talentcloud-ai
+# GitHub firma sus tokens con el «subject inmutable» del repositorio (dueño@id/repositorio@id): AWS compara ese texto
+# (un repositorio borrado y recreado con el mismo nombre no tendría los mismos id).
+REPOSITORIO_GITHUB_INMUTABLE=cesarpolowork2026-og@340639992/talentcloud-ai@1413350252
 PROVEEDOR_WIF="projects/${NUMERO_PROYECTO}/locations/global/workloadIdentityPools/github/providers/github"
 
 # Workers (colas y programador)
 WORKERS_MIG=talentcloud-workers
 WORKERS_TIPO=e2-small
+
+# Cloud Armor (límites por IP en el balanceador). Una cuenta de facturación en prueba gratuita tiene cuota 0 de
+# políticas de seguridad (SECURITY_POLICIES): se activa con 1 al pasar la cuenta a pago. Mientras tanto protegen los
+# límites de la propia aplicación (inicio de sesión, contraseña, registros y Livewire).
+CLOUD_ARMOR=0
 
 # Límites de Cloud Run
 WEB_MAX_INSTANCIAS=3

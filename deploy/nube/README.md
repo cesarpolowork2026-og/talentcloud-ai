@@ -109,8 +109,11 @@ del despliegue.
 - Una cuenta de servicio por pieza con permisos mínimos; la base solo tiene IP privada y exige TLS; la aplicación usa
   un usuario que solo lee y escribe datos (no puede cambiar el esquema).
 - Microservicios con entrada interna + IAM `run.invoker` + `X-Api-Key`; la web solo acepta el balanceador.
-- HTTPS con certificados gestionados, redirección de http y HSTS; Cloud Armor limita por IP el inicio de sesión,
-  los registros y Livewire.
+- HTTPS con certificados gestionados, redirección de http y HSTS. Cloud Armor (límites por IP en el inicio de sesión,
+  los registros y Livewire) está listo pero apagado (`CLOUD_ARMOR=0`): la prueba gratuita de facturación tiene cuota 0
+  de políticas de seguridad. Mientras tanto limitan los intentos la propia aplicación (5 por correo+IP y 20 por IP en el
+  inicio de sesión, 5 solicitudes de contraseña cada 10 min, límites de registro).
+- AWS confía solo en el *subject* inmutable del repositorio (`dueño@id/repositorio@id`) y su entorno `produccion`.
 
 ## Costos (aproximados, hasta el 31-12)
 

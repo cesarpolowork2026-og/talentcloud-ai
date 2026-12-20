@@ -34,7 +34,7 @@ cambiar aw iam attach-role-policy --role-name "$AWS_LAMBDA_ROL" \
   --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
 
 paso "Rol que asume GitHub Actions"
-CONFIANZA=$(sed -e "s/__CUENTA__/$CUENTA/g" -e "s#__REPOSITORIO__#$REPOSITORIO_GITHUB#g" \
+CONFIANZA=$(sed -e "s/__CUENTA__/$CUENTA/g" -e "s#__REPOSITORIO_INMUTABLE__#$REPOSITORIO_GITHUB_INMUTABLE#g" \
   "$NUBE_DIR/politicas/aws-confianza-github.json")
 PERMISOS=$(sed -e "s/__CUENTA__/$CUENTA/g" -e "s/__REGION__/$AWS_REGION/g" -e "s/__ECR__/$AWS_ECR_REPO/g" \
   -e "s/__LAMBDA__/$AWS_LAMBDA/g" -e "s/__ROL_LAMBDA__/$AWS_LAMBDA_ROL/g" \

@@ -9,6 +9,7 @@ asegurar "NEG talentcloud-web" "gc compute network-endpoint-groups describe tale
   gc compute network-endpoint-groups create talentcloud-web --region="$REGION" \
   --network-endpoint-type=serverless --cloud-run-service=web
 
+if [ "${CLOUD_ARMOR:-0}" = "1" ]; then
 paso "Cloud Armor: límites por IP en lo que se puede abusar"
 # Holgados a propósito: en una sala (la sustentación) muchas personas salen por la misma IP y Livewire consulta cada
 # 15 s por pestaña. Complementan los límites de la propia aplicación (inicio de sesión, registros).
@@ -26,13 +27,16 @@ regla 1000 300 "request.path.startsWith('/login') || request.path.startsWith('/f
   "Inicio de sesión y recuperación de contraseña"
 regla 1100 1200 "request.path.startsWith('/livewire/')" "Acciones de Livewire"
 regla 1200 60 "request.path.startsWith('/registro') || request.path.startsWith('/register')" "Registros de empresa y postulante"
+else
+  paso "Cloud Armor desactivado (CLOUD_ARMOR=0 en config.sh): quedan los límites de la aplicación"
+fi
 
 paso "Servicio de backend (con registro de cada petición)"
 asegurar "backend talentcloud-web" "gc compute backend-services describe talentcloud-web --global" -- \
   gc compute backend-services create talentcloud-web --global --load-balancing-scheme=EXTERNAL_MANAGED \
   --protocol=HTTPS --enable-logging --logging-sample-rate=1
 # Cloud Armor se asocia con update (create no acepta --security-policy).
-if ! grep -q 'securityPolicies/talentcloud-web$' <<<"$(gc compute backend-services describe talentcloud-web --global --format='value(securityPolicy)' 2>/dev/null || true)"; then
+if [ "${CLOUD_ARMOR:-0}" = "1" ] && ! grep -q 'securityPolicies/talentcloud-web$' <<<"$(gc compute backend-services describe talentcloud-web --global --format='value(securityPolicy)' 2>/dev/null || true)"; then
   cambiar gc compute backend-services update talentcloud-web --global --security-policy=talentcloud-web
 fi
 if ! grep -q talentcloud-web <<<"$(gc compute backend-services describe talentcloud-web --global --format='value(backends[].group)' 2>/dev/null || true)"; then
