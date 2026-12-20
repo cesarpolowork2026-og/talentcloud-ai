@@ -27,7 +27,9 @@ permissions:
   id-token: write   # token OIDC para Google (Workload Identity Federation) y AWS (rol con OIDC)
 
 concurrency:
-  group: nube-despliegue
+  # Un push con NUBE_ACTIVA distinta de true no despliega nada: va en su propio grupo. Si compartiera el de los
+  # despliegues reales, GitHub dejaba trabada en cola (sin poder cancelarla) la ejecución manual lanzada justo después.
+  group: ${{ (github.event_name == 'push' && vars.NUBE_ACTIVA != 'true') && format('nube-despliegue-omitido-{0}', github.run_id) || 'nube-despliegue' }}
   cancel-in-progress: false   # nunca cortar un despliegue a la mitad
 
 env:
