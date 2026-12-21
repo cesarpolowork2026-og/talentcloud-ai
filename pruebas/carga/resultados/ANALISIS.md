@@ -21,6 +21,12 @@ procedimiento en `../README.md`; archivos de esta ejecución: `salida-2026-12-21
 
 ## Lo que mostró el monitoreo (Cloud Monitoring, por minuto)
 
+![Carga aplicada y respuesta de la nube](monitoreo-2026-12-21.png)
+
+`monitoreo-2026-12-21.png`: usuarios simultáneos de k6, instancias de la web, CPU de Cloud SQL y latencia p95 en el
+servidor, con el mismo eje de tiempo (datos de la API de Cloud Monitoring, agregados por minuto). El máximo de
+latencia (296 ms a las 05:03) corresponde a los inicios de sesión del arranque de la prueba, no al pico.
+
 | Hora (UTC) | Etapa | Instancias de la web | CPU de Cloud SQL | Latencia p95 en el servidor |
 | --- | --- | --- | --- | --- |
 | 05:00 | antes | 1 | 8 % | 88 ms |
@@ -29,13 +35,14 @@ procedimiento en `../README.md`; archivos de esta ejecución: `salida-2026-12-21
 | 05:10 | alta | 1 | 76 % | 186 ms |
 | 05:11–05:12 | pico | **3** | **92–100 %** | 187 ms |
 | 05:14 | después | 3 (ociosas) | 27 % | 96 ms |
-| 05:15 en adelante | después | 3 (ociosas) | 8 % | ~90 ms |
+| 05:15–05:27 | después | 3 (ociosas) | 8 % | ~90 ms |
+| 05:28–05:29 | después | **3 → 2 → 1** | 8 % | ~90 ms |
 
 ## Conclusiones
 
 1. **La web escala sola y sobra capacidad:** una instancia (1 vCPU, hasta 20 peticiones simultáneas) atendió hasta
-   60 usuarios; con 100 usuarios Cloud Run levantó la 2.ª y la 3.ª. Las instancias ociosas se quedan unos minutos
-   (Cloud Run las retira solo) y no cobran CPU mientras no atienden (`cpu-throttling`).
+   60 usuarios; con 100 usuarios Cloud Run levantó la 2.ª y la 3.ª. Las instancias ociosas se quedaron ~15 minutos
+   y Cloud Run las retiró solo (05:28–05:29) y no cobran CPU mientras no atienden (`cpu-throttling`).
 2. **El cuello de botella es la base de datos:** con 100 usuarios la CPU de Cloud SQL (1 vCPU) llegó al 100 % y
    volvió al 8 % dos minutos después de terminar. Aun así, no hubo errores y el p95 se mantuvo por debajo de 0,5 s.
 3. **Qué cambiar si la carga real crece** (no hace falta para la demo):
