@@ -157,7 +157,23 @@ class Central extends Component
         if ($vacante !== null) {
             $this->authorize('view', $vacante);
             $this->vacanteId = $vacante->id;
+            $this->normalizarCriteriosDeLaDireccion();
         }
+    }
+
+    /**
+     * Los criterios llegan de la dirección (un enlace compartido o escrito a mano): se quedan solo los requisitos de
+     * esta vacante, en forma canónica. Si ninguno lo es (enlace de otra vacante, texto suelto), vuelve a lo obligatorio.
+     */
+    private function normalizarCriteriosDeLaDireccion(): void
+    {
+        if ($this->criterios === '' || $this->criterios === self::SIN_CRITERIOS) {
+            return;
+        }
+
+        $requisitos = $this->requisitosDeLaVacante();
+        $activos = $this->criteriosActivos($requisitos);
+        $this->criterios = $activos === [] ? '' : $this->codificarCriterios($activos, $requisitos);
     }
 
     /** «Ver más» de una columna: suma otro bloque de tarjetas (el servidor decide el tope: lo que existe). */
@@ -208,6 +224,11 @@ class Central extends Component
             : [...$activos, $requisitoId];
 
         $this->criterios = $this->codificarCriterios($activos, $requisitos);
+        if ($activos === []) {
+            // Sin criterios nadie queda fuera: un filtro «cumplen / les falta» ya no separaría a nadie.
+            $this->grupo = '';
+            $this->soloPorRevisar = false;
+        }
         $this->resetPage();
     }
 
@@ -221,8 +242,7 @@ class Central extends Component
     public function updatedCriterios(): void
     {
         // Viene de la URL (o de un cliente): se normaliza a requisitos que existen en esta vacante.
-        $requisitos = $this->requisitosDeLaVacante();
-        $this->criterios = $this->codificarCriterios($this->criteriosActivos($requisitos), $requisitos);
+        $this->normalizarCriteriosDeLaDireccion();
         $this->resetPage();
     }
 
@@ -587,6 +607,7 @@ class Central extends Component
             'grupos' => $this->grupos($totales),
             'criteriosDelRecuadro' => $this->chipsDeCriterios(),
             'criteriosPropios' => $this->criterios !== '',
+            'sinCriterios' => $this->requisitosDeLaVacante()->isNotEmpty() && $this->criteriosActivos($this->requisitosDeLaVacante()) === [],
             'columnas' => $columnas,
             'coberturas' => $coberturas,
             'ranking' => $ranking,

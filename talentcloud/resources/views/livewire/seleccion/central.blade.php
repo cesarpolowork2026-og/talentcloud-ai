@@ -124,8 +124,13 @@
                     <h2 id="grupos-titulo" class="ia-bloque-titulo m-0 text-15">{{ $grupos['enCurso'] === 1 ? '1 en curso' : $grupos['enCurso'].' en curso' }}</h2>
                     <dl class="m-0 flex flex-wrap gap-x-5 gap-y-1 text-14">
                         {{-- Cada cifra es un filtro: pulsarla muestra solo ese grupo; otra vez, a todas. --}}
+                        @if ($sinCriterios)
+                            {{-- Sin criterios marcados nadie queda fuera: separar en «cumplen / les falta» no diría nada. --}}
+                            <div class="flex items-baseline gap-1"><dt class="order-2 text-neutral-700">con análisis</dt><dd class="tabular order-1 m-0 font-semibold text-neutral-900">{{ $grupos['cumplen'] }}</dd></div>
+                        @else
                         <div class="flex items-baseline gap-1"><dt class="order-2"><button type="button" @class(['grupo-filtro', 'grupo-filtro-activo' => $grupo === 'cumplen']) aria-pressed="{{ $grupo === 'cumplen' ? 'true' : 'false' }}" @disabled($grupos['cumplen'] === 0 && $grupo !== 'cumplen') wire:click="alternarGrupo('cumplen')">cumplen {{ $loPedido }}</button></dt><dd class="tabular order-1 m-0 font-semibold text-exito-700">{{ $grupos['cumplen'] }}</dd></div>
                         <div class="flex items-baseline gap-1"><dt class="order-2"><button type="button" @class(['grupo-filtro', 'grupo-filtro-activo' => $grupo === 'faltan']) aria-pressed="{{ $grupo === 'faltan' ? 'true' : 'false' }}" @disabled($grupos['faltan'] === 0 && $grupo !== 'faltan') wire:click="alternarGrupo('faltan')">{{ $lesFalta }}</button></dt><dd class="tabular order-1 m-0 font-semibold text-neutral-900">{{ $grupos['faltan'] }}</dd></div>
+                        @endif
                         <div class="flex items-baseline gap-1"><dt class="order-2 text-neutral-700">sin análisis</dt><dd class="tabular order-1 m-0 font-semibold text-neutral-900">{{ $grupos['sinAnalisis'] }}</dd></div>
                     </dl>
                     <x-ui.ia-sello class="ml-auto">Clasificadas con IA</x-ui.ia-sello>
@@ -133,7 +138,9 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <p class="m-0 text-14 text-neutral-800">
                         <strong class="font-semibold">Sugerencia:</strong>
-                        @if ($grupos['cumplenPorRevisar'] > 0 && $grupos['cumplen'] > $grupos['cumplenPorRevisar'])
+                        @if ($sinCriterios)
+                            no hay ningún criterio marcado, así que nadie queda fuera. Marca uno o más requisitos para ver quiénes los cumplen.
+                        @elseif ($grupos['cumplenPorRevisar'] > 0 && $grupos['cumplen'] > $grupos['cumplenPorRevisar'])
                             {{-- Con las fases a la vista: de dónde sale la cifra, sin hacer la cuenta. --}}
                             de las {{ $grupos['cumplen'] }} que cumplen {{ $loPedido }}, {{ $grupos['cumplen'] - $grupos['cumplenPorRevisar'] }} {{ $grupos['cumplen'] - $grupos['cumplenPorRevisar'] === 1 ? 'ya está' : 'ya están' }} en entrevista u oferta y {{ $grupos['cumplenPorRevisar'] }} aún no {{ $grupos['cumplenPorRevisar'] === 1 ? 'pasa' : 'pasan' }} a entrevista: empieza por {{ $grupos['cumplenPorRevisar'] === 1 ? 'esa persona' : 'esas '.$grupos['cumplenPorRevisar'] }}.
                         @elseif ($grupos['cumplenPorRevisar'] > 0)
@@ -145,12 +152,13 @@
                         @else
                             revisa los CV: la IA aún no los analizó.
                         @endif
-                        @if ($grupos['cumplenPorRevisar'] > 0 && $grupos['porRevisarSinFiltro'] > 0)
+                        @if (! $sinCriterios && $grupos['cumplenPorRevisar'] > 0 && $grupos['porRevisarSinFiltro'] > 0)
                             {{ $grupos['porRevisarSinFiltro'] === $grupos['cumplenPorRevisar'] && $grupos['cumplenPorRevisar'] === 1 ? 'Esa persona' : ($grupos['porRevisarSinFiltro'] === 1 ? 'Una de ellas' : $grupos['porRevisarSinFiltro'].' de ellas') }} no {{ $grupos['porRevisarSinFiltro'] === 1 ? 'cumple' : 'cumplen' }} el filtro de la vacante: revisa sus respuestas antes de decidir.
                         @endif
                     </p>
                     {{-- Lleva justo a quienes nombra la sugerencia: cumplen lo obligatorio y siguen antes de la entrevista. --}}
-                    @if ($grupos['cumplenPorRevisar'] > 0 && ! ($vista === 'ranking' && $grupo === 'cumplen' && $soloPorRevisar))
+                    @if ($sinCriterios)
+                    @elseif ($grupos['cumplenPorRevisar'] > 0 && ! ($vista === 'ranking' && $grupo === 'cumplen' && $soloPorRevisar))
                         <x-ui.button size="sm" variant="ia" wire:click="verQuienesCumplen">{{ $grupos['cumplenPorRevisar'] === 1 ? 'Ver a esa persona' : 'Ver a esas '.$grupos['cumplenPorRevisar'] }}</x-ui.button>
                     @elseif ($grupos['cumplenPorRevisar'] === 0 && $grupos['cumplen'] > 0 && ! ($vista === 'ranking' && $grupo === 'cumplen'))
                         <x-ui.button size="sm" variant="ia" wire:click="verQuienesCumplen">Ver quienes cumplen</x-ui.button>
@@ -168,8 +176,10 @@
                             </button>
                         @endforeach
                         @if ($criteriosPropios)
-                            <button type="button" wire:click="criteriosObligatorios" class="text-13 text-neutral-700 underline hover:text-ia-800">Volver a lo obligatorio</button>
+                            <button type="button" wire:click="criteriosObligatorios" class="inline-flex min-h-6 items-center text-13 text-neutral-700 underline hover:text-ia-800">Volver a lo obligatorio</button>
                         @endif
+                        {{-- El foco se queda en el chip: este aviso dice a un lector de pantalla cómo quedaron las cifras. --}}
+                        <p class="sr-only" role="status">{{ $sinCriterios ? 'Ningún criterio marcado: nadie queda fuera.' : $grupos['cumplen'].' cumplen '.$loPedido.' y a '.$grupos['faltan'].' '.$lesFalta.'.' }}</p>
                     </div>
                     <p id="criterios-ayuda" class="m-0 text-12 text-neutral-700">
                         Marca o desmarca requisitos para ver cuántas personas seguirían en juego. Solo cambia esta vista: no modifica la vacante ni descarta a nadie.

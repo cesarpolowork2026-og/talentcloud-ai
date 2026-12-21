@@ -451,9 +451,15 @@ it('los criterios del recuadro se marcan y desmarcan para explorar, sin tocar la
         ->assertSee('Sofía Nieto')->assertSee('Marco Díaz')->assertDontSee('Elena Ruiz')
         ->assertSee('Solo quienes cumplen los criterios marcados');
 
-    // Sin ningún criterio, todos los analizados «cumplen»; «Volver a lo obligatorio» deja todo como estaba.
-    $pantalla->call('alternarGrupo', 'cumplen')->call('alternarCriterio', $docker->id)->assertSet('criterios', '-');
-    expect($cifras($pantalla))->toBe([3, 0]);
+    // Sin ningún criterio nadie queda fuera: no se separa en «cumplen / les falta» ni se sugiere por dónde empezar, y el
+    // filtro por grupo se quita (ya no separaría a nadie). «Volver a lo obligatorio» deja todo como estaba.
+    $pantalla->call('alternarCriterio', $docker->id)
+        ->assertSet('criterios', '-')
+        ->assertSet('grupo', '')
+        ->assertSee('no hay ningún criterio marcado, así que nadie queda fuera')
+        ->assertDontSee('cumplen los criterios marcados')
+        ->assertDontSee('Ver a esa persona');
+    expect($pantalla->html())->toMatch('/con análisis<\/dt><dd[^>]*>3</');
     $pantalla->call('criteriosObligatorios')->assertSet('criterios', '')->assertSee('cumplen lo obligatorio');
     expect($cifras($pantalla))->toBe([2, 1]);
 
@@ -473,11 +479,15 @@ it('los criterios solo aceptan requisitos de la vacante abierta', function () {
         ->call('alternarCriterio', $ajeno->id)
         ->assertNotFound();
 
-    // Desde la dirección (o un cliente) se ignora lo que no es de esta vacante, y SQL nunca recibe texto suelto.
+    // Desde la dirección se queda solo lo que es de esta vacante (SQL nunca recibe texto suelto); si no queda nada, vuelve
+    // a lo obligatorio en vez de mostrar una vista sin criterios.
     Livewire::withQueryParams(['criterios' => $ajeno->id.',1 OR 1=1,abc'])
         ->test(Central::class, ['vacante' => $this->backend])
-        ->assertSet('criterios', $ajeno->id.',1 OR 1=1,abc')
-        ->assertOk();
+        ->assertSet('criterios', '')
+        ->assertSee('cumplen lo obligatorio');
+    Livewire::withQueryParams(['criterios' => $ajeno->id.',abc,'.$java->id])
+        ->test(Central::class, ['vacante' => $this->backend])
+        ->assertSet('criterios', '');
     Livewire::test(Central::class, ['vacante' => $this->backend])
         ->set('criterios', $ajeno->id.','.$java->id)
         ->assertSet('criterios', '');
