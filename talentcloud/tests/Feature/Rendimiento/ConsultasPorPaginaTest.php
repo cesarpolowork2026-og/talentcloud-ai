@@ -56,8 +56,9 @@ it('no supera el presupuesto de consultas de cada página', function () {
             // COUNT(*) OVER (); sus 2 relaciones solo si hay filas).
             '/dashboard' => 26, '/vacantes' => 7, '/candidatos' => 12,
             // Selección suma el análisis básico de las tarjetas: requisitos, sus competencias, los CV y las competencias
-            // anotadas (4 consultas fijas para todo el tablero, no una por tarjeta). El ranking lee una página.
-            "/seleccion/{$ids['backend']}" => 15, "/seleccion/{$ids['backend']}?vista=ranking" => 14,
+            // anotadas (4 consultas fijas para todo el tablero, no una por tarjeta). El ranking lee una página. +1: los
+            // requisitos con su competencia para los chips de «Criterios» del recuadro de la IA (una lectura fija).
+            "/seleccion/{$ids['backend']}" => 16, "/seleccion/{$ids['backend']}?vista=ranking" => 14,
             '/entrevistas' => 12, // + el resumen de la agenda (una lectura)
             '/evaluaciones' => 11,
         ],

@@ -6,6 +6,7 @@ use App\Enums\EstadoEntrevista;
 use App\Enums\EstadoVacante;
 use App\Enums\EtapaPostulacion;
 use App\Enums\MotivoDescarte;
+use App\Enums\TipoRequisito;
 use App\Livewire\Concerns\DeshaceMovimiento;
 use App\Livewire\Concerns\PreguntaSiCancelarEntrevistas;
 use App\Livewire\Concerns\SeActualizaSola;
@@ -14,6 +15,7 @@ use App\Models\Candidato;
 use App\Models\Entrevista;
 use App\Models\Evaluacion;
 use App\Models\Postulacion;
+use App\Models\Requisito;
 use App\Models\User;
 use App\Models\Vacante;
 use App\Services\Evaluaciones\GuardarEvaluacion;
@@ -85,6 +87,16 @@ class Central extends Component
     public string $grupo = '';
 
     private const GRUPOS = ['', 'cumplen', 'faltan'];
+
+    /**
+     * Criterios con los que el recuadro de la IA separa a quienes «cumplen» de quienes «les falta alguno»: '' = los
+     * obligatorios de la vacante (lo de siempre); si no, ids de requisitos separados por comas, o '-' si no se marcó
+     * ninguno. Es una forma de explorar: no cambia la vacante (ni qué es obligatorio), no mueve ni descarta a nadie.
+     */
+    #[Url(as: 'criterios', except: '')]
+    public string $criterios = '';
+
+    private const SIN_CRITERIOS = '-';
 
     /**
      * Ranking: solo quienes siguen antes de la entrevista (Postulado y En revisión). Lo activa la sugerencia «Ver a
@@ -182,6 +194,123 @@ class Central extends Component
             $this->soloPorRevisar = false;
         }
         $this->resetPage();
+    }
+
+    /** Un chip de «Criterios»: lo agrega o lo quita de los que separan a quienes cumplen (solo en esta pantalla). */
+    public function alternarCriterio(int $requisitoId): void
+    {
+        $requisitos = $this->requisitosDeLaVacante();
+        abort_unless($requisitos->has($requisitoId), 404);
+
+        $activos = $this->criteriosActivos($requisitos);
+        $activos = in_array($requisitoId, $activos, true)
+            ? array_values(array_diff($activos, [$requisitoId]))
+            : [...$activos, $requisitoId];
+
+        $this->criterios = $this->codificarCriterios($activos, $requisitos);
+        $this->resetPage();
+    }
+
+    /** «Volver a lo obligatorio»: los criterios de siempre. */
+    public function criteriosObligatorios(): void
+    {
+        $this->criterios = '';
+        $this->resetPage();
+    }
+
+    public function updatedCriterios(): void
+    {
+        // Viene de la URL (o de un cliente): se normaliza a requisitos que existen en esta vacante.
+        $requisitos = $this->requisitosDeLaVacante();
+        $this->criterios = $this->codificarCriterios($this->criteriosActivos($requisitos), $requisitos);
+        $this->resetPage();
+    }
+
+    /**
+     * Requisitos leídos en esta petición (una consulta, aunque los pidan los chips, los totales y la sugerencia).
+     *
+     * @var Collection<int, array{obligatorio: bool, competencia: string}>|null
+     */
+    private ?Collection $requisitosLeidos = null;
+
+    /**
+     * Requisitos de la vacante en el orden en que se crearon: id => {obligatorio, competencia}.
+     *
+     * @return Collection<int, array{obligatorio: bool, competencia: string}>
+     */
+    private function requisitosDeLaVacante(): Collection
+    {
+        if ($this->vacanteId === null) {
+            return collect();
+        }
+
+        return $this->requisitosLeidos ??= Requisito::query()
+            ->leftJoin('competencias', 'competencias.id', '=', 'requisitos.competencia_id')
+            ->where('requisitos.vacante_id', $this->vacanteId)
+            ->orderBy('requisitos.id')
+            ->get(['requisitos.id', 'requisitos.tipo', 'competencias.nombre as competencia'])
+            ->mapWithKeys(fn (Requisito $r) => [$r->id => [
+                'obligatorio' => $r->tipo === TipoRequisito::Obligatorio,
+                'competencia' => (string) $r->getAttribute('competencia'),
+            ]]);
+    }
+
+    /**
+     * Ids de los requisitos que hoy separan a quienes cumplen: los elegidos (solo los de la vacante) o, sin elección,
+     * los obligatorios.
+     *
+     * @param  Collection<int, array{obligatorio: bool, competencia: string}>  $requisitos
+     * @return list<int>
+     */
+    private function criteriosActivos(Collection $requisitos): array
+    {
+        if ($this->criterios === '') {
+            return $requisitos->filter(fn (array $r) => $r['obligatorio'])->keys()->map(fn ($id) => (int) $id)->values()->all();
+        }
+
+        $elegidos = array_map('intval', explode(',', $this->criterios));
+
+        return array_values(array_filter($requisitos->keys()->map(fn ($id) => (int) $id)->all(), fn (int $id) => in_array($id, $elegidos, true)));
+    }
+
+    /**
+     * @param  list<int>  $activos
+     * @param  Collection<int, array{obligatorio: bool, competencia: string}>  $requisitos
+     */
+    private function codificarCriterios(array $activos, Collection $requisitos): string
+    {
+        $obligatorios = $requisitos->filter(fn (array $r) => $r['obligatorio'])->keys()->map(fn ($id) => (int) $id)->sort()->values()->all();
+        $ordenados = $activos;
+        sort($ordenados);
+
+        return match (true) {
+            $ordenados === $obligatorios => '',
+            $ordenados === [] => self::SIN_CRITERIOS,
+            default => implode(',', $ordenados),
+        };
+    }
+
+    /**
+     * Condición SQL «le falta alguno de los criterios» sobre una fila de postulaciones con matching calculado. Con los
+     * criterios de siempre usa el resumen guardado (indexado); con otros, lee el nivel de cada requisito en el
+     * matching guardado (match_detalle): «no encontrado» = falta, como en CumplimientoDeRequisitos. Ninguna IA nueva.
+     *
+     * @return array{0: string, 1: list<int>}
+     */
+    private function sqlLeFaltaAlgunCriterio(): array
+    {
+        if ($this->criterios === '') {
+            return ['obligatorios_faltantes > 0', []];
+        }
+
+        $ids = $this->criteriosActivos($this->requisitosDeLaVacante());
+        if ($ids === []) {
+            return ['false', []];
+        }
+
+        $marcas = implode(', ', array_fill(0, count($ids), '?'));
+
+        return ["EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(match_detalle -> 'requisitos', '[]'::jsonb)) AS criterio WHERE (criterio ->> 'requisito_id')::bigint IN ({$marcas}) AND criterio ->> 'nivel' = 'no_encontrado')", $ids];
     }
 
     public function updatedSoloPorRevisar(): void
@@ -367,15 +496,17 @@ class Central extends Component
 
         // Cada consulta pide solo lo que se ve: el tablero, las primeras tarjetas de cada columna; el
         // ranking, una página. Con miles de postulaciones nada recorre ni hidrata la vacante entera.
+        // «Les falta alguno» según los criterios activos (por defecto, los obligatorios: el resumen indexado de siempre).
+        [$falta, $idsCriterio] = $this->sqlLeFaltaAlgunCriterio();
         $filtrar = fn (Builder $q) => $this->conBusqueda(match ($this->grupo) {
-            'cumplen' => $q->whereNotNull('match_calculado_at')->where('obligatorios_faltantes', 0),
-            'faltan' => $q->whereNotNull('match_calculado_at')->where('obligatorios_faltantes', '>', 0),
+            'cumplen' => $q->whereNotNull('match_calculado_at')->whereRaw("NOT ({$falta})", $idsCriterio),
+            'faltan' => $q->whereNotNull('match_calculado_at')->whereRaw($falta, $idsCriterio),
             default => $q,
         });
 
         $totales = $this->conBusqueda(Postulacion::query()->where('vacante_id', $vacante->id))
             ->toBase()
-            ->selectRaw('etapa, COUNT(*) AS total, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND obligatorios_faltantes = 0) AS cubren, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND obligatorios_faltantes > 0) AS faltan, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND obligatorios_faltantes = 0 AND cumple_filtro IS FALSE) AS cubren_sin_filtro')
+            ->selectRaw("etapa, COUNT(*) AS total, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND NOT ({$falta})) AS cubren, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND ({$falta})) AS faltan, COUNT(*) FILTER (WHERE match_calculado_at IS NOT NULL AND NOT ({$falta}) AND cumple_filtro IS FALSE) AS cubren_sin_filtro", [...$idsCriterio, ...$idsCriterio, ...$idsCriterio])
             ->groupBy('etapa')
             ->get()
             ->keyBy('etapa');
@@ -454,6 +585,8 @@ class Central extends Component
         return view('livewire.seleccion.central', [
             'vacante' => $vacante,
             'grupos' => $this->grupos($totales),
+            'criteriosDelRecuadro' => $this->chipsDeCriterios(),
+            'criteriosPropios' => $this->criterios !== '',
             'columnas' => $columnas,
             'coberturas' => $coberturas,
             'ranking' => $ranking,
@@ -508,7 +641,24 @@ class Central extends Component
         ];
     }
 
-    /** «Ver solo ellas»: el ranking de quienes cumplen lo obligatorio. */
+    /**
+     * Los chips de «Criterios»: cada requisito de la vacante, si es obligatorio y si hoy separa a quienes cumplen.
+     *
+     * @return list<array{id: int, competencia: string, obligatorio: bool, activo: bool}>
+     */
+    private function chipsDeCriterios(): array
+    {
+        $requisitos = $this->requisitosDeLaVacante();
+        $activos = $this->criteriosActivos($requisitos);
+
+        return $requisitos->map(fn (array $r, int $id) => [
+            'id' => $id,
+            'competencia' => $r['competencia'],
+            'obligatorio' => $r['obligatorio'],
+            'activo' => in_array($id, $activos, true),
+        ])->values()->all();
+    }
+
     /** «Redescubrir» agregó a alguien: se vuelve a pintar el tablero con su tarjeta. */
     #[On('postulacion-agregada')]
     public function postulacionAgregada(): void {}
@@ -527,9 +677,11 @@ class Central extends Component
 
     private function hayCumplenPorRevisar(): bool
     {
+        [$falta, $ids] = $this->sqlLeFaltaAlgunCriterio();
+
         return $this->vacanteId !== null && $this->conBusqueda(Postulacion::query()->where('vacante_id', $this->vacanteId))
             ->whereIn('etapa', [EtapaPostulacion::Postulado, EtapaPostulacion::EnRevision])
-            ->whereNotNull('match_calculado_at')->where('obligatorios_faltantes', 0)
+            ->whereNotNull('match_calculado_at')->whereRaw('NOT ('.$falta.')', $ids)
             ->exists();
     }
 

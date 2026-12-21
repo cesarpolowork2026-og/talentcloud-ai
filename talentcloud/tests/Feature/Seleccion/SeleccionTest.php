@@ -405,6 +405,84 @@ it('muestra qué requisitos de la vacante cubre cada CV y filtra por los obligat
         ->assertSee('Esa persona no cumple el filtro de la vacante: revisa sus respuestas antes de decidir.');
 });
 
+it('los criterios del recuadro se marcan y desmarcan para explorar, sin tocar la vacante ni mover a nadie', function () {
+    $java = Requisito::factory()->create(['vacante_id' => $this->backend->id, 'competencia_id' => Competencia::obtenerOCrear('Java')->id, 'tipo' => TipoRequisito::Obligatorio]);
+    $docker = Requisito::factory()->create(['vacante_id' => $this->backend->id, 'competencia_id' => Competencia::obtenerOCrear('Docker')->id, 'tipo' => TipoRequisito::Deseable]);
+
+    $detalle = fn (NivelCoincidencia $nivelJava, NivelCoincidencia $nivelDocker) => (new MatchResult(80, [
+        new RequisitoMatch($java->id, 'Java', 80, $nivelJava, 'Java 5 años', 'ok'),
+        new RequisitoMatch($docker->id, 'Docker', 50, $nivelDocker, null, 'ok'),
+    ], MotorMatching::Fake))->aArreglo();
+    $guardar = function (Postulacion $postulacion, array $detalle) {
+        $postulacion->update(['match_detalle' => $detalle, 'match_calculado_at' => now(), ...CumplimientoDeRequisitos::de($detalle, $this->backend->requisitos()->with('competencia')->get())->columnas()]);
+    };
+    // Elena: Java sí, Docker no. Sofía: Java no, Docker sí. Marco: Java y Docker (y «revisar» no cuenta como falta).
+    $guardar($this->elena, $detalle(NivelCoincidencia::Coincide, NivelCoincidencia::NoEncontrado));
+    $guardar($this->sofia, $detalle(NivelCoincidencia::NoEncontrado, NivelCoincidencia::Coincide));
+    $guardar($this->marco, $detalle(NivelCoincidencia::Coincide, NivelCoincidencia::Revisar));
+    $etapas = Postulacion::where('vacante_id', $this->backend->id)->orderBy('id')->pluck('etapa', 'id')->all();
+
+    $cifras = function ($pantalla): array {
+        $html = $pantalla->html();
+        preg_match('/cumplen (?:lo obligatorio|los criterios marcados)<\/button><\/dt><dd[^>]*>(\d+)</', $html, $cumplen);
+        preg_match('/(?:les falta algo obligatorio|les falta algún criterio)<\/button><\/dt><dd[^>]*>(\d+)</', $html, $faltan);
+
+        return [(int) $cumplen[1], (int) $faltan[1]];
+    };
+
+    // Por defecto, los obligatorios (Java): como siempre. Java viene marcado y Docker no.
+    $pantalla = Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->assertSet('criterios', '')
+        ->assertSeeHtml('aria-pressed="true"')
+        ->assertSee('Criterios:');
+    expect($cifras($pantalla))->toBe([2, 1]);
+
+    // Exigir también Docker: Elena deja de cumplir. El texto ya no dice «obligatorio».
+    $pantalla->call('alternarCriterio', $docker->id)
+        ->assertSet('criterios', $java->id.','.$docker->id)
+        ->assertSee('cumplen los criterios marcados')
+        ->assertSee('Volver a lo obligatorio');
+    expect($cifras($pantalla))->toBe([1, 2]);
+
+    // Solo Docker (sin Java): Sofía pasa a cumplir y el filtro del ranking lo sigue.
+    $pantalla->call('alternarCriterio', $java->id)->assertSet('criterios', (string) $docker->id);
+    expect($cifras($pantalla))->toBe([2, 1]);
+    $pantalla->set('vista', 'ranking')->call('alternarGrupo', 'cumplen')
+        ->assertSee('Sofía Nieto')->assertSee('Marco Díaz')->assertDontSee('Elena Ruiz')
+        ->assertSee('Solo quienes cumplen los criterios marcados');
+
+    // Sin ningún criterio, todos los analizados «cumplen»; «Volver a lo obligatorio» deja todo como estaba.
+    $pantalla->call('alternarGrupo', 'cumplen')->call('alternarCriterio', $docker->id)->assertSet('criterios', '-');
+    expect($cifras($pantalla))->toBe([3, 0]);
+    $pantalla->call('criteriosObligatorios')->assertSet('criterios', '')->assertSee('cumplen lo obligatorio');
+    expect($cifras($pantalla))->toBe([2, 1]);
+
+    // Explorar no cambia nada: ni qué es obligatorio en la vacante ni la etapa de nadie.
+    expect($java->fresh()->tipo)->toBe(TipoRequisito::Obligatorio)
+        ->and($docker->fresh()->tipo)->toBe(TipoRequisito::Deseable)
+        ->and(Postulacion::where('vacante_id', $this->backend->id)->orderBy('id')->pluck('etapa', 'id')->all())->toBe($etapas);
+});
+
+it('los criterios solo aceptan requisitos de la vacante abierta', function () {
+    $java = Requisito::factory()->create(['vacante_id' => $this->backend->id, 'competencia_id' => Competencia::obtenerOCrear('Java')->id, 'tipo' => TipoRequisito::Obligatorio]);
+    $otra = Vacante::factory()->deEmpresa($this->nimbus)->create();
+    $ajeno = Requisito::factory()->create(['vacante_id' => $otra->id, 'competencia_id' => Competencia::obtenerOCrear('Go')->id]);
+
+    // Un requisito de otra vacante: 404, como cualquier identificador ajeno.
+    Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->call('alternarCriterio', $ajeno->id)
+        ->assertNotFound();
+
+    // Desde la dirección (o un cliente) se ignora lo que no es de esta vacante, y SQL nunca recibe texto suelto.
+    Livewire::withQueryParams(['criterios' => $ajeno->id.',1 OR 1=1,abc'])
+        ->test(Central::class, ['vacante' => $this->backend])
+        ->assertSet('criterios', $ajeno->id.',1 OR 1=1,abc')
+        ->assertOk();
+    Livewire::test(Central::class, ['vacante' => $this->backend])
+        ->set('criterios', $ajeno->id.','.$java->id)
+        ->assertSet('criterios', '');
+});
+
 it('cuenta como «sin calcular» el requisito que se agregó después del cálculo', function () {
     $java = Requisito::factory()->create(['vacante_id' => $this->backend->id, 'competencia_id' => Competencia::obtenerOCrear('Java')->id, 'tipo' => TipoRequisito::Obligatorio]);
     $detalle = (new MatchResult(70, [new RequisitoMatch($java->id, 'Java', 70, NivelCoincidencia::Coincide, 'x', 'ok')], MotorMatching::Fake))->aArreglo();
