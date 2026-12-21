@@ -1,0 +1,377 @@
+{
+ "metrics": {
+  "http_req_duration{etapa:pico}": {
+   "avg": 217.12582779760632,
+   "med": 180.0659,
+   "p(90)": 285.48722000000004,
+   "p(95)": 407.248759999999,
+   "p(99)": 815.9466500000015,
+   "max": 6291.5529,
+   "thresholds": {
+    "p(95)<100000": false
+   }
+  },
+  "data_received": {
+   "count": 803472644,
+   "rate": 1307595.7058097483
+  },
+  "http_req_failed{etapa:calentamiento}": {
+   "passes": 0,
+   "fails": 45,
+   "thresholds": {
+    "rate<1.01": false
+   },
+   "value": 0
+  },
+  "http_req_connecting": {
+   "p(90)": 0,
+   "p(95)": 0,
+   "p(99)": 0,
+   "max": 374.1452,
+   "avg": 0.5494764471525664,
+   "med": 0
+  },
+  "http_req_tls_handshaking": {
+   "p(90)": 0,
+   "p(95)": 0,
+   "p(99)": 0,
+   "max": 176.3119,
+   "avg": 0.5108921646746349,
+   "med": 0
+  },
+  "http_req_blocked": {
+   "med": 0,
+   "p(90)": 0,
+   "p(95)": 0,
+   "p(99)": 0,
+   "max": 11257.3427,
+   "avg": 3.6990387469728936
+  },
+  "vus_max": {
+   "value": 100,
+   "min": 100,
+   "max": 100
+  },
+  "iteration_duration": {
+   "avg": 9408.02687573724,
+   "med": 8833.723699999999,
+   "p(90)": 13731.457830000001,
+   "p(95)": 14548.93004,
+   "p(99)": 15932.894451,
+   "max": 21733.3769
+  },
+  "data_sent": {
+   "count": 10745060,
+   "rate": 17486.835948416054
+  },
+  "http_req_failed{etapa:pico}": {
+   "passes": 0,
+   "fails": 4763,
+   "thresholds": {
+    "rate<1.01": false
+   },
+   "value": 0
+  },
+  "http_req_duration{etapa:calentamiento}": {
+   "med": 160.2372,
+   "p(90)": 333.93914,
+   "p(95)": 336.68384000000003,
+   "p(99)": 343.43602400000003,
+   "max": 347.8978,
+   "avg": 187.4215066666667,
+   "thresholds": {
+    "p(95)<100000": false
+   }
+  },
+  "http_reqs": {
+   "count": 12801,
+   "rate": 20.832734947564173
+  },
+  "http_req_failed": {
+   "passes": 0,
+   "fails": 12801,
+   "thresholds": {
+    "rate<0.05": false
+   },
+   "value": 0
+  },
+  "http_req_duration": {
+   "med": 167.5367,
+   "p(90)": 246.0644,
+   "p(95)": 310.1118,
+   "p(99)": 588.7572,
+   "max": 6291.5529,
+   "avg": 188.21301853761324
+  },
+  "http_req_failed{etapa:normal}": {
+   "passes": 0,
+   "fails": 1821,
+   "thresholds": {
+    "rate<0.01": false
+   },
+   "value": 0
+  },
+  "http_req_duration{etapa:normal}": {
+   "avg": 145.30119110378925,
+   "med": 149.0826,
+   "p(90)": 180.3998,
+   "p(95)": 191.9682,
+   "p(99)": 266.1882399999994,
+   "max": 622.0531,
+   "thresholds": {
+    "p(95)<1500": false
+   }
+  },
+  "http_req_waiting": {
+   "avg": 163.4585168424345,
+   "med": 148.2227,
+   "p(90)": 211.2292,
+   "p(95)": 248.9621,
+   "p(99)": 412.881,
+   "max": 6274.1228
+  },
+  "http_req_sending": {
+   "avg": 0.10120038278259524,
+   "med": 0,
+   "p(90)": 0.3887,
+   "p(95)": 0.4744,
+   "p(99)": 0.5975,
+   "max": 7.0082
+  },
+  "vus": {
+   "value": 1,
+   "min": 0,
+   "max": 100
+  },
+  "http_req_failed{etapa:alta}": {
+   "passes": 0,
+   "fails": 4354,
+   "thresholds": {
+    "rate<1.01": false
+   },
+   "value": 0
+  },
+  "http_req_duration{expected_response:true}": {
+   "p(99)": 588.7572,
+   "max": 6291.5529,
+   "avg": 188.21301853761324,
+   "med": 167.5367,
+   "p(90)": 246.0644,
+   "p(95)": 310.1118
+  },
+  "iterations": {
+   "count": 2984,
+   "rate": 4.856251939968088
+  },
+  "http_req_duration{etapa:alta}": {
+   "p(99)": 493.6855700000002,
+   "max": 2661.6245,
+   "avg": 178.91262762976504,
+   "med": 167.28140000000002,
+   "p(90)": 237.46874,
+   "p(95)": 289.6068049999999,
+   "thresholds": {
+    "p(95)<100000": false
+   }
+  },
+  "checks": {
+   "passes": 24824,
+   "fails": 0,
+   "thresholds": {
+    "rate>0.95": false
+   },
+   "value": 1
+  },
+  "http_req_receiving": {
+   "p(95)": 61.5598,
+   "p(99)": 299.2988,
+   "max": 2083.6439,
+   "avg": 24.653301312397513,
+   "med": 12.732,
+   "p(90)": 42.2895
+  }
+ },
+ "root_group": {
+  "name": "",
+  "path": "",
+  "id": "d41d8cd98f00b204e9800998ecf8427e",
+  "groups": {},
+  "checks": {
+   "Portada: 200": {
+    "name": "Portada: 200",
+    "path": "::Portada: 200",
+    "id": "586545e76fadd7cc9f69f06267264f41",
+    "passes": 1610,
+    "fails": 0
+   },
+   "Portada: sin volver al login": {
+    "name": "Portada: sin volver al login",
+    "path": "::Portada: sin volver al login",
+    "id": "5ba9d3c8a9ab6b778a34eef5ef918e83",
+    "passes": 1610,
+    "fails": 0
+   },
+   "Empleos: 200": {
+    "path": "::Empleos: 200",
+    "id": "2259e91eece73311fc65d559ffc08d14",
+    "passes": 1610,
+    "fails": 0,
+    "name": "Empleos: 200"
+   },
+   "Empleos: sin volver al login": {
+    "name": "Empleos: sin volver al login",
+    "path": "::Empleos: sin volver al login",
+    "id": "a661a4a1511a7c776a6245480c72bb53",
+    "passes": 1610,
+    "fails": 0
+   },
+   "Ficha de vacante: 200": {
+    "name": "Ficha de vacante: 200",
+    "path": "::Ficha de vacante: 200",
+    "id": "c3279d41b9f811444c91cca202db5b68",
+    "passes": 1610,
+    "fails": 0
+   },
+   "Ficha de vacante: sin volver al login": {
+    "passes": 1610,
+    "fails": 0,
+    "name": "Ficha de vacante: sin volver al login",
+    "path": "::Ficha de vacante: sin volver al login",
+    "id": "4e2fe0801147e5ed1d866c6c3239acb1"
+   },
+   "Planes: 200": {
+    "fails": 0,
+    "name": "Planes: 200",
+    "path": "::Planes: 200",
+    "id": "25fe57e1fff2e3d4afc90c5e8bb6304c",
+    "passes": 1610
+   },
+   "Planes: sin volver al login": {
+    "name": "Planes: sin volver al login",
+    "path": "::Planes: sin volver al login",
+    "id": "460757a0a8d3071ad7e419c86f40d3f5",
+    "passes": 1610,
+    "fails": 0
+   },
+   "Inicio: 200": {
+    "name": "Inicio: 200",
+    "path": "::Inicio: 200",
+    "id": "91d16c6f8121c543df6d2d6033e65a9b",
+    "passes": 740,
+    "fails": 0
+   },
+   "Inicio: sin volver al login": {
+    "name": "Inicio: sin volver al login",
+    "path": "::Inicio: sin volver al login",
+    "id": "5cb72a2fed4fb3b9ceb117bd8ce0299f",
+    "passes": 740,
+    "fails": 0
+   },
+   "Selección (ranking): 200": {
+    "fails": 0,
+    "name": "Selección (ranking): 200",
+    "path": "::Selección (ranking): 200",
+    "id": "9a440e735bc99524761c2bfc590d4b8b",
+    "passes": 740
+   },
+   "Selección (ranking): sin volver al login": {
+    "fails": 0,
+    "name": "Selección (ranking): sin volver al login",
+    "path": "::Selección (ranking): sin volver al login",
+    "id": "4447cd558820c2c123e6c5556233b7e0",
+    "passes": 740
+   },
+   "alternar criterio: 200": {
+    "id": "915613508a564a9f51b72f8117f10007",
+    "passes": 740,
+    "fails": 0,
+    "name": "alternar criterio: 200",
+    "path": "::alternar criterio: 200"
+   },
+   "Explicación del matching: 200": {
+    "name": "Explicación del matching: 200",
+    "path": "::Explicación del matching: 200",
+    "id": "ea3aa16840bfda8b335177de0db60ef8",
+    "passes": 740,
+    "fails": 0
+   },
+   "Explicación del matching: sin volver al login": {
+    "name": "Explicación del matching: sin volver al login",
+    "path": "::Explicación del matching: sin volver al login",
+    "id": "4b0584214c68dc03dc8e75cf9983ed11",
+    "passes": 740,
+    "fails": 0
+   },
+   "Selección (tablero): 200": {
+    "name": "Selección (tablero): 200",
+    "path": "::Selección (tablero): 200",
+    "id": "7b33d0feb40e440aa8a34687d78dd0c9",
+    "passes": 740,
+    "fails": 0
+   },
+   "Selección (tablero): sin volver al login": {
+    "path": "::Selección (tablero): sin volver al login",
+    "id": "42bad57c80ab9c4fa57926736f26eca3",
+    "passes": 740,
+    "fails": 0,
+    "name": "Selección (tablero): sin volver al login"
+   },
+   "Candidatos: 200": {
+    "fails": 0,
+    "name": "Candidatos: 200",
+    "path": "::Candidatos: 200",
+    "id": "1e812691fc660966f1584e4b7db28a1e",
+    "passes": 740
+   },
+   "Candidatos: sin volver al login": {
+    "fails": 0,
+    "name": "Candidatos: sin volver al login",
+    "path": "::Candidatos: sin volver al login",
+    "id": "4541721b15939a56b36abb252f5892b1",
+    "passes": 740
+   },
+   "Mis postulaciones: 200": {
+    "name": "Mis postulaciones: 200",
+    "path": "::Mis postulaciones: 200",
+    "id": "944f8419bd8f01754956ea1614831986",
+    "passes": 634,
+    "fails": 0
+   },
+   "Mis postulaciones: sin volver al login": {
+    "path": "::Mis postulaciones: sin volver al login",
+    "id": "14005b82d0ab18236b0cc7ac8c70733d",
+    "passes": 634,
+    "fails": 0,
+    "name": "Mis postulaciones: sin volver al login"
+   },
+   "Vacantes del postulante: 200": {
+    "path": "::Vacantes del postulante: 200",
+    "id": "c14e49db0cd1dd697da494b7a6ec98d3",
+    "passes": 634,
+    "fails": 0,
+    "name": "Vacantes del postulante: 200"
+   },
+   "Vacantes del postulante: sin volver al login": {
+    "name": "Vacantes del postulante: sin volver al login",
+    "path": "::Vacantes del postulante: sin volver al login",
+    "id": "0924ded6444963d5b0f8e4b7b469d1f1",
+    "passes": 634,
+    "fails": 0
+   },
+   "Vacante con su encaje: 200": {
+    "passes": 634,
+    "fails": 0,
+    "name": "Vacante con su encaje: 200",
+    "path": "::Vacante con su encaje: 200",
+    "id": "ca578ad5b08e2fff122ee42e5fe1f413"
+   },
+   "Vacante con su encaje: sin volver al login": {
+    "id": "3d2b8eab2a1eed6ded196577a1089743",
+    "passes": 634,
+    "fails": 0,
+    "name": "Vacante con su encaje: sin volver al login",
+    "path": "::Vacante con su encaje: sin volver al login"
+   }
+  }
+ }
+}
