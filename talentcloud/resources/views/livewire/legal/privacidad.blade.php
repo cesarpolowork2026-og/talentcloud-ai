@@ -49,7 +49,7 @@
             <li>Tu foto de perfil la ven esas mismas empresas en tu ficha de candidato; nunca en la revisión a ciegas ni en la búsqueda de talento. La del personal de una empresa, solo su equipo.</li>
             <li>Cada empresa escribe sus propias notas internas y evaluaciones de tu proceso; las demás empresas no las ven.</li>
             <li>El equipo de administración de TalentCloud AI, para dar soporte y supervisar la calidad del análisis.</li>
-            <li>Nuestros proveedores de infraestructura, que tratan los datos por nuestro encargo y con sus propias garantías de seguridad: <strong>Google Cloud</strong> (alojamiento de la plataforma, la base de datos, los CV y el análisis con IA, en Chile), <strong>Amazon Web Services</strong> (lectura del texto de los CV, sin guardarlos, y copias de seguridad cifradas, en Estados Unidos) y el servicio de envío de correos. Esto implica una transferencia internacional de datos fuera del Perú.</li>
+            <li>Nuestros proveedores de infraestructura, que tratan los datos por nuestro encargo y con sus propias garantías de seguridad: <strong>Google Cloud</strong> (alojamiento de la plataforma, la base de datos, los CV y el análisis con IA, en Chile), <strong>Amazon Web Services</strong> (lectura del texto de los CV, sin guardarlos, en Estados Unidos) y el servicio de envío de correos. Esto implica una transferencia internacional de datos fuera del Perú.</li>
             @if (\App\Pagos\CobroEnLinea::habilitado())
                 <li>Stripe, procesador de los pagos de los planes, solo con los datos de pago de las empresas descritos en el punto 1. Stripe los trata en Estados Unidos y en otros países (transferencia internacional de datos) con sus propias garantías de seguridad.</li>
             @endif
@@ -61,6 +61,7 @@
 
         <h2 id="conservacion">6. Cuánto tiempo los conservamos</h2>
         <p>Mientras tu cuenta exista. Cuando la eliminas, borramos tu cuenta, tu perfil de candidato, tus CV (también los archivos), tus postulaciones con sus entrevistas y evaluaciones, y los avisos y la actividad que te nombran. Si tenías entrevistas pendientes, la empresa recibe un aviso de que se cancelaron, sin tu nombre.</p>
+        <p><strong>Copias de seguridad:</strong> la base de datos tiene copias cifradas en Google Cloud (Chile) que se conservan 7 días; lo que borras desaparece también de ellas cuando vencen. Los archivos borrados se pueden recuperar durante 7 días por si fue un error, y después se eliminan.</p>
         <p><strong>Si una empresa te registró sin cuenta:</strong> hasta {{ config('talentcloud.retencion.meses_sin_cuenta') }} meses desde la última actividad en tus procesos (una postulación nueva o un cambio en alguna). Pasado ese plazo se borran tu perfil, tus CV, tus postulaciones con sus entrevistas, evaluaciones y notas, y los avisos que te nombran, igual que al eliminar una cuenta. La empresa puede borrarlos antes.</p>
 
         <h2 id="derechos">7. Tus derechos</h2>

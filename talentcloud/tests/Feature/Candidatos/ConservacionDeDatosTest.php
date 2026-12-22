@@ -132,3 +132,12 @@ it('la política de privacidad informa el uso de IA, la revisión humana y el pl
         ->assertSee('Revisión humana y explicación')
         ->assertSee('hasta 12 meses desde la última actividad');
 });
+
+it('la política de privacidad describe las copias de seguridad que existen de verdad', function () {
+    // Las copias de la base están en Google Cloud (Cloud SQL, 7 días). En AWS solo se lee el texto de los CV.
+    $this->get(route('privacidad'))
+        ->assertOk()
+        ->assertSee('copias cifradas en Google Cloud (Chile) que se conservan 7 días')
+        ->assertSee('lectura del texto de los CV, sin guardarlos, en Estados Unidos')
+        ->assertDontSee('copias de seguridad cifradas, en Estados Unidos');
+});
