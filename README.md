@@ -4,8 +4,8 @@ Plataforma SaaS para gestionar la selección de talento: la empresa publica vaca
 
 Proyecto de la asignatura *Aplicaciones en la Nube* (versión final, Unidad III): aplicación web en Laravel, tres microservicios en Python con un componente de IA evaluado (matching semántico explicable) y despliegue **multicloud**: Google Cloud (web, base de datos, archivos, IA y colas) y AWS (lectura de los CV en Lambda), con integración y despliegue continuos en GitHub Actions.
 
-- Aplicación en la nube: https://nube.talentcloudia.online
-- API REST de vacantes abiertas: https://nube.talentcloudia.online/api/v1/vacantes (documentación interactiva en https://nube.talentcloudia.online/api/docs)
+- Aplicación en la nube: https://talentcloudia.online
+- API REST de vacantes abiertas: https://talentcloudia.online/api/v1/vacantes (documentación interactiva en https://talentcloudia.online/api/docs)
 
 ## Qué incluye
 
@@ -144,7 +144,7 @@ La lista completa está en [`talentcloud/README.md`](talentcloud/README.md#datos
 Rutas públicas de solo lectura bajo `/api/v1`: `GET /salud`, `GET /vacantes` (con búsqueda, filtro por modalidad y paginación) y `GET /vacantes/{id}`. Límite de 60 peticiones por minuto por dirección IP.
 
 ```bash
-curl "https://nube.talentcloudia.online/api/v1/vacantes?modalidad=remoto&por_pagina=2"
+curl "https://talentcloudia.online/api/v1/vacantes?modalidad=remoto&por_pagina=2"
 ```
 
 La documentación interactiva de las cuatro API (la pública y los tres microservicios) está en `/api/docs`, con Swagger UI. El contrato escrito, con ejemplos y el manejo de errores, está en [`talentcloud/docs/API.md`](talentcloud/docs/API.md). Las especificaciones OpenAPI y la colección de Postman, con pruebas para newman, están en [`docs/api/`](docs/api/).

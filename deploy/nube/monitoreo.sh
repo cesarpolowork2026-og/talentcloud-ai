@@ -40,6 +40,17 @@ fi
 
 paso "Chequeo de disponibilidad de /login (desde varias regiones, cada minuto)"
 DOMINIO=$(echo "$DOMINIOS" | awk '{print $1}')
+# Si el chequeo vigila otro dominio (p. ej. el de prueba antes del corte), se rehace con su alerta:
+# Google no permite cambiar el host de un chequeo existente.
+HOST_ACTUAL=$(gc monitoring uptime list-configs --filter="displayName='TalentCloud · inicio de sesión'" \
+  --format='value(monitoredResource.labels.host)' 2>/dev/null || true)
+if [ -n "$HOST_ACTUAL" ] && [ "$HOST_ACTUAL" != "$DOMINIO" ]; then
+  info "el chequeo vigila $HOST_ACTUAL; se rehace para $DOMINIO"
+  ALERTA_CAIDA=$(buscar alertPolicies "La web no responde")
+  [ -n "$ALERTA_CAIDA" ] && cambiar rest DELETE "alertPolicies/${ALERTA_CAIDA##*/}" >/dev/null
+  cambiar gc monitoring uptime delete "$(gc monitoring uptime list-configs \
+    --filter="displayName='TalentCloud · inicio de sesión'" --format='value(name)' | sed 's#.*/##')"
+fi
 asegurar "chequeo de /login" "grep -qx 'TalentCloud · inicio de sesión' <<<\"\$(gc monitoring uptime list-configs --format='value(displayName)')\"" -- \
   gc monitoring uptime create "TalentCloud · inicio de sesión" --resource-type=uptime-url \
   --resource-labels="host=$DOMINIO,project_id=$PROYECTO" --protocol=https --port=443 --path=/login \

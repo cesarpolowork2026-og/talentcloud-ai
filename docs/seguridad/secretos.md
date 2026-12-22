@@ -55,7 +55,7 @@ Fuera de Secret Manager:
 
 ## Red
 
-- **Web:** Cloud Run con ingreso `internal-and-cloud-load-balancing`. Solo se llega desde el balanceador HTTPS global con certificado administrado (`nube.talentcloudia.online`); la URL `run.app` directa no responde.
+- **Web:** Cloud Run con ingreso `internal-and-cloud-load-balancing`. Solo se llega desde el balanceador HTTPS global con certificados administrados (`talentcloudia.online`; `www` y `nube`, el dominio de prueba hasta el 22-12-2026, redirigen al principal); la URL `run.app` directa no responde.
 - **Análisis, matching y documentos en Cloud Run:** ingreso `internal`, no se alcanzan desde internet. Además exigen su `X-Api-Key`.
 - **Cloud SQL (PostgreSQL 17):** sin IP pública (`--no-assign-ip`). Solo se llega por la VPC privada con `--ssl-mode=ENCRYPTED_ONLY`. Tiene protección contra borrado y copias de seguridad automáticas con recuperación a un punto en el tiempo (7 días).
 - **VM de workers:** sin IP pública. Salen a internet por Cloud NAT y el SSH entra solo por IAP (regla `talentcloud-iap-ssh`).

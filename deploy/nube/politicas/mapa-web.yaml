@@ -1,0 +1,15 @@
+# Mapa de URL del balanceador HTTPS. Todo va a la web (Cloud Run), salvo www y el dominio de prueba (nube),
+# que redirigen con un 301 al dominio principal conservando la ruta y la consulta.
+# balanceador.sh reemplaza __BACKEND__ y __PRINCIPAL__ antes de importarlo.
+name: talentcloud-web
+defaultService: __BACKEND__
+hostRules:
+- hosts: [__ALIAS__]
+  pathMatcher: al-principal
+pathMatchers:
+- name: al-principal
+  defaultUrlRedirect:
+    hostRedirect: __PRINCIPAL__
+    httpsRedirect: true
+    stripQuery: false
+    redirectResponseCode: MOVED_PERMANENTLY_DEFAULT

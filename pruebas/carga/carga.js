@@ -10,7 +10,7 @@ import http from 'k6/http';
 import { check, sleep, fail } from 'k6';
 import exec from 'k6/execution';
 
-const BASE = (__ENV.BASE || 'https://nube.talentcloudia.online').replace(/\/$/, '');
+const BASE = (__ENV.BASE || 'https://talentcloudia.online').replace(/\/$/, '');
 const CLAVE = __ENV.DEMO_PASSWORD;
 const ENSAYO = __ENV.ENSAYO === '1';
 

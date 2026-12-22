@@ -25,9 +25,10 @@ SQL_USUARIO_APP=talentcloud_app                   # solo datos (web y workers)
 # Archivos (CV, fotos y subidas temporales)
 BUCKET="${PROYECTO}-almacen"
 
-# Dominios: el de prueba primero; el principal se agrega en el corte.
-DOMINIOS="nube.talentcloudia.online"
-APP_URL="https://nube.talentcloudia.online"
+# Dominios (uno por certificado). El primero es el principal: el que verifica el despliegue y vigila el monitoreo.
+# www y nube (el dominio de prueba hasta el corte del 22-12-2026) redirigen al principal con un 301.
+DOMINIOS="talentcloudia.online www.talentcloudia.online nube.talentcloudia.online"
+APP_URL="https://talentcloudia.online"
 CORREO_ALERTAS=talentcloudia@gmail.com
 
 # Cuentas de servicio (una por pieza, sin claves JSON)

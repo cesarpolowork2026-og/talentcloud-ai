@@ -80,6 +80,17 @@ asegurar "regla 80" "gc compute forwarding-rules describe talentcloud-http --glo
   gc compute forwarding-rules create talentcloud-http --global --load-balancing-scheme=EXTERNAL_MANAGED \
   --address=talentcloud-balanceador --target-http-proxy=talentcloud-a-https --ports=80
 
+paso "Redirección de los demás dominios al principal"
+PRINCIPAL=$(echo "$DOMINIOS" | awk '{print $1}')
+ALIAS=$(echo "$DOMINIOS" | awk '{$1=""; sub(/^ /,""); gsub(/ /,", "); print}')
+if [ -n "$ALIAS" ]; then
+  MAPA=$(mktemp)
+  sed -e "s#__BACKEND__#projects/$PROYECTO/global/backendServices/talentcloud-web#" \
+      -e "s#__PRINCIPAL__#$PRINCIPAL#" -e "s#__ALIAS__#$ALIAS#" "$NUBE_DIR/politicas/mapa-web.yaml" > "$MAPA"
+  cambiar gc compute url-maps import talentcloud-web --global --source="$MAPA"
+  info "$ALIAS → https://$PRINCIPAL"
+fi
+
 IP=$(gc compute addresses describe talentcloud-balanceador --global --format='value(address)' 2>/dev/null || echo '?')
 paso "Listo. Registro DNS (DonDominio): A  <dominio>  →  $IP"
 for dominio in $DOMINIOS; do
