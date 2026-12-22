@@ -35,6 +35,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -93,6 +94,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Los identificadores de las rutas con model binding son números: sin esto, una dirección como
+        // /vacantes/crear llegaba a PostgreSQL como id «crear» y el error de conversión daba un 500 en vez de un 404.
+        Route::patterns([
+            'vacante' => '[0-9]+',
+            'postulacion' => '[0-9]+',
+            'candidato' => '[0-9]+',
+            'entrevista' => '[0-9]+',
+            'cv' => '[0-9]+',
+            'user' => '[0-9]+',
+        ]);
+
         // Contraseñas: 8+ caracteres con letras y números. En producción, además, que no figuren en
         // filtraciones conocidas (consulta anónima a Have I Been Pwned; en local y tests no hay red).
         Password::defaults(function (): Password {
