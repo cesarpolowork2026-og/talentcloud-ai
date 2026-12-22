@@ -2,10 +2,10 @@
 
 Plataforma SaaS para gestionar la selección de talento: la empresa publica vacantes con sus requisitos, recibe postulaciones, revisa los currículos frente a esos requisitos, agenda entrevistas, registra evaluaciones y decide. El sistema ayuda y muestra su evidencia; la decisión es siempre del reclutador.
 
-Proyecto de la asignatura *Aplicaciones en la Nube*. Este repositorio corresponde a la **unidad I**: aplicación web completa y funcional en Laravel, con base de datos real, API REST inicial y despliegue en un servidor virtual. La comparación semántica con inteligencia artificial, los microservicios y el despliegue en más de una nube se trabajan en las unidades II y III.
+Proyecto de la asignatura *Aplicaciones en la Nube* (versión final, Unidad III): aplicación web en Laravel, tres microservicios en Python con un componente de IA evaluado (matching semántico explicable) y despliegue **multicloud**: Google Cloud (web, base de datos, archivos, IA y colas) y AWS (lectura de los CV en Lambda), con integración y despliegue continuos en GitHub Actions.
 
-- Demostración en vivo: https://talentcloudia.online/
-- API REST de vacantes abiertas: https://talentcloudia.online/api/v1/vacantes (documentación en [`talentcloud/docs/API.md`](talentcloud/docs/API.md))
+- Aplicación en la nube: https://nube.talentcloudia.online
+- API REST de vacantes abiertas: https://nube.talentcloudia.online/api/v1/vacantes (documentación interactiva en https://nube.talentcloudia.online/api/docs)
 
 ## Qué incluye
 
@@ -13,7 +13,9 @@ Proyecto de la asignatura *Aplicaciones en la Nube*. Este repositorio correspond
 
 **Módulos:** empresas y planes, vacantes con requisitos, candidatos, CV, catálogo de competencias, postulaciones en un tablero por etapas, entrevistas, evaluaciones, notas internas, portal y bolsa pública de empleos, avisos por correo y campana, exportación a Excel y paneles (dashboard) según el perfil.
 
-**Análisis de requisitos de la unidad I (sin IA):** el sistema extrae el texto de cada CV (PDF o Word) y busca en él cada competencia pedida por la vacante, o sus sinónimos del catálogo. Para cada requisito indica si aparece, con el fragmento del CV como evidencia, y avisa de los obligatorios que faltan. Es una ayuda para revisar: que una competencia no aparezca no significa que la persona no la tenga, y el sistema nunca mueve ni descarta a nadie.
+**Matching con IA y su respaldo:** el servicio de matching califica cada requisito como «Coincide», «Revisar» o «No encontrado» con el fragmento del CV como evidencia: la coincidencia exacta manda y la similitud semántica (modelo multilingüe de 384 dimensiones) solo cubre lo que el CV no nombra. Su evaluación está en [`talentcloud-matching/evaluacion/RESULTADOS.md`](talentcloud-matching/evaluacion/RESULTADOS.md) (89,0 % de exactitud frente a 80,7 % del análisis básico, sin falsos «Coincide»). Si la IA no responde, la aplicación usa el análisis básico de la unidad I:
+
+**Análisis básico (sin IA):** el sistema extrae el texto de cada CV (PDF o Word) y busca en él cada competencia pedida por la vacante, o sus sinónimos del catálogo. Para cada requisito indica si aparece, con el fragmento del CV como evidencia, y avisa de los obligatorios que faltan. Es una ayuda para revisar: que una competencia no aparezca no significa que la persona no la tenga, y el sistema nunca mueve ni descarta a nadie.
 
 | Pedido del enunciado | Dónde está |
 | --- | --- |
@@ -35,6 +37,8 @@ Navegador ──HTTPS──► Caddy ──► Laravel 12 + Livewire ──► P
                                   │     └──► MS3 matching ──► MS2 análisis
                                   └── planificador (tareas diarias, avisos de vencimiento de planes)
 ```
+
+En la nube, la web corre en Cloud Run detrás de un balanceador HTTPS; los workers, en un grupo de VM; análisis y matching, en Cloud Run interno; la base, en Cloud SQL (PostgreSQL 17 + pgvector, IP privada); los archivos, en Cloud Storage; y el microservicio de documentos, en **AWS Lambda**, con una réplica en Cloud Run como respaldo. Detalle: [`deploy/nube/README.md`](deploy/nube/README.md).
 
 Los microservicios no tienen base de datos ni se publican a internet: Laravel les envía lo que necesitan, con su clave (`X-Api-Key`) y un `X-Request-Id` que aparece en los registros de todos. Si alguno no responde, la aplicación sigue con su respaldo (lector de CV local o análisis básico).
 
@@ -125,11 +129,11 @@ Todas usan la contraseña `password` en local. Los datos son sintéticos: person
 | `marta@nimbus.com` | Reclutador (Nimbus Corp) |
 | `marco@correo.com` | Postulante |
 
-La lista completa está en [`talentcloud/README.md`](talentcloud/README.md#datos-de-demostración). Las cuentas del servidor desplegado tienen otras contraseñas.
+La lista completa está en [`talentcloud/README.md`](talentcloud/README.md#datos-de-demostración). En la nube, la contraseña de la demostración es otra: se genera en Secret Manager y no está en el repositorio.
 
 ## Base de datos
 
-- 33 tablas y 56 migraciones: `talentcloud/database/migrations/`.
+- 35 tablas (22 del negocio) y 72 migraciones: `talentcloud/database/migrations/`.
 - Volcados de PostgreSQL en `talentcloud/database/esquema/`:
   - `talentcloud_esquema.sql`: solo la estructura.
   - `talentcloud_completa.sql`: estructura y datos de demostración.
@@ -140,14 +144,16 @@ La lista completa está en [`talentcloud/README.md`](talentcloud/README.md#datos
 Rutas públicas de solo lectura bajo `/api/v1`: `GET /salud`, `GET /vacantes` (con búsqueda, filtro por modalidad y paginación) y `GET /vacantes/{id}`. Límite de 60 peticiones por minuto por dirección IP.
 
 ```bash
-curl "https://talentcloudia.online/api/v1/vacantes?modalidad=remoto&por_pagina=2"
+curl "https://nube.talentcloudia.online/api/v1/vacantes?modalidad=remoto&por_pagina=2"
 ```
 
 La documentación interactiva de las cuatro API (la pública y los tres microservicios) está en `/api/docs`, con Swagger UI. El contrato escrito, con ejemplos y el manejo de errores, está en [`talentcloud/docs/API.md`](talentcloud/docs/API.md). Las especificaciones OpenAPI y la colección de Postman, con pruebas para newman, están en [`docs/api/`](docs/api/).
 
 ## Despliegue
 
-Pila para un servidor con Docker (aplicación, cola, planificador, base de datos y HTTPS automático) en [`deploy/`](deploy/). La guía paso a paso, incluidas las copias de seguridad, está en [`deploy/README.md`](deploy/README.md). Las imágenes se publican también en Artifact Registry de Google Cloud, con Workload Identity Federation en lugar de claves: [`deploy/ARTIFACT_REGISTRY.md`](deploy/ARTIFACT_REGISTRY.md). El microservicio de documentos corre además en Cloud Run (escala a cero): [`deploy/CLOUD_RUN.md`](deploy/CLOUD_RUN.md). El laboratorio de Kubernetes (GKE Autopilot, manifiestos en `deploy/k8s/`) está en [`deploy/KUBERNETES.md`](deploy/KUBERNETES.md). Secretos, permisos mínimos y comprobaciones de seguridad: [`docs/seguridad/secretos.md`](docs/seguridad/secretos.md) (se verifican con `bash pruebas/seguridad/verificar.sh`).
+**Producción (Unidad III):** Google Cloud (`southamerica-west1`) y AWS (`us-east-2`), desplegados con GitHub Actions y `gcloud`/`aws`, sin claves guardadas (Workload Identity Federation y OIDC). Guía, guiones y flujos: [`deploy/nube/README.md`](deploy/nube/README.md) y `.github/workflows/nube-*.yml`. Un *push* a `main` que toca el producto ejecuta pruebas, publica las imágenes, migra la base, despliega los servicios y termina con una prueba de humo. El monitoreo (registros, métricas, panel y cinco alertas) se crea con `deploy/nube/monitoreo.sh`.
+
+**Laboratorio de Kubernetes:** GKE Autopilot con los manifiestos de `deploy/k8s/` ([`deploy/KUBERNETES.md`](deploy/KUBERNETES.md)). **Etapa anterior (unidades I y II):** pila Docker Compose para un servidor ([`deploy/README.md`](deploy/README.md)). Secretos y permisos: [`docs/seguridad/secretos.md`](docs/seguridad/secretos.md) (se verifican con `bash pruebas/seguridad/verificar.sh`).
 
 ## Pruebas y calidad
 
@@ -155,13 +161,14 @@ Pila para un servidor con Docker (aplicación, cola, planificador, base de datos
 cd talentcloud && composer check      # Pint + Larastan (nivel 6) + Pest
 ```
 
-La aplicación tiene 591 pruebas automáticas (Pest) contra PostgreSQL: 585 se ejecutan siempre y 6, que usan el entorno de pruebas de Stripe, se activan a pedido. Además hay scripts de Playwright para recorridos en navegador real en `talentcloud/tests/e2e/`. Cada microservicio tiene su suite de pytest: documentos (40), análisis (118) y matching (73). La colección de Postman de `docs/api/` prueba las cuatro API con newman.
+La aplicación tiene 789 pruebas automáticas (Pest) contra PostgreSQL, con 3 084 aserciones; las de Stripe en modo de prueba se activan a pedido. Además hay scripts de Playwright para recorridos en navegador real en `talentcloud/tests/e2e/`. Cada microservicio tiene su suite de pytest: documentos (40), análisis (121) y matching (82), con 97–99 % de cobertura. La prueba de carga (k6) está en `pruebas/carga/`. La colección de Postman de `docs/api/` prueba las cuatro API con newman.
 
 ## Pagos
 
 Starter y Pro se contratan en línea con Stripe en **modo de prueba**: no se cobra dinero real. Enterprise se solicita y lo aplica el administrador SaaS desde «Empresas», igual que cualquier plan cuando la pasarela está apagada (`PAGOS_PASARELA` vacío, por defecto en local). Más detalle en [`talentcloud/README.md`](talentcloud/README.md#pagos-con-stripe-modo-de-prueba).
 
-## Próximas unidades
+## Estado final
 
-- **Unidad II:** comparación semántica con inteligencia artificial como servicio independiente, API documentada con al menos dos servicios y contenedores para todos los componentes.
-- **Unidad III:** despliegue en Google Cloud y en una segunda plataforma, seguridad, observabilidad y evaluación.
+- **Unidad I:** aplicación web completa en Laravel con análisis básico de requisitos.
+- **Unidad II:** IA como servicios independientes (documentos, análisis y matching), API documentada y contenedores.
+- **Unidad III:** migración a Google Cloud + AWS, seguridad, observabilidad, prueba de carga y evaluación experimental del matching.
