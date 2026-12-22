@@ -133,6 +133,33 @@ document.addEventListener('alpine:init', () => {
 
             return total === 0 ? 0 : (2 * comunes) / total;
         };
+        // Un error de tipeo cambia letras, no palabras: «Gestión de redes sociales» no es «Gestión de almacenes»
+        // aunque compartan «gestión de» y los pares «-ción». Cada palabra con contenido (sin «de», «y»…) debe
+        // tener su pareja parecida en el otro nombre y viceversa; si cambia el número de palabras («postgre sql»
+        // por «PostgreSQL»), solo vale el nombre entero casi igual.
+        const VACIAS = ['de', 'del', 'la', 'el', 'los', 'las', 'y', 'e', 'en', 'para', 'con', 'a', 'o', 'u', 'por', 'al'];
+        const palabras = (texto) => limpiar(texto).split(/[^a-z0-9+#]+/).filter((p) => p !== '' && ! VACIAS.includes(p));
+        const palabraParecida = (a, b) => {
+            if (a === b) {
+                return 1;
+            }
+
+            return Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 2 ? 0 : parecido(a, b);
+        };
+        const correccion = (clave, consulta) => {
+            const entero = parecido(clave, consulta);
+            const q = palabras(consulta);
+            const k = palabras(clave);
+
+            if (q.length === 0 || q.length !== k.length) {
+                return entero >= 0.8 ? entero : 0;
+            }
+
+            const cubre = (xs, ys) => Math.min(...xs.map((x) => Math.max(...ys.map((y) => palabraParecida(x, y)))));
+            const porPalabra = Math.min(cubre(q, k), cubre(k, q));
+
+            return porPalabra >= 0.55 ? Math.max(porPalabra, entero) : 0;
+        };
         const indice = catalogo.map((c) => ({ ...c, claves: [c.nombre, ...(c.sinonimos ?? [])].map(limpiar) }));
         // Lo mismo que Competencia::PALABRAS_DE_NIVEL: un nivel no es otra competencia, va en el detalle del requisito.
         const NIVELES = ['basico', 'basica', 'intermedio', 'intermedia', 'avanzado', 'avanzada', 'experto', 'experta', 'junior', 'senior', 'nivel'];
@@ -207,8 +234,8 @@ document.addEventListener('alpine:init', () => {
                 if (lista.length === 0 && consulta.length >= 3) {
                     const cercano = indice
                         .filter((c) => ! yaElegida(c))
-                        .map((c) => ({ c, puntaje: Math.max(...c.claves.map((k) => parecido(k, consulta))) }))
-                        .filter((p) => p.puntaje >= 0.5)
+                        .map((c) => ({ c, puntaje: Math.max(...c.claves.map((k) => correccion(k, consulta))) }))
+                        .filter((p) => p.puntaje > 0)
                         .sort((a, b) => b.puntaje - a.puntaje)[0];
 
                     if (cercano) {
