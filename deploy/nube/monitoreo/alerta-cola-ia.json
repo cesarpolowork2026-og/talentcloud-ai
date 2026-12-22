@@ -5,7 +5,7 @@
     {
       "displayName": "Más de 200 trabajos durante 10 minutos",
       "conditionThreshold": {
-        "filter": "metric.type=\"logging.googleapis.com/user/talentcloud_cola_ia\"",
+        "filter": "metric.type=\"logging.googleapis.com/user/talentcloud_cola_ia\" AND resource.type=\"gce_instance\"",
         "comparison": "COMPARISON_GT",
         "thresholdValue": 200,
         "duration": "600s",

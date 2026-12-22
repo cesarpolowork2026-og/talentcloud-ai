@@ -57,7 +57,15 @@ for archivo in "$NUBE_DIR"/monitoreo/alerta-*.json; do
   else
     cuerpo=$(mktemp)
     sed -e "s#__CANAL__#$CANAL#" -e "s#__UPTIME__#$UPTIME#" "$archivo" > "$cuerpo"
-    rest POST alertPolicies "$cuerpo" >/dev/null && info "creada: alerta «$nombre»"
+    # Sin -f: si Google rechaza la alerta, su mensaje se muestra y el script se detiene (antes fallaba en silencio).
+    respuesta=$(curl -s -o "$cuerpo.respuesta" -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" \
+      -H "Content-Type: application/json" --data-binary "@$cuerpo" "$API/alertPolicies")
+    if [ "$respuesta" = "200" ]; then
+      info "creada: alerta «$nombre»"
+    else
+      cat "$cuerpo.respuesta" >&2
+      error "no se pudo crear la alerta «$nombre» (HTTP $respuesta). Si su métrica de registros es nueva, Google tarda unos minutos en reconocerla: volver a ejecutar."
+    fi
   fi
 done
 
