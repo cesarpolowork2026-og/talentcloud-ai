@@ -72,4 +72,13 @@ Guarda la base y los CV en `~/respaldos` durante 7 días. Programada cada noche 
 
 ## Volver a la versión anterior
 
-La edición VPS usa su propio proyecto de Compose (`talentcloud-vps`) y sus propios volúmenes, así que la versión anterior (`talentcloud-prod`) conserva su base intacta. Para volver: `docker compose -f docker-compose.vps.yml down` y `docker compose -f docker-compose.prod.yml up -d` con el `.env` respaldado.
+La edición VPS usa su propio proyecto de Compose (`talentcloud-vps`) y sus propios volúmenes, así que la versión anterior (`talentcloud-prod`, commit `e33f5b7`) conserva su base y sus archivos intactos en `talentcloud-prod_pgdata` y `talentcloud-prod_storage`. El `docker-compose.prod.yml` actual ya no sirve para ella (pide las claves de los microservicios), así que se vuelve con el código de entonces:
+
+```bash
+docker compose -f docker-compose.vps.yml down
+git checkout e33f5b7
+cp .env.antes-vps .env
+docker compose -f docker-compose.prod.yml up -d
+```
+
+Para apagar la versión anterior sin su archivo de Compose: `docker compose -p talentcloud-prod down` (sin `-v`, que borraría sus volúmenes).
