@@ -1,0 +1,110 @@
+# TalentCloud AI · edición VPS: un solo servidor de 4 GB, sin servicios de nube.
+#
+# Es la misma aplicación que corre en Google Cloud y AWS, con otra arquitectura pensada para los recursos de un VPS:
+#   - cinco contenedores en lugar de ocho: sin microservicios de documentos, análisis ni matching;
+#   - el texto de los CV lo lee la propia aplicación (lector local de PDF y DOCX), sin AWS Lambda;
+#   - el matching usa el análisis básico (coincidencia exacta de competencias con su evidencia), sin el modelo
+#     de embeddings, que necesita ~1,9 GB de RAM;
+#   - base, archivos, cola, tareas programadas y copias de seguridad viven en el mismo servidor;
+#   - una instancia de cada pieza: sin autoescalado; los límites de memoria suman ~1,3 GB.
+#
+#   cp .env.example .env              # completar; ver VPS_EDICION.md para los valores de esta edición
+#   docker compose -f docker-compose.vps.yml up -d --build
+#
+# Solo Caddy publica puertos (80 y 443) y obtiene el certificado HTTPS de Let's Encrypt por sí mismo.
+name: talentcloud-vps
+
+x-laravel: &laravel
+  image: talentcloud-vps/app:${IMAGEN_ETIQUETA:-local}
+  build:
+    context: ../talentcloud
+    target: app
+  env_file: .env
+  environment:
+    # Fijos en esta edición, aunque el .env diga otra cosa.
+    IA_HABILITADA: "false"
+    MATCHING_ENGINE: fake
+    DOCUMENTOS_HABILITADO: "false"
+    ARCHIVOS_DRIVER: local
+  restart: unless-stopped
+  volumes:
+    - storage:/var/www/html/storage
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    # Ajustada a 512 MB: la base de la demostración pesa menos de 50 MB.
+    command: >
+      postgres
+      -c shared_buffers=128MB
+      -c effective_cache_size=384MB
+      -c work_mem=6MB
+      -c maintenance_work_mem=48MB
+      -c max_connections=40
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 5s
+      retries: 10
+    mem_limit: 512m
+
+  app:
+    <<: *laravel
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 10s
+      retries: 10
+      start_period: 20s
+    mem_limit: 448m
+
+  # Un solo worker para todo: lectura de CV, análisis básico y avisos. Sin modelo, cada CV tarda segundos.
+  queue:
+    <<: *laravel
+    command: php artisan queue:work --queue=ia,default --sleep=3 --max-time=3600 --memory=160
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 256m
+
+  # Tareas programadas: limpiezas diarias y avisos de vencimiento de planes.
+  scheduler:
+    <<: *laravel
+    command: php artisan schedule:work
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 128m
+
+  web:
+    image: talentcloud-vps/web:${IMAGEN_ETIQUETA:-local}
+    build:
+      context: ../talentcloud
+      target: web
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${PUERTO_HTTP:-80}:80"
+      - "${PUERTO_HTTPS:-443}:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 64m
+
+volumes:
+  pgdata:
+  storage:
+  caddy_data:
+  caddy_config:

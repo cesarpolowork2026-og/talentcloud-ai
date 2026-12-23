@@ -11,7 +11,8 @@ set -eu
 cd "$(dirname "$0")"
 DESTINO="${DESTINO:-$HOME/respaldos}"
 FECHA="$(date +%F)"
-COMPOSE="docker compose -f docker-compose.prod.yml"
+# ARCHIVO_COMPOSE=docker-compose.vps.yml para la edición VPS (sin microservicios).
+COMPOSE="docker compose -f ${ARCHIVO_COMPOSE:-docker-compose.prod.yml}"
 
 mkdir -p "$DESTINO"
 
