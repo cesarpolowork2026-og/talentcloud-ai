@@ -263,12 +263,57 @@ it('recorre el ciclo de vida de la vacante', function () {
     $componente->call('cambiarEstado', 'cerrada');
     expect($borrador->fresh()->estado)->toBe(EstadoVacante::Cerrada);
 
-    // Cerrada es final y no se puede modificar.
-    $componente->call('cambiarEstado', 'abierta')->assertHasErrors(['estado']);
+    // Cerrada no se puede modificar; sin nadie avisado del cierre se puede reabrir.
     $componente->set('titulo', 'Cambiado')->call('guardarDatos')->assertHasErrors(['titulo']);
 
     expect($borrador->fresh()->estado)->toBe(EstadoVacante::Cerrada)
-        ->and($borrador->fresh()->titulo)->toBe('Nueva');
+        ->and($borrador->fresh()->titulo)->toBe('Nueva')
+        ->and($borrador->fresh()->cerrada_at)->not->toBeNull();
+
+    Livewire::test(Detalle::class, ['vacante' => $borrador])->call('cambiarEstado', 'abierta')->assertHasNoErrors();
+
+    expect($borrador->fresh()->estado)->toBe(EstadoVacante::Abierta)
+        ->and($borrador->fresh()->cerrada_at)->toBeNull();
+});
+
+it('reabre una vacante cerrada solo si nadie recibió el aviso del cierre', function () {
+    Requisito::factory()->create(['vacante_id' => $this->backend->id]);
+    Postulacion::where('vacante_id', $this->backend->id)->update(['etapa' => EtapaPostulacion::Descartado]);
+    Postulacion::factory()->paraVacante($this->backend)->enEtapa(EtapaPostulacion::Contratado)->create();
+    Postulacion::factory()->paraVacante($this->backend)->enEtapa(EtapaPostulacion::Descartado)->create();
+    $enRevision = Postulacion::factory()->paraVacante($this->backend)->enEtapa(EtapaPostulacion::EnRevision)->create();
+
+    Livewire::test(Detalle::class, ['vacante' => $this->backend])->call('cambiarEstado', 'cerrada')->assertHasNoErrors();
+
+    // Quien seguía en revisión recibió «el proceso se cerró»: reabrir se lo desmentiría.
+    Livewire::test(Detalle::class, ['vacante' => $this->backend])
+        ->assertSee('Reabrir')
+        ->call('cambiarEstado', 'abierta')
+        ->assertHasErrors('estado')
+        ->assertSee('No se puede reabrir: 1 persona recibió el aviso de que el proceso se cerró. Publica una vacante nueva.');
+    expect($this->backend->fresh()->estado)->toBe(EstadoVacante::Cerrada);
+
+    // Con solo contratados y descartados nadie quedó a medias: se reabre.
+    $enRevision->forceFill(['etapa' => EtapaPostulacion::Descartado])->save();
+    Livewire::test(Detalle::class, ['vacante' => $this->backend])->call('cambiarEstado', 'abierta')->assertHasNoErrors();
+    expect($this->backend->fresh()->estado)->toBe(EstadoVacante::Abierta);
+});
+
+it('reabrir suma una vacante activa y respeta el límite del plan', function () {
+    $this->nimbus->forceFill(['plan' => 'gratis', 'prueba_hasta' => null, 'plan_vence_at' => null])->save();
+    Requisito::factory()->create(['vacante_id' => $this->backend->id]);
+    Postulacion::where('vacante_id', $this->backend->id)->update(['etapa' => EtapaPostulacion::Descartado]);
+    Vacante::where('empresa_id', $this->nimbus->id)->where('id', '!=', $this->backend->id)->update(['estado' => EstadoVacante::Cerrada]);
+    $this->backend->forceFill(['estado' => EstadoVacante::Cerrada, 'cerrada_at' => now()])->save();
+
+    $otra = Vacante::factory()->deEmpresa($this->nimbus)->enEstado(EstadoVacante::Abierta)->create();
+    Requisito::factory()->create(['vacante_id' => $otra->id]);
+
+    Livewire::test(Detalle::class, ['vacante' => $this->backend])
+        ->call('cambiarEstado', 'abierta')
+        ->assertHasErrors('estado')
+        ->assertSee('permite 1 vacante activa a la vez');
+    expect($this->backend->fresh()->estado)->toBe(EstadoVacante::Cerrada);
 });
 
 it('guarda los datos de la vacante', function () {

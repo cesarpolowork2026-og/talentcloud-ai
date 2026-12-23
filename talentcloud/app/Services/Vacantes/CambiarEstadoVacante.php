@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Transiciones de estado de una vacante: Borrador, Abierta, En revisión y
- * Cerrada. Publicar un borrador es lo único que suma una vacante activa, y ahí
- * se aplica el límite del plan (Abierta y En revisión no cambian el número y una
- * cerrada no se reabre).
+ * Cerrada. Publicar un borrador y reabrir una cerrada suman una vacante activa,
+ * y ahí se aplica el límite del plan (Abierta y En revisión no cambian el número).
+ * Una cerrada se reabre solo si nadie recibió el aviso del cierre.
  */
 class CambiarEstadoVacante
 {
@@ -44,6 +44,12 @@ class CambiarEstadoVacante
             $this->verificarSinOfertasAbiertas($vacante);
         }
 
+        $reabre = $vacante->estado === EstadoVacante::Cerrada && $destino === EstadoVacante::Abierta;
+
+        if ($reabre) {
+            $this->verificarNadieAvisadoDelCierre($vacante);
+        }
+
         $datos = ['estado' => $destino];
 
         if ($destino === EstadoVacante::Abierta && $vacante->publicada_at === null) {
@@ -54,10 +60,14 @@ class CambiarEstadoVacante
             $datos['cerrada_at'] = now();
         }
 
-        $publicaBorrador = $vacante->estado === EstadoVacante::Borrador && $destino === EstadoVacante::Abierta;
+        if ($reabre) {
+            $datos['cerrada_at'] = null;
+        }
 
-        $vacante = DB::transaction(function () use ($vacante, $datos, $publicaBorrador): Vacante {
-            if ($publicaBorrador) {
+        $sumaActiva = $reabre || ($vacante->estado === EstadoVacante::Borrador && $destino === EstadoVacante::Abierta);
+
+        $vacante = DB::transaction(function () use ($vacante, $datos, $sumaActiva): Vacante {
+            if ($sumaActiva) {
                 $this->limites->verificarVacanteActiva($vacante->empresa_id);
             }
 
@@ -91,6 +101,26 @@ class CambiarEstadoVacante
             throw new OperacionNoPermitida(
                 'La vacante tiene '.EntrevistasPorRealizar::texto($nombres->count()).' por realizar ('.$nombres->unique()->join(', ', ' y ').'). '
                 .EntrevistasPorRealizar::segun($nombres->count(), 'Cancélala', 'Cancélalas').' en «Entrevistas» antes de cerrarla.'
+            );
+        }
+    }
+
+    /**
+     * Al cerrar se avisó a quienes seguían en el proceso (EnviarAvisos::handleVacanteCerrada: ni contratados ni
+     * descartados). Reabrir les desmentiría ese aviso, así que solo se reabre si no queda nadie así; si no, se publica
+     * una vacante nueva.
+     */
+    private function verificarNadieAvisadoDelCierre(Vacante $vacante): void
+    {
+        $avisados = Postulacion::query()->withoutGlobalScopes()
+            ->where('vacante_id', $vacante->id)
+            ->whereNotIn('etapa', [EtapaPostulacion::Contratado, EtapaPostulacion::Descartado])
+            ->count();
+
+        if ($avisados > 0) {
+            throw new OperacionNoPermitida(
+                'No se puede reabrir: '.($avisados === 1 ? '1 persona recibió' : $avisados.' personas recibieron')
+                .' el aviso de que el proceso se cerró. Publica una vacante nueva.'
             );
         }
     }
