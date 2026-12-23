@@ -25,7 +25,7 @@ enum EstadoVacante: string
     /**
      * Ciclo de vida: Borrador, Abierta, Pausada (valor «en_revision»: sigue el proceso, pero la vacante deja de
      * publicarse y no recibe postulaciones nuevas) y Cerrada.
-     * Cerrada es final.
+     * Una cerrada se reabre solo si nadie recibió el aviso del cierre (CambiarEstadoVacante lo comprueba).
      *
      * @return list<self>
      */
@@ -35,7 +35,7 @@ enum EstadoVacante: string
             self::Borrador => [self::Abierta],
             self::Abierta => [self::EnRevision, self::Cerrada],
             self::EnRevision => [self::Abierta, self::Cerrada],
-            self::Cerrada => [],
+            self::Cerrada => [self::Abierta],
         };
     }
 
