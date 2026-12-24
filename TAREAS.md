@@ -1,4 +1,8 @@
-# Tablero de tareas — Unidad I
+# Tablero de tareas
+
+Reparto del trabajo por unidad: [Unidad I](#unidad-i) y [Unidades II y III](#unidades-ii-y-iii).
+
+# Unidad I
 
 Organización del trabajo de la unidad I (21 de septiembre al 25 de octubre de 2026). El equipo aplicó una adaptación de Scrum con sprints semanales; el detalle de la metodología está en el informe.
 
@@ -143,8 +147,61 @@ Total del sprint: 5 historias y 24 puntos.
 
 Total: 29 historias y 150 puntos. Los criterios de aceptación de cada historia están en el informe (capítulo VI).
 
-## Pendiente hasta la entrega
+# Unidades II y III
 
-- [ ] Ensayo de la demostración en vivo con dos perfiles.
-- [ ] Cambio de la dirección de la demostración al dominio propio y verificación posterior.
-- [ ] Revisión final y exportación del informe en PDF.
+Trabajo del 26 de octubre al 24 de diciembre de 2026: microservicios, inteligencia artificial, despliegue en dos plataformas, evaluación y documentación final. Los roles Scrum son los mismos de la unidad I.
+
+> Cada tarea tiene un responsable, que la explica en la sustentación. Los cambios se integraron en la rama principal desde una sola cuenta, por lo que el historial de commits no refleja por sí solo el reparto.
+
+## Reparto de tareas (Unidades II y III)
+
+| ID | Tarea | Responsable | Estado |
+| --- | --- | --- | --- |
+| T41 | Requerimientos agregados en las Unidades II y III y su trazabilidad | Laiza Infantes Luis Daniel | Hecho |
+| T42 | Validación de los incrementos frente a los criterios de aceptación | Laiza Infantes Luis Daniel | Hecho |
+| T43 | Marco teórico y borrador del artículo científico | Laiza Infantes Luis Daniel | Hecho |
+| T44 | Actualización del manual de usuario | Laiza Infantes Luis Daniel | Hecho |
+| T45 | Planificación de los sprints y coordinación del equipo | Soto Rumiche Marlon Alessandro | Hecho |
+| T46 | Arquitectura de despliegue en dos plataformas | Soto Rumiche Marlon Alessandro | Hecho |
+| T47 | Implementación en Automecánica San Miguel (ASM) | Soto Rumiche Marlon Alessandro | Hecho |
+| T48 | Preparación de la demostración en vivo | Soto Rumiche Marlon Alessandro | En curso |
+| T49 | Modelo de datos final | Manrique Barrionuevo Henyer Manuel | Hecho |
+| T50 | Aislamiento entre empresas y permisos en la nube | Manrique Barrionuevo Henyer Manuel | Hecho |
+| T51 | Casos de prueba funcionales en la nube y su ejecución | Manrique Barrionuevo Henyer Manuel | Hecho |
+| T52 | Accesibilidad y medición de tiempos | Manrique Barrionuevo Henyer Manuel | Hecho |
+| T53 | Microservicios de documentos, análisis y matching | Polo Cipriano Cesar Alexis | Hecho |
+| T54 | Matching híbrido: calibración y evaluación | Polo Cipriano Cesar Alexis | Hecho |
+| T55 | Integración de los microservicios con Laravel | Polo Cipriano Cesar Alexis | Hecho |
+| T56 | Despliegue multicloud con GitHub Actions | Polo Cipriano Cesar Alexis | Hecho |
+| T57 | Monitoreo, panel y alertas | Polo Cipriano Cesar Alexis | Hecho |
+| T58 | Visualizaciones y revisión del informe y del artículo | Polo Cipriano Cesar Alexis | Hecho |
+| T59 | Infraestructura y plan de migración a la nube | Silva Quesada Jeremi Ashley | Hecho |
+| T60 | Laboratorio de Kubernetes (GKE) | Silva Quesada Jeremi Ashley | Hecho |
+| T61 | Manual técnico y de despliegue | Silva Quesada Jeremi Ashley | Hecho |
+| T62 | Diagramas de arquitectura, secuencia y despliegue | Silva Quesada Jeremi Ashley | Hecho |
+
+| Integrante | Tareas |
+| --- | --- |
+| Laiza Infantes Luis Daniel | T41, T42, T43, T44 (4) |
+| Soto Rumiche Marlon Alessandro | T45, T46, T47, T48 (4) |
+| Manrique Barrionuevo Henyer Manuel | T49, T50, T51, T52 (4) |
+| Polo Cipriano Cesar Alexis | T53, T54, T55, T56, T57, T58 (6) |
+| Silva Quesada Jeremi Ashley | T59, T60, T61, T62 (4) |
+
+## Hitos
+
+| Fecha | Resultado |
+| --- | --- |
+| 21 y 22/11/2026 | Tres microservicios (documentos, análisis y matching) integrados con Laravel y Docker Compose |
+| 23/11/2026 | API documentada con OpenAPI y colección de Postman |
+| 29/11/2026 | Imágenes en Artifact Registry, documentos en Cloud Run y manifiestos del laboratorio de Kubernetes |
+| 07/12/2026 | Encaje del postulante, búsqueda de talento y preguntas de filtro |
+| 20/12/2026 | Despliegue en Google Cloud y AWS con GitHub Actions |
+| 21/12/2026 | Prueba de carga con k6 |
+| 22/12/2026 | Dominio principal en la nube, laboratorio de GKE ejecutado e inicio de la implementación en ASM |
+| 23/12/2026 | Validación con un currículo real en ASM, edición de un solo servidor y pagos con Stripe en modo de prueba |
+
+## Pendiente hasta la sustentación (24/12/2026)
+
+- [ ] Ensayo de la demostración en vivo con los cuatro perfiles.
+- [ ] Revisión final y envío de la carpeta de la entrega.
