@@ -378,3 +378,20 @@ it('el admin ve el pago con tarjeta y no puede cambiar un plan que la empresa pa
         ->toThrow(OperacionNoPermitida::class, 'paga el plan Pro con tarjeta');
     expect($this->empresa->fresh()->plan)->toBe(PlanEmpresa::Pro);
 });
+
+// — Modo de prueba —
+
+it('con claves de prueba de Stripe avisa que no se cobra dinero real antes de pagar', function () {
+    config(['talentcloud.pagos.pasarela' => 'stripe', 'talentcloud.pagos.stripe.clave_secreta' => 'sk_test_x']);
+
+    actuarComo($this->cuenta);
+    Livewire::test(MiEmpresa::class)->call('abrirPlanes')->assertSee('Pagos en modo de prueba: no se cobra dinero real.');
+    $this->get(route('planes'))->assertOk()->assertSee('Pagos en modo de prueba');
+    $this->get(route('terminos'))->assertOk()->assertSee('Los pagos en línea están en modo de prueba');
+});
+
+it('con claves reales o sin pasarela no habla de modo de prueba', function (?string $pasarela, string $clave) {
+    config(['talentcloud.pagos.pasarela' => $pasarela, 'talentcloud.pagos.stripe.clave_secreta' => $clave]);
+
+    $this->get(route('planes'))->assertOk()->assertDontSee('modo de prueba');
+})->with([['stripe', 'sk_live_x'], [null, 'sk_test_x']]);

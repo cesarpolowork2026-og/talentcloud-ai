@@ -162,6 +162,7 @@
             @else
                 <p class="m-0">Pagas por vacantes activas, no por usuario. Precios en soles, más IGV. Al solicitar un plan, el equipo de TalentCloud te escribe para coordinar el pago y lo aplica.</p>
             @endif
+            <x-planes.aviso-de-prueba />
             @error('plan')
                 <p class="field-error m-0 text-14" role="alert">{{ $message }}</p>
             @enderror

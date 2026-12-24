@@ -104,9 +104,9 @@ done
 paso "Permisos mínimos"
 # Qué secretos lee cada cuenta.
 declare -A SECRETOS_DE=(
-  [$CUENTA_WEB]="app-key db-app mail-password clave-analisis clave-matching clave-documentos-gcp clave-documentos-aws"
-  [$CUENTA_WORKERS]="app-key db-app mail-password clave-analisis clave-matching clave-documentos-gcp clave-documentos-aws"
-  [$CUENTA_MIGRACIONES]="app-key db-migraciones db-app demo-password mail-password clave-analisis clave-matching clave-documentos-gcp clave-documentos-aws"
+  [$CUENTA_WEB]="app-key db-app mail-password clave-analisis clave-matching clave-documentos-gcp clave-documentos-aws stripe-clave stripe-webhook"
+  [$CUENTA_WORKERS]="app-key db-app mail-password clave-analisis clave-matching clave-documentos-gcp clave-documentos-aws stripe-clave stripe-webhook"
+  [$CUENTA_MIGRACIONES]="app-key db-migraciones db-app demo-password mail-password clave-analisis clave-matching clave-documentos-gcp clave-documentos-aws stripe-clave stripe-webhook"
   [$CUENTA_ANALISIS]="clave-analisis"
   [$CUENTA_MATCHING]="clave-matching clave-analisis"
   [$CUENTA_DOCUMENTOS]="clave-documentos-gcp"

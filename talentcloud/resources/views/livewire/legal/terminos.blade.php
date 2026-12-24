@@ -29,6 +29,9 @@
             <li>Los postulantes no pagan.</li>
             <li>Las empresas eligen un plan según sus vacantes activas, usuarios y cupo mensual de análisis con IA. Los precios están publicados en <a href="{{ route('planes') }}">Planes y precios</a>, en soles y sin IGV.</li>
             <li>Toda empresa empieza en el plan Gratis con {{ \App\Enums\PlanEmpresa::DIAS_DE_PRUEBA }} días del plan Pro. Al terminar la prueba, o al bajar de plan, se conserva todo lo existente, pero no se puede sumar por encima de los límites del plan.</li>
+            @if (\App\Pagos\CobroEnLinea::esDePrueba())
+                <li><strong>Los pagos en línea están en modo de prueba:</strong> no se cobra dinero real ni se deben usar tarjetas verdaderas. Lo que sigue describe cómo funciona la suscripción.</li>
+            @endif
             @if (\App\Pagos\CobroEnLinea::habilitado())
                 <li>Starter y Pro se pagan por adelantado con tarjeta, a través de Stripe, cada mes o cada año según lo elegido, más IGV. El plan cambia cuando Stripe confirma el pago. Si pagas durante la prueba, la prueba termina ese día.</li>
                 <li>La suscripción se renueva automáticamente al final de cada periodo hasta que la canceles en «Mi empresa» → «Gestionar suscripción». Al cancelar, conservas el plan hasta el final del periodo ya pagado, no se vuelve a cobrar y después la empresa pasa al plan Gratis.</li>

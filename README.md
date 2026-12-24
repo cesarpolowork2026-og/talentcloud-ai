@@ -5,6 +5,7 @@ Plataforma SaaS para gestionar la selección de talento: la empresa publica vaca
 Proyecto de la asignatura *Aplicaciones en la Nube* (versión final, Unidad III): aplicación web en Laravel, tres microservicios en Python con un componente de IA evaluado (matching semántico explicable) y despliegue **multicloud**: Google Cloud (web, base de datos, archivos, IA y colas) y AWS (lectura de los CV en Lambda), con integración y despliegue continuos en GitHub Actions.
 
 - Aplicación en la nube: https://talentcloudia.online
+- Edición de un solo servidor en un VPS, sin IA ni pagos (rama `edicion-vps`): https://web.talentcloudia.online
 - API REST de vacantes abiertas: https://talentcloudia.online/api/v1/vacantes (documentación interactiva en https://talentcloudia.online/api/docs)
 
 ## Qué incluye
@@ -161,11 +162,11 @@ La documentación interactiva de las cuatro API (la pública y los tres microser
 cd talentcloud && composer check      # Pint + Larastan (nivel 6) + Pest
 ```
 
-La aplicación tiene 789 pruebas automáticas (Pest) contra PostgreSQL, con 3 084 aserciones; las de Stripe en modo de prueba se activan a pedido. Además hay scripts de Playwright para recorridos en navegador real en `talentcloud/tests/e2e/`. Cada microservicio tiene su suite de pytest: documentos (40), análisis (121) y matching (82), con 97–99 % de cobertura. La prueba de carga (k6) está en `pruebas/carga/`. La colección de Postman de `docs/api/` prueba las cuatro API con newman.
+La aplicación tiene 795 pruebas automáticas (Pest) contra PostgreSQL, con 3 112 aserciones; las de Stripe en modo de prueba se activan a pedido. Además hay scripts de Playwright para recorridos en navegador real en `talentcloud/tests/e2e/`. Cada microservicio tiene su suite de pytest: documentos (40), análisis (121) y matching (82), con 97–99 % de cobertura. La prueba de carga (k6) está en `pruebas/carga/`. La colección de Postman de `docs/api/` prueba las cuatro API con newman.
 
 ## Pagos
 
-Starter y Pro se contratan en línea con Stripe en **modo de prueba**: no se cobra dinero real. Enterprise se solicita y lo aplica el administrador SaaS desde «Empresas», igual que cualquier plan cuando la pasarela está apagada (`PAGOS_PASARELA` vacío, por defecto en local). Más detalle en [`talentcloud/README.md`](talentcloud/README.md#pagos-con-stripe-modo-de-prueba).
+Starter y Pro se contratan en línea con Stripe en **modo de prueba**, también en la nube: el pago recorre todo el flujo (Checkout, aviso firmado y cambio de plan), pero no se cobra dinero real y la pantalla lo avisa. Enterprise se solicita y lo aplica el administrador SaaS desde «Empresas», igual que cualquier plan cuando la pasarela está apagada (`PAGOS_PASARELA` vacío, por defecto en local). Más detalle en [`talentcloud/README.md`](talentcloud/README.md#pagos-con-stripe-modo-de-prueba).
 
 ## Estado final
 

@@ -11,7 +11,7 @@ Este documento explica qué secretos usa TalentCloud AI en producción (Google C
 - Los secretos se guardan solo en `southamerica-west1` (replicación gestionada por el usuario).
 - En Laravel las variables se leen solo desde `config/`, y un test lo vigila.
 
-## Los 9 secretos de Secret Manager
+## Los 11 secretos de Secret Manager
 
 | Secreto | Variable en la aplicación | Quién lo usa | Cuentas que lo pueden leer |
 | --- | --- | --- | --- |
@@ -24,6 +24,8 @@ Este documento explica qué secretos usa TalentCloud AI en producción (Google C
 | `clave-documentos-aws` | `DOCUMENTOS_API_KEY` | Laravel llama a la Lambda de documentos en AWS, que la exige | `tc-web`, `tc-workers`, `tc-migraciones` y `tc-despliegue` (la copia a la Lambda al desplegar) |
 | `clave-documentos-gcp` | `DOCUMENTOS_RESPALDO_API_KEY` | Laravel llama a la réplica de documentos en Cloud Run (respaldo) | `tc-web`, `tc-workers`, `tc-migraciones`, `tc-documentos` |
 | `demo-password` | `DEMO_PASSWORD` | Contraseña de las cuentas de demostración que crea la siembra | `tc-migraciones` |
+| `stripe-clave` | `STRIPE_SECRET` | Laravel crea los pagos en Stripe (clave de modo de prueba: no mueve dinero real) | `tc-web`, `tc-workers`, `tc-migraciones` |
+| `stripe-webhook` | `STRIPE_WEBHOOK_SECRET` | Comprobar la firma de los avisos de Stripe en `POST /stripe/webhook` | `tc-web`, `tc-workers`, `tc-migraciones` |
 
 La correspondencia entre variable y secreto está en `deploy/nube/laravel.secretos`. Cloud Run monta los secretos como variables, siempre en su versión más reciente. Las VM de los workers los leen al arrancar con su propia identidad. Los permisos se otorgan **por secreto**, no por proyecto (`deploy/nube/infraestructura.sh`).
 
